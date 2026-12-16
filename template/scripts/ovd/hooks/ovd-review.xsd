@@ -7,10 +7,11 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <xs:simpleType name="BoolLiteralType">
+  <xs:simpleType name="CoveredType">
     <xs:restriction base="xs:string">
       <xs:enumeration value="true"/>
       <xs:enumeration value="false"/>
+      <xs:enumeration value="n/a"/>
     </xs:restriction>
   </xs:simpleType>
 
@@ -22,21 +23,21 @@
     </xs:restriction>
   </xs:simpleType>
 
+  <xs:complexType name="FindingType">
+    <xs:simpleContent>
+      <xs:extension base="xs:string">
+        <xs:attribute name="severity" type="SeverityType" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
   <xs:element name="review">
     <xs:complexType>
       <xs:sequence>
         <xs:element name="requirement" minOccurs="0" maxOccurs="unbounded">
           <xs:complexType>
             <xs:sequence>
-              <xs:element name="finding" minOccurs="0" maxOccurs="unbounded">
-                <xs:complexType>
-                  <xs:simpleContent>
-                    <xs:extension base="xs:string">
-                      <xs:attribute name="severity" type="SeverityType" use="required"/>
-                    </xs:extension>
-                  </xs:simpleContent>
-                </xs:complexType>
-              </xs:element>
+              <xs:element name="finding" type="FindingType" minOccurs="0" maxOccurs="unbounded"/>
             </xs:sequence>
             <xs:attribute name="req_id" use="required">
               <xs:simpleType>
@@ -45,9 +46,10 @@
                 </xs:restriction>
               </xs:simpleType>
             </xs:attribute>
-            <xs:attribute name="covered" type="BoolLiteralType" use="required"/>
+            <xs:attribute name="covered" type="CoveredType" use="required"/>
           </xs:complexType>
         </xs:element>
+        <xs:element name="finding" type="FindingType" minOccurs="0" maxOccurs="unbounded"/>
         <xs:element name="verdict" type="VerdictType"/>
       </xs:sequence>
       <xs:attribute name="status" type="VerdictType" use="required"/>

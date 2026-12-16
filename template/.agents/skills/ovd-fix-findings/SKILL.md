@@ -11,8 +11,8 @@ description: Triage /openspec-verify-change, ocr, and security-audit findings: a
 - Batch the read-only inspection: gather reports and files via one generated script pass; apply fixes as direct, individually confirmed edits, never inside a script loop.
 
 # Primary Workflows
-1. Read `proposal.md`, `specs/**/*.md`, `tasks.md`, `test-trace.jsonl` (if present), and the verification / `ocr` / `security-audit` (`diff-review`) report in one batched read-only pass (full inventory in the `.tmp/` scratchpad, not in chat), and run `openspec status --change "<change-id>" --json`.
-2. Classify each finding (for `security-audit`, prioritize `confirmed` and critical `unclear` findings):
+1. Read `proposal.md`, `specs/**/*.md`, `tasks.md`, `test-trace.jsonl` (if present), and the verification / `ocr` / `security-audit` (`diff-review` artifacts in `$OUT` — skeleton convention `.tmp/security-audit/`: `review-result.json`, `review-comment.md`) report in one batched read-only pass (full inventory in the `.tmp/` scratchpad, not in chat), and run `openspec status --change "<change-id>" --json`.
+2. Classify each finding (for `security-audit` diff-review, read `findings[]` of `review-result.json`: prioritize `severity: critical|high` with `confidence: high`; gate exit `2` means the review did not run — re-run it, do not fix; gate exit `3` — first complete the verdict check and act on `confirmed` findings only):
    - `[FIX_NOW]`: code/migration/test violates a `REQ-XXX` in current `specs/`, a task in `tasks.md`, or a code-review/security rule.
    - `[SPEC_CONFLICT]`: contradiction within `specs/` itself (requires `/openspec-update-change`, do not patch code blindly).
    - `[DEFERRED]`: requires prod environment, E2E staging, or belongs to future changes.

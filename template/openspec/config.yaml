@@ -23,6 +23,8 @@ rules:
   review:
     - First analyze gaps and conflicts freely using LSP, then output valid XML conforming to scripts/ovd/hooks/ovd-review.xsd.
     - Cover every REQ-XXX from specs/ with a corresponding <requirement> element.
+    - For REMOVED/RENAMED delta requirements (no implementation obligation) use covered='n/a'; unlike covered='false' it never blocks verdict=READY.
+    - Record defects not tied to a single requirement (design-vs-specs conflicts, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict>.
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
     - "Break work into tasks sized at one module/contract boundary (not one import, not several modules); every task must be verifiable by tests and LSP diagnostics."
@@ -33,7 +35,7 @@ operations:
   apply:
     guidance:
       - Before implementation, verify that review.xml exists and has verdict=READY (skip for quick-fix).
-      - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain rule in `.agents/skills/codeguard/`. Do NOT load all CodeGuard rules at once.
+      - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
       - "On any test failure or LSP diagnostic error, apply Self-Debug: (1) cite the external signal (`test-trace.jsonl` / LSP), (2) explain the current code behavior and root cause, (3) apply the minimal fix."
       - If a key symbol signature or location changes, update the matching rule in openspec/ast-rules/*.yml.
@@ -42,7 +44,7 @@ operations:
   archive:
     guidance:
       - Use `/openspec-bulk-archive-change` for epics with child changes.
-      - "Prefer the archive skills: they sync delta specs into `openspec/specs/` first (the CLI's deterministic merge is in maintenance mode). For a change without spec deltas (quick-fix, refactor, tooling, docs) set `skip_specs: true` in `openspec/changes/<id>/.openspec.yaml` before archiving; never set it while files exist under the change's `specs/`."
+      - "Prefer the archive skills: they sync delta specs into `openspec/specs/` first (the CLI's deterministic merge is in maintenance mode). For a change without spec deltas (quick-fix, refactor, tooling, docs) set `skip_specs: true` in `openspec/changes/<id>/.openspec.yaml` before archiving (for `quick-fix` created via `openspec new change` the CLI writes it automatically); never set it while files exist under the change's `specs/`."
 
 lifecycle:
   actions:

@@ -14,7 +14,7 @@
 | :--- | :--- |
 | `AGENTS.md` | Правила для агентов (≤ 200 строк), читаются Qwen Code, Gemini CLI, OpenCode, Claude Code, Codex |
 | `QWEN.md -> AGENTS.md` | Симлинк для Qwen Code: один источник правил, без дублирования |
-| `THREAT-MODEL.md` | Модель угроз для Cloudflare `security-audit` (`diff-review`) |
+| `THREAT-MODEL.md` | Модель угроз для Cloudflare `security-audit` в формате навыка (поверхности `### S1…` с `paths:`-глобами) |
 | `.agents/skills/` | Локальные навыки: `ovd-clarify`, `ovd-goldfish-review`, `ovd-spec-completeness`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-route-task` + внешние `codeguard`, `security-audit`, `open-code-review-delegate` |
 | `.qwen/agents/` | Именованный read-only субагент `goldfish-reviewer` |
 | `.qwen/fork-profiles/` | Профиль `ro-research` для Fork-субагентов |
@@ -29,6 +29,7 @@
 | `openspec/changes/` | Активные изменения |
 | `scripts/ovd/hooks/` | XSD-схема, валидаторы и Git `pre-commit` |
 | `scripts/ovd/ovd-run-*.sh` | Целевой цикл (`ovd-run-apply-loop.sh`) |
+| `CHECKLIST.md` | Чеклист проверки установленных инструментов и настройки гейтов |
 
 ## Требования
 
@@ -63,14 +64,18 @@ npm i -g @ast-grep/cli
 | `openspec update` | выполнен (v2.4.1), предупреждений о YAML нет |
 | `openspec schema validate intent-driven` / `quick-fix` | обе схемы валидны, резолвятся из проекта |
 | `openspec validate --all` | `config/lifecycle` — passed |
-| `pre-commit` | подключён через `git config core.hooksPath scripts/ovd/hooks`; файл хука — `scripts/ovd/hooks/pre-commit` |
+| `pre-commit` | файл хука — `scripts/ovd/hooks/pre-commit`; подключение — `git config core.hooksPath scripts/ovd/hooks` **в целевом проекте** (в этом репозитории каркаса параметр не выставлен — намеренно, см. CHECKLIST §8) |
 | Внешние навыки | скачаны: `codeguard` (24 файла), `security-audit` (81), `open-code-review-delegate` (1) |
+
+Полный чеклист проверки установки и настройки (команды + ожидаемый вывод) — [CHECKLIST.md](CHECKLIST.md).
 
 Повторить настройку в другом проекте:
 
 ```bash
-cp -r .agents .qwen .claude openspec scripts docs README.md AGENTS.md THREAT-MODEL.md .gitignore /path/to/project/
+cp -r .agents .qwen .claude openspec scripts docs README.md AGENTS.md QWEN.md CHECKLIST.md THREAT-MODEL.md .gitignore /path/to/project/
 cd /path/to/project
+# если симлинки не скопировались как симлинки — восстановить:
+ln -sf AGENTS.md QWEN.md
 openspec init --scope project --tools qwen,gemini,opencode,claude,codex
 openspec update
 openspec schema validate intent-driven
@@ -79,11 +84,11 @@ git config core.hooksPath scripts/ovd/hooks   # или ln -sf ../../scripts/ovd/
 chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 ```
 
-Источники навыков, коммиты и команды повторной установки — [docs/third-party-skills.md](docs/third-party-skills.md). Полные офлайн-копии всех 43 источников руководства — каталог `sources/` рабочей копии гайда (вне git-репозитория; путь от корня каркаса `../sources/`, индекс `../sources/README.md`).
+Источники навыков, коммиты и команды повторной установки — [docs/third-party-skills.md](docs/third-party-skills.md). Список источников руководства — [../sources/README.md](../sources/README.md).
 
 ### YAML-значения с `: `
 
-В `openspec/config.yaml` два скаляра взяты в кавычки: `` - "Specify `parent_epic: <id|null>` ..." `` и `` - "On any test failure ... Self-Debug: (1) cite ..." ``. Без кавычек YAML читает `: ` внутри значения как ключ, и `openspec update` игнорирует правило `proposal` и всю `guidance` для `apply`. Тот же вариант приведён в [руководстве](docs/openspec_intent_driven_lsp_guide.md) (Шаг 3) — расхождения между файлом и гайдом нет.
+В `openspec/config.yaml` в кавычки взяты четыре скаляра с `: ` внутри значения (строки 14, 21, 40, 47): правило `parent_epic` для `proposal`, условность `design.md` для `design`, guidance Self-Debug для `apply` и guidance про archive-навыки для `archive` (счёт проверяется так: `grep -cE '^\s*-\s*"[^"]*: ' openspec/config.yaml`). Без кавычек YAML читает `: ` внутри значения как ключ, и `openspec update` игнорирует правило и всю `guidance`. Тот же вариант приведён в [руководстве](docs/openspec_intent_driven_lsp_guide.md) (Шаг 3) — расхождения между файлом и гайдом нет.
 
 ## Соглашение об именах
 
@@ -101,8 +106,7 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 
 ```bash
 # Небольшая фича / багфикс
-openspec new change fix-token-bug --schema quick-fix
-echo "skip_specs: true" >> openspec/changes/fix-token-bug/.openspec.yaml  # change без дельт спеков
+openspec new change fix-token-bug --schema quick-fix  # CLI сам пишет skip_specs: true в .openspec.yaml
 OPENSPEC_CHANGE=fix-token-bug TEST_CMD="npm test" git commit -m "fix(auth): handle expired token"
 
 # Средняя / крупная задача

@@ -9,7 +9,7 @@ description: Verify that specs/ are self-contained enough for implementation in 
 
 # Primary Workflows
 1. Reconstruct all input/output types, error formats, timeouts, and DB constraints from `specs/`.
-2. If implementation would require guessing any detail, add `<finding severity="MAJOR|CRITICAL">` to `openspec/changes/<change-id>/review.xml`.
+2. If implementation would require guessing any detail, add `<finding severity="MAJOR|CRITICAL">` to `openspec/changes/<change-id>/review.xml`: nested in the affected `<requirement>` when tied to one REQ, top-level (before `<verdict>`) when the gap is cross-cutting.
 
 # Final Reminder
 Never invent missing contracts on behalf of the spec author — every ambiguity must be logged in `review.xml`.

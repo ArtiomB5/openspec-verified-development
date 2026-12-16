@@ -32,7 +32,7 @@ function isNonCodeFile(filePath) {
     filePath.startsWith('.qwen/') ||
     filePath.startsWith('.claude/') ||
     filePath.startsWith('.cursor/') ||
-    filePath.startsWith('scripts/ovd/hooks/') ||
+    filePath.startsWith('scripts/ovd/') ||
     ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore'].includes(filePath)
   );
 }

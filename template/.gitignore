@@ -6,6 +6,17 @@ node_modules/
 .DS_Store
 .tmp/
 
-# security-audit baseline и отчёты храните в приватном хранилище / артефактах CI
+# security-audit: baseline и отчёты храните в приватном хранилище / артефактах CI,
+# вывод аудитов направляйте в игнорируемый .tmp/ (см. блок «Внешние открытые инструменты»);
+# ниже — страховка от случайного появления отчётов в корне репозитория
 baseline.json
-security-audit-report*.json
+/security-audit-out/
+/security-audit-report/
+/findings.json
+/final.json
+/FINAL-REPORT.md
+/review-packet.md
+/review-result.json
+/review-comment.md
+/review.sarif
+/audit.sarif
