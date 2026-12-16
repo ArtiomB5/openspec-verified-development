@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="VerdictType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="READY"/>
+      <xs:enumeration value="NEEDS_REVISION"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BoolLiteralType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SeverityType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CRITICAL"/>
+      <xs:enumeration value="MAJOR"/>
+      <xs:enumeration value="MINOR"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="review">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="requirement" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="finding" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:simpleContent>
+                    <xs:extension base="xs:string">
+                      <xs:attribute name="severity" type="SeverityType" use="required"/>
+                    </xs:extension>
+                  </xs:simpleContent>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="req_id" use="required">
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <xs:pattern value="REQ-[0-9]+"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <xs:attribute name="covered" type="BoolLiteralType" use="required"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="verdict" type="VerdictType"/>
+      </xs:sequence>
+      <xs:attribute name="status" type="VerdictType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

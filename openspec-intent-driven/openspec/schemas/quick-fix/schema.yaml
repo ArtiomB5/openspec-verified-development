@@ -1,0 +1,20 @@
+name: quick-fix
+version: 1
+description: Fast bugfix workflow with regression test and LSP checks
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Symptom, external signal, affected symbol, and root cause
+    template: proposal.md
+    requires: []
+
+  - id: tasks
+    generates: tasks.md
+    description: Fail-to-pass regression test, Self-Debug, and minimal fix
+    template: tasks.md
+    requires: [proposal]
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md

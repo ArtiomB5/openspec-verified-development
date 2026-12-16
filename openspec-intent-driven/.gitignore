@@ -1,0 +1,11 @@
+test-trace*.jsonl
+junit.xml
+coverage/
+dist/
+node_modules/
+.DS_Store
+.tmp/
+
+# security-audit baseline и отчёты храните в приватном хранилище / артефактах CI
+baseline.json
+security-audit-report*.json

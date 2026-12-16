@@ -1,0 +1,1941 @@
+# OpenSpec-Verified Development
+
+**Принципы руководства:**
+
+1. **Полная открытость:** только открытые спецификации, открытые научные источники (arXiv) и open-source инструменты (`OpenSpec 2.4.1`, `Qwen Code`, `Gemini CLI`, `OpenCode`, `ripgrep`, `ast-grep`, `libxml2`, `CodeGuard`, `open-code-review`, `security-audit`) — без проприетарных решений и закрытых зависимостей.
+
+2. **Надёжность, простота и предсказуемость:** минимум движущихся частей, детерминированные локальные гейты (`xmllint`, `ast-grep`, `node`, Git `pre-commit`), единый понятный цикл от постановки задачи до архивации и воспроизводимое поведение агентов на любом масштабе задач.
+
+**Область применения:** OpenSpec 2.4.1 (верифицировано на Node.js 26.13.0; минимально ≥ 22.20.0), локальные навыки `.agents/skills/`, структурные AST-проверки `ast-grep`, Git `pre-commit` хуки, Language Server Protocol (LSP) и оркестрация агентов (включая Qwen Code).
+
+**Совместимые AI-клиенты с открытыми стандартами (`AGENTS.md`, `.agents/skills/`, MCP, LSP):** Qwen Code, Gemini CLI, OpenCode, Claude Code, Codex, Cursor, Oh My Pi, Crush, Kiro, Kimi Code, Kilo Code, Continue и др. (20+ клиентов OpenSpec) \[[3](#src-3)\].
+
+**Ориентир по исполнению инструментов:** весь пайплайн гайда работает в любом клиенте из списка — базовый контур использует shell-утилиты (`rg`, `node`, `git`, `openspec`) и навыки из `.agents/skills/`. Для пакетного исполнения инструментов (Code Mode, раздел 5.6) рекомендуем клиенты с нативным инструментом Code Mode (Qwen Code \[[52](#src-52), [53](#src-53)\]) или с агентным циклом и исполнением shell-скриптов (Claude Code, Codex CLI, OpenCode, Factory Droid, Pi) — в них тот же контур выполняется через утилиту `shell`/`bash` без изменения гейтов.
+
+## Содержание
+
+* [Границы ответственности OpenSpec](#границы-ответственности-openspec)
+
+* [1. Какие инструменты мы применяем и почему](#1-какие-инструменты-мы-применяем-и-почему)
+
+* [2. Матрица 16 проблем и решений](#2-матрица-16-проблем-и-решений)
+
+* [3. Пошаговое внедрение в проект](#3-пошаговое-внедрение-в-проект)
+
+* [4. Практическое использование: фичи и багфиксы по масштабу задач](#4-практическое-использование-фичи-и-багфиксы-по-масштабу-задач)
+
+  * [4.1. Реализация небольшой задачи (1–2 файла)](#41-реализация-небольшой-задачи-12-файла)
+
+  * [4.2. Реализация средней задачи (3+ модуля)](#42-реализация-средней-задачи-3-модуля)
+
+  * [4.3. Реализация крупной задачи (эпик)](#43-реализация-крупной-задачи-эпик)
+
+* [5. Продвинутая оркестрация и инструменты Qwen Code](#5-продвинутая-оркестрация-и-инструменты-qwen-code)
+
+  * [5.1. Субагенты и Fork-субагенты](#51-субагенты-и-fork-субагенты)
+
+  * [5.2. Мультиагентная координация: Agent Team vs Agent Swarm](#52-мультиагентная-координация-agent-team-vs-agent-swarm)
+
+  * [5.3. Agent Board](#53-agent-board)
+
+  * [5.4. Dynamic Workflows](#54-dynamic-workflows)
+
+  * [5.5. Целевой цикл и автовыбор маршрута](#55-целевой-цикл-и-автовыбор-маршрута)
+
+  * [5.6. Пакетное исполнение инструментов (Code Mode)](#56-пакетное-исполнение-инструментов-code-mode)
+
+* [6. Список используемых источников](#6-список-используемых-источников)
+
+## Границы ответственности OpenSpec
+
+Перед внедрением важно понимать, что OpenSpec 2.4.1 обеспечивает автоматически, что работает как рекомендация для агента, а что требует принудительной блокировки на уровне Git и CI:
+
+| Уровень | Механизмы | Что гарантирует | Ограничения | 
+| ----- | ----- | ----- | ----- | 
+| **Нативно в OpenSpec** | `schema.yaml`, `config.yaml`, `openspec config profile`, `openspec update`, `openspec validate`, `openspec archive` | Структурированное хранение артефактов, генерация инструкций, слияние дельт в `openspec/specs/` (CLI-мердж в 2.4.1 — maintenance mode: `openspec archive` печатает предупреждение с рекомендацией навыка архивации) | `requires` проверяет только **наличие файла**, но не его содержимое (например, не читает `verdict` в `review.xml`) | 
+| **Advisory для агента** | Цепочка `requires`, `operations.<phase>.guidance`, `lifecycle.actions` (`auto` / `suggest`) \[[6](#src-6)\] | Передаёт агенту подсказки, чек-листы и действия через `openspec instructions` | Не блокирует выполнение; прямые CLI-команды (`openspec new change`, `openspec archive`) **не запускают** `lifecycle.actions` | 
+| **Жёсткий гейт (`pre-commit` и CI)** | `idl-validate-review.mjs` + `idl-review.xsd`, `idl-check-ast-rules.mjs`, `idl-run-tests-with-trace.mjs`, `idl-check-context-rot.mjs` | Блокирует коммит при `verdict != READY`, `CRITICAL`-ошибках, непокрытых `REQ-XXX`, поломке AST-привязок и падении тестов | Локальный `pre-commit` можно обойти флагом `--no-verify` — для командной работы те же скрипты обязательно запускаются в CI | 
+
+## 1. Какие инструменты мы применяем и почему
+
+Агенты ошибаются по двум причинам: у них нет точной карты кодовой базы и они не получают жёсткой обратной связи до коммита. Вместо тяжёлых закрытых платформ мы собираем простой, модульный стек из открытых утилит, где каждый инструмент решает ровно одну задачу.
+
+**Что делаем и почему:**
+
+* **LSP (Language Server Protocol) в клиенте** — даёт агенту переход к определению, поиск всех ссылок по типам и мгновенную диагностику компилятора/линтера. Это избавляет от галлюцинаций в незнакомом коде и даёт внешний сигнал об ошибках ещё до запуска тестов.
+
+* **OpenSpec 2.4.1** \[[1](#src-1), [10](#src-10)\] — удерживает структуру изменений (`proposal.md` → `specs/` → `review.xml` → `tasks.md`) и синхронизирует спецификации при архивации, не позволяя агенту терять изначальный замысел.
+
+* **`/idl-clarify`** — локальный навык, который заставляет агента задать 2–5 коротких вопросов (`a/b/c`) до написания спецификаций, если задача неоднозначна.
+
+* **`ripgrep` (`rg`)** \[[15](#src-15)\] — сверхбыстрый текстовый поиск с учётом `.gitignore` для трассировки требований `REQ-XXX`, конфигов и логов.
+
+* **`xmllint` (`libxml2`)** — детерминированная проверка `review.xml` по строгой XSD-схеме: агент не сможет «уговорить» сам себя пропустить задачу с критическими недочётами.
+
+* **`ast-grep`** \[[16](#src-16)\] — структурный поиск по синтаксическому дереву (AST). В отличие от текстовых комментариев, AST-правила в `openspec/ast-rules/*.yml` проверяют, что ключевые классы и функции из спецификаций действительно существуют в коде.
+
+* **`ocr` (Open CodeReview в Delegation Mode)** \[[21](#src-21)\] — детерминированный подбор изменённых файлов и правил (NPE, SQLi, XSS, гонки) для построчного ревью силами вашего текущего агента без отдельного API-ключа.
+
+* **CoSAI `CodeGuard` (`skills/codeguard/`)** \[[17](#src-17), [18](#src-18)\] — **превентивный слой ДО и ВО ВРЕМЯ генерации кода**. В эксперименте Cisco на 2 717 промптах принудительная сверка с правилами до написания кода снизила долю уязвимостей на этапе генерации на **36,4%** \[[19](#src-19)\]. (Скилл `security-review` из репозитория CoSAI не используем — его полностью перекрывает Cloudflare.)
+
+* **Cloudflare `security-audit`** \[[22](#src-22), [23](#src-23)\] — **детективный аудит ПОСЛЕ написания кода**. Работает в двух режимах: быстрый **`diff-review`** (1 агент, 1 проход на ветку/PR с учётом `THREAT-MODEL.md` и `baseline.json`) и глубокий **`unit-review`** (периодический аудит или закрытие эпика в CI).
+
+* **Пакетное исполнение инструментов (Code Mode)** \[[44](#src-44), [47](#src-47), [51](#src-51)\] — однородные read-only проверки агент выполняет не цепочкой отдельных tool-вызовов, а одним сгенерированным скриптом над CLI-утилитами: фильтрование остаётся в песочнице, в контекст попадает только сжатый итог (паттерн Anthropic: 150 000 → 2 000 токенов \[[44](#src-44)\]). Детали и настройки — раздел 5.6.
+
+| Инструмент | Роль в пайплайне | Кто и когда вызывает | 
+| ----- | ----- | ----- | 
+| **LSP клиента** | Навигация по символам и ссылкам; внешний сигнал диагностики типов/линтера | Агент на этапах `explore`, `/idl-clarify`, `apply`, `quick-fix` | 
+| **OpenSpec 2.4.1** | Управление жизненным циклом (`propose`, `apply`, `verify`, `archive`) | Разработчик и агент | 
+| **`/idl-clarify`** | Снятие неоднозначностей до генерации `specs/` | Агент на средних и крупных задачах | 
+| **`ripgrep` (`rg`)** | Поиск `REQ-XXX`, строк и конфигов | Агент при трассировке требований и отладке | 
+| **`xmllint`** | Валидация `review.xml` по `idl-review.xsd` | `pre-commit` и CI через `idl-validate-review.mjs` | 
+| **`ast-grep`** | Проверка структурных привязок `openspec/ast-rules/*.yml` | Агент при рефакторинге и `pre-commit` / CI (`idl-check-ast-rules.mjs`) | 
+| **`ocr` (Delegation Mode)** | Детерминированный выбор diff и правил для построчного code review | Агент перед коммитом / PR (`/open-code-review-delegate`) | 
+| **CoSAI `CodeGuard`** | Превентивная сверка с безопасными паттернами **до и во время** кода | Агент явно на этапах `specs`, `idl-goldfish-review` и `apply` для критичных модулей | 
+| **Cloudflare `security-audit`** | Пост-фактум аудит: `diff-review` (ветка/PR) и `unit-review` (эпик/CI) | Агент в финале `apply` (`diff-review`) и CI / перед релизом (`unit-review`) | 
+| **Пакетное исполнение (Code Mode)** | Один скрипт на множество однородных read-вызовов; фильтрование в песочнице, в контекст — только итог | Агент на этапах `explore`, верификации и массовых сверок (Раздел 5.6) | 
+
+> **Важно про `ast-grep` на Linux:** бинарник `sg` на Linux конфликтует со стандартной утилитой `sg` из пакета `shadow-utils`. В скриптах и командах всегда используйте полное имя `ast-grep`.
+
+## 2. Матрица 16 проблем и решений
+
+Каждое решение в руководстве классифицировано по уровню подтверждения: **A** — рецензируемое исследование (ведущая конференция/журнал); **B** — эмпирическое исследование или открытый бенчмарк; **C** — предварительные наблюдения (препринт или технический отчёт без рецензирования); **Инж.** — инженерная практика без отдельной научной оценки.
+
+| № | Проблема | Решение в архитектуре | Источник | Класс | 
+| ----- | ----- | ----- | ----- | ----- | 
+| 1 | Потеря первоначального замысла (Intent Drift) | Схема `intent-driven`: обязательный `proposal.md` + `specs/` с `REQ-XXX` до генерации задач; спецификации фиксируют намерение, а не код | OpenSpec `schema.yaml` \[[7](#src-7)\] + CMU SDD Study \[[29](#src-29)\] | **B** | 
+| 2 | Смещение внимания агента в длинном диалоге (Goldfish Effect) | Изоляция фаз: после `/idl-clarify` и `review.xml` реализация начинается в **новой сессии** (или чистом субагенте) с чтением только `tasks.md` и `specs/` | Google Research \[[40](#src-40)\] + Chroma Context Rot \[[33](#src-33)\] | **C** | 
+| 3 | Галлюцинации и неверные допущения в незнакомом коде | Поиск символов и ссылок через **LSP** + избирательные вопросы `a/b/c` в `/idl-clarify` только при неоднозначности | `Ask or Assume?` \[[28](#src-28)\] + `AfterVibe` \[[37](#src-37)\] | **A / C** | 
+| 4 | Неполное ревью перед кодом и снижение качества рассуждений из-за жёстких форматов | Агент сначала **свободно анализирует** пробелы (`<finding>`), а строгий формат XML/XSD (`review.xml`) используется только для контракта `verdict` | `Let Me Speak Freely?` \[[27](#src-27)\] | **A** | 
+| 5 | Ложное прохождение ревью при критических ошибках | Строгая XSD-схема `idl-review.xsd` + `idl-validate-review.mjs` (запрет `verdict=READY` при `CRITICAL`, `covered="false"` и рассинхроне `REQ-XXX`) | Инженерная реализация гейта | **Инж.** | 
+| 6 | Тихое расхождение спецификаций и кода (Spec Drift) | Структурные AST-привязки в `openspec/ast-rules/*.yml` с фильтром `files:` и проверкой в `pre-commit` (`idl-check-ast-rules.mjs`) | Структурные AST-привязки \[[41](#src-41)\] | **C** | 
+| 7 | Устаревшая и раздутая документация в `AGENTS.md` / `QWEN.md` | Лимит `AGENTS.md` ≤ 200 строк + вынос редких правил в навыки + `idl-check-context-rot.mjs` + аудит **раз в неделю или после каждого спринта** | `Configuration Smells` \[[31](#src-31)\] + `Context Rot` \[[32](#src-32)\] + `Lessons Outlive Their Failures` \[[36](#src-36)\] | **B / C** | 
+| 8 | Поломка смежных модулей при правках (Ripple Effects) | Поиск всех ссылок через LSP перед правкой + таблица покрытия `REQ-XXX → файл → тест` в `tasks.md` для средних и крупных задач | `TDAD` \[[34](#src-34)\] | **C** | 
+| 9 | Слепая починка кода, интринсик-повторы и зависание тестов | Обёртка `idl-run-tests-with-trace.mjs` (таймаут + `killTree` + компактный `test-trace.jsonl`) и правило **Self-Debug**: перед правкой агент письменно объясняет код и причину сбоя строго по внешнему сигналу (тест, компилятор, LSP), без интринсик-повторов | Google Self-Debug \[[24](#src-24)\] + \[[25](#src-25)\] + \[[26](#src-26)\] + \[[38](#src-38)\] | **A / C** | 
+| 10 | Хаос при параллельной работе над несколькими фичами | Определение активного change через `openspec status --all --json`, `OPENSPEC_CHANGE`, staged-файлы, а также `git worktree` и `Agent Board` | OpenSpec CLI \[[9](#src-9)\] + инженерный скрипт | **Инж.** | 
+| 11 | Незадекларированные правки агента и потеря связности в эпиках | Поле `parent_epic` в `proposal.md` + сверка `git status --short` со списком файлов в `tasks.md` | `Gated Spec-Driven Workflow` \[[35](#src-35)\] | **C** | 
+| 12 | «Подгонка» кода под падающие тесты (Reward Hacking) | Запрет менять существующие `assert`'ы без обновления `proposal.md` + опциональный прогон скрытых тестов (`HIDDEN_TESTS_DIR`) в CI | Инженерное правило + CI-практика | **Инж.** | 
+| 13 | Отсутствие воспроизводимости проверок агента | Фиксация результатов проверок в `review.xml`, `test-trace*.jsonl` и JSONL-логах `Dynamic Workflows` | `TrajAudit` \[[39](#src-39)\] | **C** | 
+| 14 | Замедление мелких багфиксов лишней бюрократией | Облегчённая схема `quick-fix`: пропускает `review.xml`, но требует `fail-to-pass` регрессионный тест до правки и LSP-проверку | `TDD-Bench Verified` \[[30](#src-30)\] | **B** | 
+| 15 | Дрейф промптов и потеря инструкций на open-моделях (Qwen3.x) | Использование нативного диалекта промптов (`# Core Mandates` → `# Primary Workflows` → `# Final Reminder`), `enable_thinking: true` и отсутствие требований на лишние комментарии | `qwen-native-agents` \[[14](#src-14)\] | **B** | 
+| 16 | Контекст раздувается сырым выводом инструментов и проверок (листинги, логи, трейсы) | Пакетное read-only исполнение: однородные проверки — одним сгенерированным скриптом, полный дамп в scratchpad-каталог, в ответ только расхождения; форматы вывода гейт-скриптов зафиксированы как контракты (Шаг 8) | Anthropic \[[44](#src-44), [45](#src-45)\] + Cloudflare \[[47](#src-47)\] + I-PTC \[[50](#src-50)\] | **Инж. / C** | 
+
+> **Почему Self-Debug работает только с внешним сигналом:** исследование Google *Teaching Large Language Models to Self-Debug* \[[24](#src-24)\] показало прирост точности от 2–3 п.п. (Spider) до 9 п.п. на самых сложных задачах и до 12 п.п. (TransCoder, MBPP) — на уровне систем, генерирующих в 10 раз больше кандидатов. Однако сопутствующие работы \[[25](#src-25), [26](#src-26)\] доказали критическое условие: **объяснение («метод резиновой уточки») обязано опираться на внешний сигнал** (трейс упавшего теста, ошибку компилятора или диагностику LSP). Просьба «подумай ещё раз» без нового внешнего фидбека (intrinsic self-correction) последовательно ухудшает точность.
+
+## 3. Пошаговое внедрение в проект
+
+### Итоговая карта файлов в репозитории
+
+```
+.
+├── AGENTS.md                        # Правила для агентов (<= 200 строк)
+├── QWEN.md -> AGENTS.md             # Симлинк для Qwen Code (Windows: копия)
+├── THREAT-MODEL.md                  # Модель угроз для Cloudflare security-audit
+├── README.md                        # Краткий обзор каркаса
+├── docs/                            # Полное руководство и происхождение внешних навыков
+├── .gitignore                       # Исключение test-trace*.jsonl, junit.xml, baseline.json, .tmp/
+├── .agents/skills/
+│   ├── .openspec-target            # Маркер скоупа навыков (создаёт openspec; не редактировать)
+│   ├── idl-clarify/                 # Навык уточнения требований
+│   ├── idl-goldfish-review/         # Навык изолированного ревью
+│   ├── idl-spec-completeness/       # Навык сверки покрытия REQ-XXX
+│   ├── idl-blind-regeneration/      # Навык проверки полноты specs/
+│   ├── idl-fix-findings/            # Автоисправление недоделок после verify
+│   ├── codeguard/                   # Правила безопасного кода (CoSAI)
+│   ├── security-audit/              # Аудит безопасности (Cloudflare)
+│   ├── open-code-review-delegate/   # Навык построчного ревью (ocr)
+│   ├── idl-route-task/              # Автовыбор сценария (Раздел 5.5)
+│   └── openspec*/                   # Генерируемые навыки OpenSpec: entry openspec + 8 openspec-* (openspec update)
+├── .qwen/                           # (опц., Раздел 5: Qwen Code оркестрация)
+│   ├── agents/goldfish-reviewer.md  # Read-only субагент для ревью спеков
+│   ├── fork-profiles/ro-research.md # Read-only профиль для fork-исследований
+│   ├── skills/                      # Симлинки openspec*/ (openspec update)
+│   └── workflows/                   # Сохранённые Dynamic Workflows (<name>.js; пусто до первого сохранения, README.md — инструкция)
+├── .claude/skills/                  # Симлинки openspec*/ (openspec update)
+├── openspec/
+│   ├── config.yaml                  # Конфиг, rules и lifecycle.actions
+│   ├── ast-rules/                   # Структурные AST-правила (+ auth-service.yml.example)
+│   ├── schemas/intent-driven/       # Схема фич + templates/ (proposal, spec, review.xml, tasks)
+│   ├── schemas/quick-fix/           # Схема багфиксов + templates/
+│   ├── specs/                       # Спецификации системы (после archive)
+│   ├── changes/                     # Активные изменения (changes)
+│   └── changes/archive/             # Архив завершённых изменений
+└── scripts/idl/
+    ├── idl-run-apply-loop.sh             # Целевой цикл apply (Раздел 5)
+    └── hooks/
+        ├── idl-review.xsd                # XSD-схема для review.xml
+        ├── idl-validate-review.mjs       # Проверка review.xml и REQ-XXX
+        ├── idl-check-ast-rules.mjs       # Проверка AST-правил (ast-grep)
+        ├── idl-check-context-rot.mjs     # Аудит путей в AGENTS/CLAUDE/QWEN.md
+        ├── idl-run-tests-with-trace.mjs  # Запуск тестов с таймаутом и трассой
+        └── pre-commit                    # Git-хук (имя задано Git)
+
+```
+
+> Примечание: файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/`, `openspec/ast-rules/`, `.qwen/workflows/`) фиксируют presence в git; `.gitignore` дополнительно исключает артефакты сборки и scratchpad-каталог `.tmp/` (`node_modules/`, `dist/`, `coverage/`, `.DS_Store`, `security-audit-report*`, `.tmp/`) — см. правила 8–9 в `AGENTS.md` и Раздел 5.6.
+
+### Шаг 1. Установка базовых CLI-утилит
+
+1. Установите **Node.js ≥ 22.20.0**, **OpenSpec 2.4.1** и **Open CodeReview**:
+
+```
+node -v   # must be >= v22.20.0
+npm install -g @fission-ai/openspec@2.4.1
+openspec --version
+npm install -g @alibaba-group/open-code-review
+ocr --version   # requires Git >= 2.41
+
+```
+
+2. Установите **`ripgrep`**, **`xmllint`** и **`ast-grep`**:
+
+* **macOS (Homebrew):**
+
+```
+brew install ripgrep libxml2 ast-grep
+
+```
+
+* **Ubuntu / Debian:**
+
+```
+sudo apt-get update && sudo apt-get install -y ripgrep libxml2-utils
+npm install -g @ast-grep/cli
+
+```
+
+* **Windows (PowerShell):**
+
+```
+winget install BurntSushi.ripgrep.MSVC
+# xmllint: choco install xsltproc (includes xmllint) or in MSYS2: pacman -S libxml2
+npm install -g @ast-grep/cli
+
+```
+
+> **Примечание для Windows (симлинки):** `openspec update` создаёт симлинки для навыков. Перед инициализацией включите в Windows **Developer Mode** и выполните `git config --global core.symlinks true`, иначе OpenSpec переключится на копирование файлов.
+
+### Шаг 2. Инициализация OpenSpec и создание схем
+
+#### Вариант А: Новый проект (Greenfield)
+
+```
+openspec init --scope project
+openspec config profile
+
+```
+
+В интерактивном меню `openspec config profile` \[[8](#src-8)\] **включите** `verify` (`openspec-verify-change`) и `bulk-archive` (`openspec-bulk-archive-change`). Затем синхронизируйте навыки и создайте схемы:
+
+```
+openspec update
+openspec schema fork spec-driven intent-driven
+openspec schema init quick-fix --description "Fast bugfix workflow with regression test and LSP checks" --artifacts proposal,tasks
+
+```
+
+#### Вариант Б: Существующий проект на OpenSpec 2.4.1 (Brownfield)
+
+1. Завершите или заархивируйте текущие changes (`openspec archive <id>`).
+
+2. Включите `verify` и `bulk-archive` через `openspec config profile` и выполните `openspec update`.
+
+3. Создайте форк базовой схемы и схему `quick-fix`:
+
+```
+openspec schema fork spec-driven intent-driven
+openspec schema init quick-fix --description "Fast bugfix workflow with regression test and LSP checks" --artifacts proposal,tasks
+
+```
+
+> **Важно:** `openspec schema fork` **не обновляет** `openspec/config.yaml` автоматически — схему по умолчанию мы пропишем вручную на следующем шаге.
+
+### Шаг 3. Настройка `openspec/config.yaml`
+
+Замените содержимое `openspec/config.yaml` целиком \[[5](#src-5)\]:
+
+```
+schema: intent-driven
+skillsScope: project
+
+context: |
+  This project uses an open-source, LSP-oriented OpenSpec + /idl-clarify workflow.
+  1. Before editing code, use LSP (Go to Definition, Find All References, Diagnostics).
+  2. Every requirement in specs/ MUST have a unique ID such as REQ-001, REQ-002.
+  3. Do NOT modify or weaken existing test assertions without explicit justification in proposal.md.
+  4. Use `rg` (`grep_search`) for REQ-ID text search and `ast-grep` for structural code search.
+  5. Self-Debug Rule: when a test fails or a compiler/LSP error occurs, first explain in writing what the code currently does and why the external signal (`test-trace.jsonl`, compiler error, or LSP diagnostic) indicates a mismatch. Never retry blindly without a new external signal.
+
+rules:
+  proposal:
+    - "Specify `parent_epic: <id|null>` at the top of the document."
+    - Describe affected symbols and change boundaries.
+  specs:
+    - Write verifiable requirements with REQ-XXX identifiers.
+    - When designing auth, crypto, SQL/DB, user input, file handling, APIs, or IaC, check the matching domain rules in `.agents/skills/codeguard/` before finalizing specs.
+    - For auto-merge into openspec/specs/ on archive, format specs/<capability>/spec.md as delta specs (## ADDED/MODIFIED/REMOVED/RENAMED Requirements + #### Scenario:).
+  review:
+    - First analyze gaps and conflicts freely using LSP, then output valid XML conforming to scripts/idl/hooks/idl-review.xsd.
+    - Cover every REQ-XXX from specs/ with a corresponding <requirement> element.
+    - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
+  tasks:
+    - "Break work into tasks sized at one module/contract boundary (not one import, not several modules); every task must be verifiable by tests and LSP diagnostics."
+    - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
+    - For medium and large tasks, append a "Coverage Map" table (REQ-XXX -> Code File -> Test) at the end.
+
+operations:
+  apply:
+    guidance:
+      - Before implementation, verify that review.xml exists and has verdict=READY (skip for quick-fix).
+      - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain rule in `.agents/skills/codeguard/`. Do NOT load all CodeGuard rules at once.
+      - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
+      - "On any test failure or LSP diagnostic error, apply Self-Debug: (1) cite the external signal (`test-trace.jsonl` / LSP), (2) explain the current code behavior and root cause, (3) apply the minimal fix."
+      - If a key symbol signature or location changes, update the matching rule in openspec/ast-rules/*.yml.
+      - Before checking off `- [x]` in tasks.md, verify EVERY linked REQ-XXX from specs/ against the actual code (LSP + `read_file`).
+      - After all tasks and tests pass, run `/openspec-verify-change`, `/open-code-review-delegate`, and (for medium/large or security-critical changes) Cloudflare `security-audit` in `diff-review` mode once against `main` with `--baseline`.
+  archive:
+    guidance:
+      - Use `/openspec-bulk-archive-change` for epics with child changes.
+
+lifecycle:
+  actions:
+    verify-review-ready:
+      title: Verify review.xml is READY before apply
+      instructions: |
+        Confirm that review.xml exists for the active change and has verdict=READY
+        (skip this check for the quick-fix schema). If verdict=NEEDS_REVISION, stop and report.
+    check-untracked-edits:
+      title: Compare modified files before archive
+      instructions: |
+        Run `git status --short` and verify all modified files match tasks.md.
+        If specs/ uses free-form REQ-XXX without delta Scenarios, warn to use `--skip-specs --no-validate` on CLI archive.
+  triggers:
+    - on: change.apply.before
+      action: verify-review-ready
+      mode: auto
+    - on: change.archive.before
+      action: check-untracked-edits
+      mode: suggest
+
+```
+
+> **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal` и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и `openspec update` молча проигнорирует правило `proposal` и всю `guidance` для `apply`.
+
+### Шаг 4. Настройка схем `intent-driven`, `quick-fix` и шаблонов
+
+Схемы и артефакты настраиваются штатными средствами кастомизации OpenSpec \[[4](#src-4)\].
+
+#### 4.1. Файл `openspec/schemas/intent-driven/schema.yaml`
+
+```
+name: intent-driven
+version: 1
+description: Intent-driven schema with mandatory XSD-validated review before tasks
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Change rationale, parent_epic, and scope boundaries
+    template: proposal.md
+    requires: []
+
+  - id: specs
+    generates: specs/**/*.md
+    description: Verifiable requirements (REQ-XXX and/or delta Scenarios for archive)
+    template: spec.md
+    requires: [proposal]
+
+  - id: review
+    generates: review.xml
+    description: Formal REQ-XXX coverage review validated against scripts/idl/hooks/idl-review.xsd
+    template: review.xml
+    requires: [specs]
+
+  - id: tasks
+    generates: tasks.md
+    description: Step-by-step implementation plan and coverage map (after READY review)
+    template: tasks.md
+    requires: [review]
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+
+```
+
+**Важное различие для `specs/`:** команда `openspec archive` резервирует путь `specs/<capability>/spec.md`. Если вы оформляете файлы как дельта-спецификации (`## ADDED Requirements`, `### Requirement:`, `#### Scenario:`), `openspec archive` автоматически проверяет их и мержит в `openspec/specs/<capability>/spec.md`. Если же в `specs/` лежат свободные требования с `REQ-XXX` без `#### Scenario:`, при архивации используйте `openspec archive <id> --skip-specs --no-validate`. Надёжный путь — навык `/openspec-archive-change` (он же синхронизирует `openspec/specs/`); флаги `--skip-specs --no-validate` оставляйте для свободных REQ-спецификаций без `#### Scenario:`.
+
+#### 4.2. Шаблон `openspec/schemas/intent-driven/templates/proposal.md`
+
+Замените стандартный шаблон OpenSpec целиком: `parent_epic` в первой строке, замысел, затронутые символы, явные границы и раздел о целостности тестов.
+
+```
+parent_epic: null
+
+# Change: <short title>
+
+## Why
+
+<Problem statement, user impact, and the intent this change must preserve.>
+
+## What Changes
+
+- <Behavioral change 1>
+- <Behavioral change 2>
+
+## Affected Symbols & Boundaries
+
+- `<Module.method / functionName>` — <what changes>
+- Out of scope: <explicit non-goals>
+
+## Test Integrity
+
+<Any intentional change to existing behavior. If assertions change, justify it here.>
+
+## Impact
+
+- Specs: `specs/<capability>/spec.md`
+- Code: `<paths>`
+- Risks: <migrations, rollout, rollback>
+
+```
+
+#### 4.3. Шаблон `openspec/schemas/intent-driven/templates/spec.md`
+
+Дельта-спецификация с `REQ-XXX` и `#### Scenario:` — `openspec archive` мержит её в `openspec/specs/<capability>/spec.md` (CLI-мердж — maintenance mode, см. примечание Шага 4.3 и `openspec archive --help`).
+
+```
+# Spec: <capability>
+
+Every requirement MUST carry a unique `REQ-XXX` identifier. Use the delta format
+(`## ADDED Requirements`, `### Requirement:`, `#### Scenario:`) so `openspec archive`
+can merge the file into `openspec/specs/<capability>/spec.md`.
+
+## ADDED Requirements
+
+### Requirement: REQ-001 <short title>
+The system SHALL <verifiable behavior>.
+
+#### Scenario: <scenario name>
+- **WHEN** <trigger or input>
+- **THEN** <observable outcome>
+
+### Requirement: REQ-002 <short title>
+The system SHALL <verifiable behavior>.
+
+#### Scenario: <scenario name>
+- **WHEN** <trigger or input>
+- **THEN** <observable outcome>
+
+## MODIFIED Requirements
+
+<!--
+### Requirement: REQ-00N <short title>
+<Full updated requirement text.>
+-->
+
+## REMOVED Requirements
+
+<!--
+### Requirement: REQ-00N <short title>
+**Reason**: <why it is removed>
+-->
+
+```
+
+#### 4.4. Шаблон `openspec/schemas/intent-driven/templates/review.xml`
+
+```
+<review status="NEEDS_REVISION">
+  <requirement req_id="REQ-001" covered="false">
+    <finding severity="MAJOR">Describe the specification gap or conflict.</finding>
+  </requirement>
+  <requirement req_id="REQ-002" covered="true"/>
+  <verdict>NEEDS_REVISION</verdict>
+</review>
+
+```
+
+#### 4.5. Шаблон `openspec/schemas/intent-driven/templates/tasks.md`
+
+Замените стандартный шаблон и оставьте «Coverage Map» в самом конце файла:
+
+```
+## 1. Implementation
+
+- [ ] 1.1 <Implement one vertical slice at module/contract scope per `specs/` (single-file slice is fine); batch its read-only checks into one script.>
+- [ ] 1.2 <Add or extend tests covering the new behavior.>
+
+## 2. Verification
+
+- [ ] 2.1 Verify LSP diagnostics are clean for every touched symbol.
+- [ ] 2.2 Run `scripts/idl/hooks/idl-run-tests-with-trace.mjs` and apply Self-Debug on any failure.
+- [ ] 2.3 Compare `git status --short` against the files listed here.
+
+## Coverage Map (REQ -> Code -> Test)
+
+| REQ-ID | Code File | Test | Status |
+| :--- | :--- | :--- | :--- |
+| REQ-001 | `src/...` | `tests/...` | `[ ]` |
+
+```
+
+#### 4.6. Схема и шаблоны для `quick-fix`
+
+1. Замените сгенерированный `openspec/schemas/quick-fix/schema.yaml` целиком: у `tasks` появляется зависимость `requires: [proposal]`, а описания артефактов отражают цикл багфикса.
+
+```
+name: quick-fix
+version: 1
+description: Fast bugfix workflow with regression test and LSP checks
+
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Symptom, external signal, affected symbol, and root cause
+    template: proposal.md
+    requires: []
+
+  - id: tasks
+    generates: tasks.md
+    description: Fail-to-pass regression test, Self-Debug, and minimal fix
+    template: tasks.md
+    requires: [proposal]
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+
+```
+
+2. Замените содержимое обоих файлов в `openspec/schemas/quick-fix/templates/` целиком:
+
+* `openspec/schemas/quick-fix/templates/proposal.md`:
+
+```
+parent_epic: null
+
+# Bugfix: <short title>
+
+## Symptom & External Signal
+Describe the observed behavior, expected behavior, and exact external signal (test trace, compiler error, or LSP diagnostic).
+
+## Affected Symbol & Root Cause
+- Target symbol (via LSP): `<Module.method / functionName>`
+- Root cause (Self-Debug): <what the current code does and why the external signal indicates a bug>
+
+```
+
+* `openspec/schemas/quick-fix/templates/tasks.md`:
+
+```
+## Tasks
+
+- [ ] 1. Add a failing regression test (`fail-to-pass`) reproducing the bug (do NOT modify existing assertions) and capture the external failure signal.
+- [ ] 2. Self-Debug: explain in writing what the target code does and why the external signal (`test-trace.jsonl` / LSP diagnostic) diverges from expectations, then apply the minimal fix.
+- [ ] 3. Check all symbol references via LSP, verify zero diagnostics, and run the test suite.
+
+```
+
+#### 4.7. Проверка схем
+
+Команды выполняются из корня проекта — каталога, содержащего `openspec/` (в каркасе это `openspec-intent-driven/`); в OpenSpec 2.4.1 группа `openspec schema` помечена как экспериментальная.
+
+```
+openspec schema validate intent-driven
+openspec schema validate quick-fix
+
+```
+
+### Шаг 5. Установка локальных навыков в `.agents/skills/`
+
+Создайте 5 базовых локальных навыков проекта в `.agents/skills/<имя-навыка>/SKILL.md` (читаются Qwen Code, Gemini CLI, OpenCode, Claude Code и Codex) \[[2](#src-2)\]. Ещё один — `idl-route-task` (Раздел 5.5) — добавим ниже. Собственные навыки проекта используют префикс `idl-` (intent-driven LSP) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`). Навыки ссылаются на скрипты из `scripts/idl/hooks/` — эти файлы появятся на Шаге 8; порядок шагов менять не нужно.
+
+1. **`.agents/skills/idl-clarify/SKILL.md`**
+
+```
+---
+name: idl-clarify
+description: Selective ambiguity resolution via LSP for medium and large tasks before writing specs or code.
+---
+# Core Mandates
+- Use this skill only for medium/large tasks or explicit ambiguity; skip for trivial edits.
+- Do NOT write or modify source code during this phase.
+- Prefer Dedicated Tools: use LSP, `read_file`, `grep_search`, and `glob` instead of shell read commands.
+- Make all independent read-only tool calls (LSP, `grep_search`, `glob`) in parallel.
+- Tone: concise & direct, no conversational filler.
+
+# Primary Workflows
+1. Inspect affected modules in parallel using LSP (definitions, references, types) and `grep_search`.
+2. Formulate 2-5 concise multiple-choice questions (`a/b/c`) covering contracts, edge cases, migrations, and error handling.
+3. Stop and wait for the user's compact reply (e.g., `1a 2c 3b`), then record the decisions in your response or in `proposal.md` and `specs/`.
+
+# Final Reminder
+Keep output brief and actionable. Never guess hidden contracts — ask first.
+
+```
+
+2. **`.agents/skills/idl-goldfish-review/SKILL.md`**
+
+```
+---
+name: idl-goldfish-review
+description: Isolated specification review generating review.xml validated against scripts/idl/hooks/idl-review.xsd.
+---
+# Core Mandates
+- Read ONLY `proposal.md` and `specs/**/*.md` of the active change (ignore prior conversation history).
+- Do NOT modify source code; edit only `review.xml`.
+- Analyze feasibility freely via LSP first, then produce strict XML.
+- Make all independent read-only checks (reading `specs/`, LSP queries) in parallel.
+
+# Primary Workflows
+1. List all `specs/` files and verify referenced symbols, types, and dependencies in parallel via LSP; extract every `REQ-XXX` with one batched grep pass over `specs/` instead of per-file reads, and keep raw listings out of the reply.
+2. Write `openspec/changes/<change-id>/review.xml`: map every `REQ-XXX` to `<requirement req_id="REQ-XXX" covered="true|false">`.
+3. Set `status="NEEDS_REVISION"` and `<verdict>NEEDS_REVISION</verdict>` if any `<finding severity="CRITICAL">` or `covered="false"` exists; otherwise set `READY`.
+
+# Final Reminder
+Every `REQ-XXX` in `specs/` MUST appear in `review.xml` without omissions. Keep findings concise and factual.
+
+```
+
+3. **`.agents/skills/idl-spec-completeness/SKILL.md`**
+
+```
+---
+name: idl-spec-completeness
+description: 1-to-1 verification of REQ-XXX coverage in code and tests before commit.
+---
+# Core Mandates
+- Never mark a requirement covered without directly inspecting the code and test via LSP / `read_file`.
+- Do NOT modify or weaken existing test assertions.
+- Make independent file reads in parallel; update `tasks.md` sequentially after checks complete.
+
+# Primary Workflows
+1. Run `openspec status --change "<id>" --json` and extract all `REQ-XXX` from `specs/` using `grep_search` (or `rg "REQ-\d+"`).
+2. Verify each `REQ-XXX` against actual implementation code and tests (including edge cases and DB schemas). Run these homogeneous read-only checks as ONE generated batch script; write the full inventory dump to the scratchpad directory `.tmp/` (git-ignored) and report only uncovered or mismatched `REQ-XXX` in the reply.
+3. Update the "Coverage Map" table in `tasks.md` and compare changed files against `git status --short`.
+
+# Final Reminder
+If any implementation gap is found, list the uncovered `REQ-XXX` explicitly and block the commit. Never claim full coverage without reading the actual files.
+
+```
+
+4. **`.agents/skills/idl-blind-regeneration/SKILL.md`**
+
+```
+---
+name: idl-blind-regeneration
+description: Verify that specs/ are self-contained enough for implementation in a fresh session without prior chat.
+---
+# Core Mandates
+- Read ONLY `specs/**/*.md` and `tasks.md` without prior discussion history.
+- Do NOT write code — only detect underspecified contracts via LSP.
+- Make independent reads of `specs/` files in parallel.
+
+# Primary Workflows
+1. Reconstruct all input/output types, error formats, timeouts, and DB constraints from `specs/`.
+2. If implementation would require guessing any detail, add `<finding severity="MAJOR|CRITICAL">` to `openspec/changes/<change-id>/review.xml`.
+
+# Final Reminder
+Never invent missing contracts on behalf of the spec author — every ambiguity must be logged in `review.xml`.
+
+```
+
+5. **`.agents/skills/idl-fix-findings/SKILL.md`**
+
+```
+---
+name: idl-fix-findings
+description: Triage /openspec-verify-change, ocr, and security-audit findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched.
+---
+# Core Mandates
+- Strictly separate findings into: (A) current-change implementation/security defects and (B) future-stage work (prod rollout, E2E staging, sibling features).
+- NEVER edit code or create stubs for group (B) — mark them `[DEFERRED]`.
+- Self-Debug: before fixing any defect, explain in writing what the code does and why the external signal (`test-trace.jsonl`, LSP diagnostic, verify, `ocr`, or `security-audit` report) indicates a failure. Never edit blindly.
+- Do NOT modify existing test assertions to fit broken code.
+- Comments: default to none — do not add unnecessary comments during fixes.
+- Batch the read-only inspection: gather reports and files via one generated script pass; apply fixes as direct, individually confirmed edits, never inside a script loop.
+
+# Primary Workflows
+1. Read `proposal.md`, `specs/**/*.md`, `tasks.md`, `test-trace.jsonl` (if present), and the verification / `ocr` / `security-audit` (`diff-review`) report in one batched read-only pass (full inventory in the `.tmp/` scratchpad, not in chat), and run `openspec status --change "<change-id>" --json`.
+2. Classify each finding (for `security-audit`, prioritize `confirmed` and critical `unclear` findings):
+   - `[FIX_NOW]`: code/migration/test violates a `REQ-XXX` in current `specs/`, a task in `tasks.md`, or a code-review/security rule.
+   - `[SPEC_CONFLICT]`: contradiction within `specs/` itself (requires `/openspec-update-change`, do not patch code blindly).
+   - `[DEFERRED]`: requires prod environment, E2E staging, or belongs to future changes.
+3. Sequentially for each `[FIX_NOW]`: write a brief Self-Debug explanation from the external signal -> fix the root invariant -> check LSP diagnostics and run `scripts/idl/hooks/idl-run-tests-with-trace.mjs`.
+4. Update checkboxes and the "Coverage Map" in `tasks.md`, then re-run `/openspec-verify-change <change-id>` (and `ocr` / `security-audit` `diff-review` if they triggered the fix).
+
+# Final Reminder
+Confirm zero `[DEFERRED]` items were touched and all `[FIX_NOW]` items pass tests. Escalate to the user ONLY on `[SPEC_CONFLICT]`. Report outcomes faithfully.
+
+```
+
+#### Внешние открытые инструменты безопасности и ревью (`CodeGuard`, `ocr`, `security-audit`)
+
+1. **CoSAI Project CodeGuard (только превентивные правила `skills/codeguard/`):**
+
+```
+git clone --depth 1 https://github.com/cosai-oasis/project-codeguard.git /tmp/project-codeguard
+rm -rf .agents/skills/codeguard
+cp -r /tmp/project-codeguard/skills/codeguard .agents/skills/codeguard
+rm -rf /tmp/project-codeguard
+
+```
+
+2. **Open CodeReview (`ocr`) в Delegation Mode:**
+
+```
+git clone --depth 1 https://github.com/alibaba/open-code-review.git /tmp/open-code-review
+rm -rf .agents/skills/open-code-review-delegate
+cp -r /tmp/open-code-review/skills/open-code-review-delegate .agents/skills/open-code-review-delegate
+rm -rf /tmp/open-code-review
+
+```
+
+> Формат slash-команды `/open-code-review:delegate-review` появляется только при установке плагина `ocr` (Claude Code `/plugin marketplace add alibaba/open-code-review`; Copilot CLI `/plugins install ...`); в гайде и каркасе используется переносимый вариант — навык `open-code-review-delegate`, который читают все клиенты из `.agents/skills/`.
+
+3. **Cloudflare `security-audit` (`diff-review` + `unit-review`):**
+
+```
+git clone --depth 1 https://github.com/cloudflare/security-audit-skill.git /tmp/security-audit-skill
+mkdir -p .agents/skills
+rm -rf .agents/skills/security-audit && cp -rL /tmp/security-audit-skill/skills/security-audit .agents/skills/security-audit
+rm -rf /tmp/security-audit-skill
+
+```
+
+После установки выполните два разовых шага для точного `diff-review` без шума:
+
+* Сгенерируйте в корне проекта `THREAT-MODEL.md` (командой агенту `write a threat model file for this repository`) и проверьте его вручную — файл фиксирует реальных атакующих и границы доверия \[[22](#src-22)\].
+
+* Запустите первичный `unit-review` (в изолированном контейнере или CI), чтобы получить `baseline.json` — далее `diff-review` будет отсекать уже известные дефекты и не заблокирует текущие задачи. Храните `baseline.json` и отчёты аудита в приватном хранилище/артефактах CI, а не в публичном Git.
+
+* *(Опционально для CI — цикл Cisco Flywheel \[[20](#src-20)\]:)* если `diff-review` или `unit-review` выявил повторяющуюся архитектурную уязвимость вашего проекта, оформите её как локальное правило (антипаттерн + безопасный паттерн + тест) в `.agents/skills/codeguard/` и проверьте как обычный PR.
+
+4. Обновите генерируемые навыки и симлинки OpenSpec (сторонние и `idl-*` навыки клиенты читают напрямую из `.agents/skills/`, `openspec update` их не регистрирует):
+
+```
+openspec update
+
+```
+
+### Шаг 6. Создание `AGENTS.md` / `QWEN.md` и регламент аудита
+
+Создайте файл `AGENTS.md` в корне репозитория (не более 200 строк). Для Qwen Code добавьте `QWEN.md` **симлинком** на тот же файл, чтобы правила не разъезжались:
+
+```
+ln -s AGENTS.md QWEN.md
+```
+
+*(На Windows без Developer Mode симлинк недоступен — создайте копию `cp AGENTS.md QWEN.md` и сверяйте оба файла в недельном аудите. `idl-check-context-rot.mjs` читает оба имени.)*
+
+```
+## Engineering & OpenSpec Rules
+
+1. **LSP Navigation First:** Before modifying any function, class, or interface, use LSP (Go to Definition, Find All References, Document Symbols, and Diagnostics).
+2. **Search & AST:** Use `rg` (`grep_search`) for `REQ-XXX` and config lookups; use `ast-grep` for structural code search.
+3. **Self-Debug on External Signals:** On any test failure or compiler/LSP error, first explain in writing what the code does and why the external signal (`test-trace.jsonl` / LSP) indicates a bug, then apply the minimal fix. Never retry blindly without a new external signal.
+4. **Context Isolation (Goldfish Gate):** After `/idl-clarify` and `verdict=READY` in `review.xml`, start the `apply` phase in a fresh session (or isolated subagent) reading only `specs/`, `tasks.md`, and target code files. For 1–2-file changes (guide §4.1A) the fresh session may be skipped: the author fills `review.xml` with `verdict=READY`, while the mechanical gate (`xmllint` + `idl-validate-review.mjs`) stays mandatory.
+5. **File Inventory:** After each task block, compare `git status --short` against files listed in `tasks.md`.
+6. **Test Integrity:** Never rewrite existing assertions to pass broken code; if behavior intentionally changes, update `proposal.md` and `specs/` first.
+7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching rule in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode.
+8. **Batched Read-Only Execution:** Run homogeneous read-only checks (REQ tracing, file inventory, spec-vs-code diff) as one generated script over CLI utilities; write full dumps to the scratchpad directory `.tmp/` (git-ignored) and print only discrepancies (target: 20 lines or fewer). Mutating and externally visible operations go through direct, individually confirmed calls — never inside a generated script loop.
+9. **Tool Output Contracts:** Parse tool and gate-script output strictly by the documented contracts (guide Step 8, "Output contracts" block); never guess field names, and never interpolate raw external text (tickets, logs, user input) into generated code — pass it via files or quoted argv.
+
+```
+
+**Регламент аудита `AGENTS.md` / `QWEN.md` *(раз в неделю или после каждого спринта)*:**
+
+* Проверить размер файла (не более 200 строк).
+
+* Удалить устаревшие инструкции и битые пути к файлам (дополнительно к `idl-check-context-rot.mjs`).
+
+* Перенести редкие инструкции (деплой, специфические миграции) в отдельные навыки `.agents/skills/<name>/SKILL.md`.
+
+### Шаг 7. Настройка структурных AST-привязок (`ast-grep`)
+
+1. Создайте шаблон правила `openspec/ast-rules/auth-service.yml.example` *(создавайте под реальные критичные символы проекта; обязательно указывайте `files:` и `severity: hint`)*:
+
+```
+id: auth-service-ast-rule
+language: typescript
+severity: hint
+message: "AST anchor: AuthService implementation"
+files:
+  - "src/auth/**"
+rule:
+  kind: class_declaration
+  has:
+    kind: type_identifier
+    regex: "^AuthService$"
+
+```
+
+Суффикс `.example` намеренный: `idl-check-ast-rules.mjs` читает только `*.yml` / `*.yaml`, поэтому каркас проходит гейты до появления реального кода. Скопируйте шаблон под свой проект и замените `files:` и `regex`:
+
+```
+cp openspec/ast-rules/auth-service.yml.example openspec/ast-rules/auth-service.yml
+
+```
+
+2. Создайте скрипт `scripts/idl/hooks/idl-check-ast-rules.mjs`:
+
+```
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+const rulesDir = 'openspec/ast-rules';
+if (!fs.existsSync(rulesDir)) process.exit(0);
+
+const files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.yml') || f.endsWith('.yaml'));
+for (const file of files) {
+  const rulePath = path.join(rulesDir, file);
+  const severities = [...fs.readFileSync(rulePath, 'utf8').matchAll(/^\s*severity:\s*([A-Za-z_]+)\s*$/gm)].map(m => m[1].toLowerCase());
+  if (severities.some(s => s !== 'hint')) {
+    console.error(`FAIL [ast-rule ${file}]: only severity: hint is allowed (error/warning make ast-grep exit non-zero on matches); found: ${severities.join(', ')}`);
+    process.exit(1);
+  }
+  let out;
+  try {
+    out = execFileSync('ast-grep', ['scan', '--rule', rulePath, '--json=compact'], {
+      encoding: 'utf8',
+      shell: process.platform === 'win32'
+    });
+  } catch (e) {
+    if (e.code === 'ENOENT') {
+      console.error('FAIL: ast-grep not found in PATH (install via brew install ast-grep or npm i -g @ast-grep/cli)');
+      process.exit(1);
+    }
+    const stdout = typeof e.stdout === 'string' ? e.stdout.trim() : '';
+    if (!stdout.startsWith('[')) {
+      console.error(`FAIL [ast-rule ${file}]: ast-grep error (exit ${e.status ?? 'unknown'}): ${e.message}`);
+      process.exit(1);
+    }
+    out = e.stdout;
+  }
+  let matches;
+  try {
+    matches = JSON.parse(out.trim() || '[]');
+  } catch (e) {
+    console.error(`FAIL [ast-rule ${file}]: invalid JSON from ast-grep: ${e.message}`);
+    process.exit(1);
+  }
+  if (matches.length === 0) {
+    console.error(`DRIFT [ast-rule ${file}]: rule matched 0 symbols in code (check symbol or files: filter)`);
+    process.exit(1);
+  }
+}
+
+```
+
+### Шаг 8. Скрипты гейтов, XSD-схема и `pre-commit` хук
+
+1. Добавьте в `.gitignore`:
+
+```
+test-trace*.jsonl
+junit.xml
+coverage/
+dist/
+node_modules/
+.DS_Store
+.tmp/
+
+# security-audit baseline и отчёты храните в приватном хранилище / артефактах CI
+baseline.json
+security-audit-report*.json
+
+```
+
+2. Создайте **`scripts/idl/hooks/idl-review.xsd`**:
+
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="VerdictType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="READY"/>
+      <xs:enumeration value="NEEDS_REVISION"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="BoolLiteralType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="true"/>
+      <xs:enumeration value="false"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="SeverityType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="CRITICAL"/>
+      <xs:enumeration value="MAJOR"/>
+      <xs:enumeration value="MINOR"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:element name="review">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="requirement" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="finding" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:simpleContent>
+                    <xs:extension base="xs:string">
+                      <xs:attribute name="severity" type="SeverityType" use="required"/>
+                    </xs:extension>
+                  </xs:simpleContent>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="req_id" use="required">
+              <xs:simpleType>
+                <xs:restriction base="xs:string">
+                  <xs:pattern value="REQ-[0-9]+"/>
+                </xs:restriction>
+              </xs:simpleType>
+            </xs:attribute>
+            <xs:attribute name="covered" type="BoolLiteralType" use="required"/>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="verdict" type="VerdictType"/>
+      </xs:sequence>
+      <xs:attribute name="status" type="VerdictType" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
+
+```
+
+3. Создайте **`scripts/idl/hooks/idl-validate-review.mjs`**:
+
+```
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+function listMarkdownFiles(dir) {
+  const out = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listMarkdownFiles(full));
+    else if (entry.isFile() && entry.name.endsWith('.md')) out.push(full);
+  }
+  return out;
+}
+
+function getStatusAll() {
+  try {
+    const raw = execFileSync('openspec', ['status', '--all', '--json'], {
+      encoding: 'utf8',
+      shell: process.platform === 'win32'
+    });
+    return JSON.parse(raw).changes || [];
+  } catch (e) {
+    console.error(`FAIL: unable to run "openspec status --all --json": ${e.message}`);
+    process.exit(1);
+  }
+}
+
+function isNonCodeFile(filePath) {
+  return (
+    filePath.startsWith('openspec/') ||
+    filePath.startsWith('.agents/') ||
+    filePath.startsWith('.qwen/') ||
+    filePath.startsWith('.claude/') ||
+    filePath.startsWith('.cursor/') ||
+    filePath.startsWith('scripts/idl/hooks/') ||
+    ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore'].includes(filePath)
+  );
+}
+
+if (!fs.existsSync('openspec') && !fs.existsSync('.git')) {
+  console.error('FAIL: run idl-validate-review.mjs from the repository root');
+  process.exit(1);
+}
+
+const changesDir = 'openspec/changes';
+if (!fs.existsSync(changesDir)) process.exit(0);
+
+const activeStatuses = getStatusAll();
+if (activeStatuses.length === 0) process.exit(0);
+
+const statusByName = new Map(activeStatuses.map(c => [c.changeName, c]));
+const activeChanges = [...statusByName.keys()];
+
+let stagedFiles;
+try {
+  stagedFiles = execFileSync('git', ['diff', '--cached', '--name-only', '-z'], {
+    encoding: 'utf8'
+  }).split('\0').filter(Boolean);
+} catch (e) {
+  console.error(`FAIL: unable to list staged files via git (are you inside a Git repository?): ${e.message}`);
+  process.exit(1);
+}
+
+const hasStagedCode = stagedFiles.some(f => !isNonCodeFile(f));
+
+const explicitChange = process.env.OPENSPEC_CHANGE;
+const stagedChanges = new Set(
+  stagedFiles
+    .map(f => f.match(/^openspec\/changes\/([^/]+)\//)?.[1])
+    .filter(id => id && id !== 'archive')
+);
+
+let targetChanges = [];
+if (explicitChange) {
+  targetChanges = [explicitChange];
+} else if (stagedChanges.size > 0) {
+  targetChanges = [...stagedChanges];
+} else if (hasStagedCode && activeChanges.length === 1) {
+  targetChanges = [activeChanges[0]];
+} else if (hasStagedCode && activeChanges.length > 1) {
+  console.error(`FAIL: staged code with ${activeChanges.length} active changes (${activeChanges.join(', ')}). Set OPENSPEC_CHANGE=<id>.`);
+  process.exit(1);
+} else if (process.env.CI && activeChanges.length > 0) {
+  targetChanges = activeChanges;
+}
+
+for (const entry of targetChanges) {
+  const statusObj = statusByName.get(entry);
+  const dir = path.join(changesDir, entry);
+  if (!statusObj || !fs.existsSync(dir)) {
+    console.error(`FAIL: change "${entry}" not found in active changes`);
+    process.exit(1);
+  }
+
+  const propPath = path.join(dir, 'proposal.md');
+  if (fs.existsSync(propPath)) {
+    const rawParent = fs.readFileSync(propPath, 'utf8')
+      .match(/^parent_epic:\s*([^#\n]+)/m)?.[1]?.trim();
+    const parentEpic = rawParent?.replace(/^['"]|['"]$/g, '');
+    if (parentEpic && parentEpic !== 'null') {
+      const activeProp = path.join(changesDir, parentEpic, 'proposal.md');
+      const archiveRoot = path.join(changesDir, 'archive');
+      const esc = parentEpic.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const archRe = new RegExp(`^(\\d{4}-\\d{2}-\\d{2}-)?${esc}$`);
+      const hasArchivedParent = fs.existsSync(archiveRoot) && fs.readdirSync(archiveRoot, { withFileTypes: true })
+        .some(d => d.isDirectory() && archRe.test(d.name) && fs.existsSync(path.join(archiveRoot, d.name, 'proposal.md')));
+      if (!fs.existsSync(activeProp) && !hasArchivedParent) {
+        console.error(`FAIL [${entry}]: parent_epic "${parentEpic}" not found`);
+        process.exit(1);
+      }
+    }
+  }
+
+  if (statusObj.schemaName === 'quick-fix') continue;
+
+  const tasksArt = (statusObj.artifacts || []).find(a => a.id === 'tasks');
+  const hasTasks = tasksArt ? tasksArt.status === 'done' : fs.existsSync(path.join(dir, 'tasks.md'));
+  const reviewPath = path.join(dir, 'review.xml');
+
+  if ((hasTasks || hasStagedCode) && !fs.existsSync(reviewPath)) {
+    console.error(`FAIL [${entry}]: missing required review.xml`);
+    process.exit(1);
+  }
+  if (!fs.existsSync(reviewPath)) continue;
+
+  try {
+    execFileSync('xmllint', ['--noout', '--schema', 'scripts/idl/hooks/idl-review.xsd', reviewPath], { stdio: 'inherit' });
+  } catch (e) {
+    if (e.code === 'ENOENT') {
+      console.error('FAIL: xmllint not found in PATH (install libxml2-utils / libxml2)');
+    } else {
+      console.error(`FAIL [${entry}]: review.xml failed XSD validation against scripts/idl/hooks/idl-review.xsd`);
+    }
+    process.exit(1);
+  }
+
+  const rawXml = fs.readFileSync(reviewPath, 'utf8');
+  const cleanXml = rawXml.replace(/<!--[\s\S]*?-->/g, '');
+  const status = cleanXml.match(/<review\b[^>]*status=["'](READY|NEEDS_REVISION)["']/)?.[1];
+  const verdict = cleanXml.match(/<verdict>(READY|NEEDS_REVISION)<\/verdict>/)?.[1];
+
+  if (!status || status !== verdict) {
+    console.error(`FAIL [${entry}]: status (${status}) != verdict (${verdict})`);
+    process.exit(1);
+  }
+  if ((hasTasks || hasStagedCode) && verdict !== 'READY') {
+    console.error(`FAIL [${entry}]: commit blocked — verdict=${verdict} (READY required)`);
+    process.exit(1);
+  }
+  if (verdict === 'READY' && /<finding\b[^>]*\bseverity=["']CRITICAL["']/.test(cleanXml)) {
+    console.error(`FAIL [${entry}]: verdict=READY is invalid when CRITICAL findings exist`);
+    process.exit(1);
+  }
+
+  const reqTags = [...cleanXml.matchAll(/<requirement\b([^>]*)>/g)].map(m => m[1]);
+  if (verdict === 'READY' && reqTags.some(attrs => /\bcovered=["'](false|0)["']/.test(attrs))) {
+    console.error(`FAIL [${entry}]: verdict=READY is invalid when uncovered requirements exist (covered="false")`);
+    process.exit(1);
+  }
+
+  const xmlReqIds = new Set(
+    reqTags.map(attrs => attrs.match(/\breq_id=["'](REQ-\d+)["']/)?.[1]).filter(Boolean)
+  );
+
+  const specReqs = new Set();
+  const specsDir = path.join(dir, 'specs');
+  if (fs.existsSync(specsDir)) {
+    for (const f of listMarkdownFiles(specsDir)) {
+      for (const m of fs.readFileSync(f, 'utf8').matchAll(/\b(REQ-\d+)\b/g)) {
+        specReqs.add(m[1]);
+        if (!xmlReqIds.has(m[1])) {
+          console.error(`FAIL [${entry}]: ${m[1]} from specs/ is not covered by <requirement> in review.xml`);
+          process.exit(1);
+        }
+      }
+    }
+  }
+
+  for (const id of xmlReqIds) {
+    if (!specReqs.has(id)) {
+      console.error(`FAIL [${entry}]: stale req_id="${id}" in review.xml not found in specs/`);
+      process.exit(1);
+    }
+  }
+}
+
+```
+
+4. Создайте **`scripts/idl/hooks/idl-run-tests-with-trace.mjs`** *(переменная `TEST_JUNIT_XML` опциональна)*:
+
+```
+import fs from 'node:fs';
+import { spawn, execFileSync } from 'node:child_process';
+
+const cmd = process.argv[2] || process.env.TEST_CMD;
+if (!cmd) {
+  console.error('FAIL: set TEST_CMD (e.g., TEST_CMD="npm test")');
+  process.exit(1);
+}
+
+const rawSec = Number(process.env.TEST_TIMEOUT_SEC);
+const timeoutMs = (Number.isFinite(rawSec) && rawSec > 0 ? rawSec : 300) * 1000;
+const junitPath = process.env.TEST_JUNIT_XML || '';
+const traceFile = process.env.TEST_TRACE_FILE || 'test-trace.jsonl';
+
+function killTree(pid) {
+  if (!pid) return;
+  try {
+    if (process.platform === 'win32') {
+      execFileSync('taskkill', ['/pid', String(pid), '/T', '/F'], { stdio: 'ignore' });
+    } else {
+      process.kill(-pid, 'SIGKILL');
+    }
+  } catch {}
+}
+
+if (junitPath && fs.existsSync(junitPath)) {
+  try { fs.unlinkSync(junitPath); } catch {}
+}
+
+const child = spawn(cmd, {
+  shell: true,
+  detached: process.platform !== 'win32',
+  stdio: ['inherit', 'pipe', 'pipe']
+});
+
+let stdout = '', stderr = '', timedOut = false;
+
+child.stdout.on('data', d => {
+  process.stdout.write(d);
+  stdout = (stdout + d).slice(-8000);
+});
+child.stderr.on('data', d => {
+  process.stderr.write(d);
+  stderr = (stderr + d).slice(-8000);
+});
+
+const timer = setTimeout(() => {
+  timedOut = true;
+  killTree(child.pid);
+}, timeoutMs);
+
+const onSignal = sig => {
+  killTree(child.pid);
+  process.exit(sig === 'SIGINT' ? 130 : 143);
+};
+process.once('SIGINT', onSignal);
+process.once('SIGTERM', onSignal);
+
+child.on('close', code => {
+  clearTimeout(timer);
+  const records = [];
+  const ts = new Date().toISOString();
+
+  if (junitPath && fs.existsSync(junitPath)) {
+    const xml = fs.readFileSync(junitPath, 'utf8');
+    for (const m of xml.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)) {
+      const body = m[2];
+      if (!body) continue;
+
+      const attrs = m[1];
+      const name = attrs.match(/\bname=["']([^"']+)["']/)?.[1] || 'unknown';
+      const classname = attrs.match(/\bclassname=["']([^"']+)["']/)?.[1] || '';
+      const testId = classname ? `${classname}::${name}` : name;
+
+      const fail = body.match(/<(failure|error)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/);
+      if (fail) {
+        const failAttrs = fail[2] || '';
+        const failBody = (fail[3] || '').trim().replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, '$1').trim();
+        const msg = failAttrs.match(/\bmessage=["']([^"']*)["']/)?.[1]
+          || failBody.split('\n')[0]
+          || fail[1];
+        records.push(JSON.stringify({
+          test_id: testId,
+          status: 'FAIL',
+          observed: msg,
+          stack: failBody.slice(0, 1500),
+          timestamp: ts
+        }));
+      }
+    }
+  }
+
+  if (code !== 0 && records.length === 0) {
+    records.push(JSON.stringify({
+      test_id: 'test-suite',
+      status: 'FAIL',
+      exit_code: code,
+      timed_out: timedOut,
+      tail_stderr: stderr.trim().slice(-1500),
+      tail_stdout: stdout.trim().slice(-1500),
+      timestamp: ts
+    }));
+  }
+
+  if (records.length > 0) {
+    fs.writeFileSync(traceFile, records.join('\n') + '\n');
+    process.exit(timedOut ? 124 : (code && code !== 0 ? code : 1));
+  }
+
+  if (fs.existsSync(traceFile)) fs.unlinkSync(traceFile);
+  process.exit(timedOut ? 124 : (code ?? 0));
+});
+
+```
+
+5. Создайте **`scripts/idl/hooks/idl-check-context-rot.mjs`**:
+
+```
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ignoredPrefixes = ['specs/', '.tmp/'];
+
+for (const file of ['AGENTS.md', 'CLAUDE.md', 'QWEN.md']) {
+  if (!fs.existsSync(file)) continue;
+  const text = fs.readFileSync(file, 'utf8');
+  for (const m of text.matchAll(/`([^`\n]+)`/g)) {
+    const ref = m[1].trim();
+    if (!ref || ref.startsWith('http') || ref.startsWith('/') || ref.includes('*') || ref.includes('<') || ref.includes(' ')) continue;
+    if (!ref.includes('/') || ['a/b/c', 'true/false'].includes(ref)) continue;
+    if (ignoredPrefixes.some(p => ref === p || ref.startsWith(p))) continue;
+    if (!fs.existsSync(path.normalize(ref))) {
+      console.warn(`WARN [context-rot]: missing path "${ref}" referenced in ${file}`);
+    }
+  }
+}
+
+```
+
+6. Создайте **`scripts/idl/hooks/pre-commit`** и подключите его к Git:
+
+```
+#!/usr/bin/env bash
+set -euo pipefail
+
+node scripts/idl/hooks/idl-validate-review.mjs
+node scripts/idl/hooks/idl-check-ast-rules.mjs
+node scripts/idl/hooks/idl-check-context-rot.mjs || true
+
+if [ -n "${TEST_CMD:-}" ]; then
+  node scripts/idl/hooks/idl-run-tests-with-trace.mjs
+fi
+
+```
+
+Выполните в корне проекта:
+
+```
+chmod +x scripts/idl/hooks/pre-commit
+git config core.hooksPath scripts/idl/hooks
+
+```
+
+`core.hooksPath` работает на всех ОС и не зависит от симлинков — этот вариант зафиксирован в каркасе. Альтернатива — симлинк `ln -sf ../../scripts/idl/hooks/pre-commit .git/hooks/pre-commit` (на Windows без Developer Mode скопируйте файл: `cp scripts/idl/hooks/pre-commit .git/hooks/pre-commit`).
+
+> Имя файла хука задаёт Git: `scripts/idl/hooks/pre-commit` всегда называется `pre-commit`, без префикса `idl-`.
+
+7. **Опция для CI (`HIDDEN_TESTS_DIR`):**
+
+```
+if [ -n "${HIDDEN_TESTS_DIR:-}" ] && [ -d "${HIDDEN_TESTS_DIR}" ]; then
+  HIDDEN_CMD="${HIDDEN_TEST_CMD:-${TEST_CMD:-}}"
+  if [ -n "${HIDDEN_CMD}" ]; then
+    TEST_TRACE_FILE=test-trace-hidden.jsonl node scripts/idl/hooks/idl-run-tests-with-trace.mjs "${HIDDEN_CMD} \"${HIDDEN_TESTS_DIR}\""
+  fi
+fi
+
+```
+
+> **Оговорка:** гейты Шага 8 читают рабочее дерево, а не индекс git. Если вы коммитите не всё изменённое в дереве, убедитесь, что дерево и индекс совпадают (`git diff` пуст), иначе проверка выполнена для содержимого, отличного от коммитимого.
+
+8. **Контракты вывода (для парсинга агентскими скриптами).** Исследования Anthropic и Amazon Science показывают: главная причина сбоев пакетного исполнения (Code Mode / PTC) — генерация скрипта «вслепую», по угаданным именам полей ответа \[[45](#src-45), [46](#src-46), [49](#src-49)\). Ниже — стабильные контракты этого стека; правило 9 `AGENTS.md` обязывает агенты читать вывод только по ним. Контракты совпадают с фактическим поведением скриптов Шага 8 (их менять не нужно):
+
+| Источник | Контракт успеха | Контракт ошибки / провала |
+| :--- | :--- | :--- |
+| `idl-validate-review.mjs`, `idl-check-ast-rules.mjs`, `idl-check-context-rot.mjs` | `exit 0`, stdout пустой (context-rot может печатать `WARN`-строки) | `exit 1`; в stdout/stderr строки формата `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot — только `WARN [context-rot]: missing path "<путь>"` |
+| `idl-run-tests-with-trace.mjs` | `exit 0`; `test-trace.jsonl` удалён | `exit 1` (упавшие тесты), `124` (таймаут), `130`/`143` (SIGINT/SIGTERM). Провал фиксится в `test-trace.jsonl` (см. ниже) |
+| `openspec status --all --json` | JSON вида `{ "changes": [ { "changeName": "<id>", ... }, ... ] }` — корневое поле `changes`, элемент идентифицируется по `changeName` (см. `getStatusAll` в `idl-validate-review.mjs`) | ненулевой `exit` → отсутствие/поломка OpenSpec CLI |
+| `review.xml` | строгий формат `idl-review.xsd`: корень `<review status="READY|NEEDS_REVISION">`, `<requirement req_id="REQ-XXX" covered="true|false">`, `<finding severity="CRITICAL|MAJOR|MINOR">`, `<verdict>` | `xmllint`/`idl-validate-review.mjs` блокируют: `verdict=READY` при `CRITICAL`/`covered="false"`, рассинхрон `status`≠`<verdict>`, лишние/отсутствующие `REQ-XXX` |
+
+   Схема **`test-trace.jsonl`** (JSONL, по одному объекту в строке; создаётся только при провале, максимальные объемы полей закреплены в скрипте):
+
+```
+// запись на конкретный упавший тест (из JUnit XML):
+{ "test_id": "<classname>::<name>", "status": "FAIL", "observed": "<сообщение>", "stack": "<до 1500 символов>", "timestamp": "<ISO8601>" }
+// запись на провал без JUnit-детализации:
+{ "test_id": "test-suite", "status": "FAIL", "exit_code": <int>, "timed_out": <bool>, "tail_stderr": "<до 1500 символов>", "tail_stdout": "<до 1500 символов>", "timestamp": "<ISO8601>" }
+
+```
+
+> Правила для генерируемых агентом скриптов: не читать поля, которых нет в контракте; молчаливый `exit 0` считать успехом без дополнительного «чтения глазами»; при `exit 1` разбирать только префиксы `FAIL `/`DRIFT `/`WARN `. Оценки объёма (`test-trace.jsonl` — единицы–десятки записей; `openspec status --all --json` — десятки изменений) служат сигналом: большой вывод фильтруется в скрипте, а не переносится в чат.
+
+### Шаг 9. Smoke-test перед первым коммитом
+
+Выполните в корне репозитория (после проверки удалите `fixtures/` и `openspec/changes/smoke-test/`):
+
+```
+mkdir -p fixtures
+
+cat << 'EOF' > fixtures/review.xml
+<review status="READY">
+  <requirement req_id="REQ-001" covered="true"/>
+  <verdict>READY</verdict>
+</review>
+EOF
+
+cat << 'EOF' > fixtures/review-bad.xml
+<review status="NEEDS_REVISION">
+  <requirement req_id="REQ-001" covered="false">
+    <finding severity="CRITICAL">Missing token validation</finding>
+  </requirement>
+  <verdict>NEEDS_REVISION</verdict>
+</review>
+EOF
+
+node --check scripts/idl/hooks/idl-validate-review.mjs
+node --check scripts/idl/hooks/idl-check-ast-rules.mjs
+node --check scripts/idl/hooks/idl-run-tests-with-trace.mjs
+node --check scripts/idl/hooks/idl-check-context-rot.mjs
+bash -n scripts/idl/hooks/pre-commit
+xmllint --noout --schema scripts/idl/hooks/idl-review.xsd fixtures/review.xml
+xmllint --noout --schema scripts/idl/hooks/idl-review.xsd fixtures/review-bad.xml
+ast-grep --version
+
+```
+
+Для проверки негативного сценария создайте временный `change` (`openspec new change smoke-test`), добавьте `specs/smoke/spec.md` (с `REQ-001`), `tasks.md` и копию `fixtures/review-bad.xml` как `review.xml`, затем запустите `OPENSPEC_CHANGE=smoke-test node scripts/idl/hooks/idl-validate-review.mjs` — скрипт должен завершиться с кодом `1`.
+
+## 4. Практическое использование: фичи и багфиксы по масштабу задач
+
+OpenSpec 2.4.1 управляет разработкой через встроенные команды в чате IDE/CLI:
+
+* `/openspec-explore` — исследование кодовой базы через LSP (только чтение, без правок кода).
+
+* `/openspec-propose` — создание `openspec/changes/<id>/` и генерация артефактов по графу `requires`.
+
+* `/openspec-apply-change` — реализация по `tasks.md` с отметкой чекбоксов `- [x]` и запуском `lifecycle.actions`.
+
+* `/openspec-verify-change` — проверка полноты, корректности и связности реализации с `specs/`.
+
+* `/openspec-archive-change` и `/openspec-bulk-archive-change` — валидация, мерж дельт в `openspec/specs/` и архивация.
+
+*(В Codex команды вызываются с префиксом `$openspec-*`, в Kimi Code — `/skill:openspec-*`, в Qwen Code / Gemini CLI / OpenCode / Claude Code — через `/openspec-*`.)*
+
+### Общая схема маршрутизации
+
+```
+[ Старт задачи ]
+       |
+       +---> 4.1. Небольшая задача (1–2 файла)
+       |        |-- Фича: intent-driven (без clarify и Goldfish Gate)
+       |        +-- Баг:  quick-fix (fail-to-pass тест -> Self-Debug -> фикс)
+       |
+       +---> 4.2. Средняя задача (3+ модуля)
+       |        |-- Фича: clarify -> specs -> idl-goldfish-review -> [Goldfish Gate] -> apply -> verify -> ocr
+       |        +-- Баг:  quick-fix (+ LSP-трассировка + Self-Debug) ИЛИ intent-driven (если меняется контракт)
+       |
+       +---> 4.3. Крупная задача (эпик / кросс-слойная архитектура)
+                |-- Фича: parent_epic -> дочерние changes -> worktree / Agent Team / Board -> bulk-archive
+                +-- Баг:  эпик-багфикс (послойный воспроизводящий тест + Agent Team/Board -> bulk-archive)
+
+```
+
+### 4.1. Реализация небольшой задачи (1–2 файла)
+
+Подходит, когда изменения локализованы, публичные контракты очевидны и не требуют межмодульной координации.
+
+#### Сценарий А: Новая небольшая фича
+
+1. **Инициализация и артефакты:** запустите `/openspec-propose` с описанием задачи (или `openspec new change small-tweak`). Агент через **LSP** проверяет 1–2 целевых файла, создаёт `proposal.md` (`parent_epic: null`), `specs/` с `REQ-001`, заполняет `review.xml` (`verdict=READY`) и `tasks.md`. Навык `/idl-clarify` и смену сессии (Goldfish Gate) можно пропустить (см. правило 4 `AGENTS.md`): автор заполняет `review.xml` сам, но заполненный `review.xml` обязан проходить `xmllint` по `idl-review.xsd` и `idl-validate-review.mjs`.
+
+2. **Реализация:** вызовите `/openspec-apply-change` в той же сессии. Если правка касается границ доверия (auth, ввод, SQL, файлы, криптография, IaC), агент сначала читает 1 релевантный файл из `.agents/skills/codeguard/`; для тривиальных UI/конфиг-правок `CodeGuard` пропускается. Далее агент вносит правки, пишет тест, проверяет диагностику LSP и отмечает `- [x]` в `tasks.md`. При падении теста применяется **Self-Debug** (объяснение причины сбоя по `test-trace.jsonl` / LSP до следующей правки).
+
+3. **Верификация и коммит:** агент запускает `/openspec-verify-change` (а если затронуты границы доверия — также `security-audit` в режиме `diff-review`), сверяет `git status --short` с `tasks.md` и выполняет коммит через `pre-commit` гейты:
+
+```
+TEST_CMD="npm test" git commit -m "feat: small tweak"
+
+```
+
+4. **Что делать, если не прошёл верификацию или ревью:**
+
+   * *Не прошёл `/openspec-verify-change`:* запускается `/idl-fix-findings <id>`, где агент точечно устраняет `[FIX_NOW]` недоделки и повторно прогоняет верификацию.
+
+   * *Не прошёл `pre-commit` гейт:* флаг `--no-verify` запрещён. Агент считывает внешний сигнал из `test-trace.jsonl` / `idl-validate-review.mjs` / `idl-check-ast-rules.mjs`, применяет Self-Debug, вносит исправление и повторяет коммит.
+
+5. **Архивация:** `/openspec-archive-change` (или `openspec archive small-tweak --skip-specs --no-validate`).
+
+#### Сценарий Б: Исправление небольшого бага
+
+1. **Создание change со схемой `quick-fix`:** агент (или вы одной командой) создаёт change:
+
+```
+openspec new change fix-token-bug --schema quick-fix
+
+```
+
+В `openspec/changes/fix-token-bug/.openspec.yaml` запишется `schema: quick-fix` — `idl-validate-review.mjs` пропустит требование `review.xml`.
+2. **Локализация и заполнение артефактов:** по команде `/openspec-explore` агент через **LSP** (Go to Definition + Find All References) находит проблемный символ и всех вызывающих, после чего сам заполняет `proposal.md` и `tasks.md` по шаблону `quick-fix`.
+3. **Реализация (`fail-to-pass` + Self-Debug):** по команде `/openspec-apply-change` агент выполняет шаги:
+
+* **Шаг 1:** пишет **падающий регрессионный тест** (не меняя старые `assert`'ы) и фиксирует внешний сигнал падения (`test-trace.jsonl`).
+
+* **Шаг 2 (Self-Debug):** письменно объясняет, что делает текущий код и почему внешний сигнал указывает на баг (если баг связан с безопасностью — сверяется с 1 релевантным правилом `codeguard`), затем вносит минимальный фикс.
+
+* **Шаг 3:** проверяет все ссылки символа через LSP, диагностику типов и прогоняет тесты (при security-фиксе — также `diff-review`).
+
+4. **Что делать, если не прошёл верификацию или ревью (`ocr` / `pre-commit`):**
+
+   * *Регрессионный тест падает или `pre-commit` блокирует коммит:* агент читает новый `test-trace.jsonl`, повторяет Self-Debug по новому внешнему сигналу (не ослабляя `assert`'ы) и корректирует фикс.
+
+   * *Замечания от `/open-code-review-delegate`:* агент автоматически запускает `/idl-fix-findings`, исправляет дефект по указанной строке, проверяет ссылки через LSP и перезапускает тесты и `ocr`.
+
+5. **Коммит и архивация:**
+
+```
+OPENSPEC_CHANGE=fix-token-bug TEST_CMD="npm test" git commit -m "fix(auth): handle expired token"
+openspec archive fix-token-bug --skip-specs --no-validate
+
+```
+
+### 4.2. Реализация средней задачи (3+ модуля)
+
+#### Сценарий А: Новая средняя фича
+
+1. **Исследование и уточнение:** запустите `/openspec-explore`, затем `/idl-clarify` (при 3+ модулях агент использует **Fork-субагентов** с профилем `ro-research` из Раздела 5.1). Агент задаст 2–5 вопросов `a/b/c`; вы отвечаете кратко (`1a 2c 3b`).
+
+2. **Спецификации:** агент создаёт `change` (`openspec new change <id>`), формирует `proposal.md` (`parent_epic: null`) и `specs/**/*.md` с `REQ-001..REQ-00N` (при наличии auth/БД/API/криптографии — сверяет контракты с релевантным доменом `codeguard`).
+
+3. **Изолированное ревью (`idl-goldfish-review`):** запускается `/idl-goldfish-review` (или субагент `goldfish-reviewer` из Раздела 5.1), а для сложных API — `/idl-blind-regeneration`. `goldfish-reviewer` проверяет, что в `REQ-XXX` заложены проверки границ доверия из `codeguard`.
+
+   * **Что делать, если не прошёл ревью (`verdict=NEEDS_REVISION`):** агент вызывает навык `/openspec-update-change` для change `<id>` с правками «Fix findings from review.xml» (текстом, не аргументом), устраняет пробелы в `proposal.md` и `specs/` и повторяет `idl-goldfish-review` до получения `verdict=READY`. Только после `READY` формируется `tasks.md` с «Картой покрытия».
+
+4. **Goldfish Gate и реализация:** откройте **новую чистую сессию** и вызовите `/openspec-apply-change`. Перед правкой каждого критичного модуля агент подгружает только нужный домен `codeguard`, читает `specs/`, `tasks.md` и код через LSP; при ошибках тестов применяет **Self-Debug** по `test-trace.jsonl` / LSP; при изменении сигнатур обновляет `openspec/ast-rules/*.yml`.
+
+5. **Автоматическая верификация и ревью кода:**
+
+   * Агент запускает `/openspec-verify-change <id>` и `/idl-spec-completeness`.
+
+   * **Что делать, если не прошёл верификацию:** агент автоматически запускает `/idl-fix-findings <id>`, отделяет дефекты текущего change (`[FIX_NOW]`) от будущих задач (`[DEFERRED]`), исправляет `[FIX_NOW]` с Self-Debug и перезапускает `/openspec-verify-change <id>`. Если выявлен `[SPEC_CONFLICT]` — процесс останавливается и запрашивает у вас обновление `specs/` через `/openspec-update-change` с повторным `idl-goldfish-review`.
+
+   * Агент запускает `/open-code-review-delegate` (`ocr`) и обязательный Cloudflare `security-audit` в режиме **`diff-review`** против `main` с `--baseline`.
+
+   * **Что делать, если не прошёл `ocr` или `diff-review`:** агент автоматически передаёт отчёт в `/idl-fix-findings`, применяет Self-Debug по каждой указанной строке и вектору атаки (фокус на `confirmed` и критичных `unclear` находках), исправляет инвариант, прогоняет `idl-run-tests-with-trace.mjs` и повторно запускает `ocr` / `diff-review` до чистого прохождения.
+
+6. **Коммит и архивация:**
+
+```
+OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OAuth2"
+openspec archive add-oauth2 --skip-specs --no-validate   # or /openspec-archive-change
+
+```
+
+#### Сценарий Б: Исправление сложного / межмодульного бага
+
+Когда баг затрагивает 3+ модуля (гонка состояний, рассинхрон кэша и БД, ошибка контракта между сервисами):
+
+1. **Выбор схемы:** если баг чинится без изменения публичного контракта — агент использует **`quick-fix`**; если фикс меняет API, схему БД или требования в `openspec/specs/` — **`intent-driven`** с полным `idl-goldfish-review`.
+
+2. **Параллельное расследование:** запустите `/coordinate investigate <описание бага>` (Agent Team) или параллельных **Fork-субагентов** (`ro-research`), чтобы агент одновременно проверил логи, схему БД и ссылки через LSP.
+
+3. **Воспроизведение и Self-Debug:** агент пишет интеграционный `fail-to-pass` тест, фиксирует `test-trace.jsonl`, выполняет **Self-Debug-объяснение** цепочки вызовов по трейсу и вносит исправления.
+
+4. **Что делать, если не прошёл верификацию или ревью:**
+
+   * При `NEEDS_REVISION` в `idl-goldfish-review` — агент автоматически запускает `/openspec-update-change` до `READY`.
+
+   * При провале `/openspec-verify-change`, `ocr` или `security-audit` — агент автоматически запускает `/idl-fix-findings`, чинит дефекты через Self-Debug и повторяет интеграционный тест и `ocr`.
+
+5. **Коммит и архивация:** коммит с `OPENSPEC_CHANGE=<id>` и архивация.
+
+### 4.3. Реализация крупной задачи (эпик)
+
+#### Сценарий А: Новый крупный эпик
+
+1. **Родительский эпик:** агент создаёт `openspec new change epic-billing` и фиксирует в `proposal.md` общую архитектуру и границы; если эпик меняет сервисы, роли или внешние интеграции, обновляется `THREAT-MODEL.md`.
+
+2. **Декомпозиция:** создаются независимые дочерние changes (`billing-db`, `billing-api`, `billing-webhooks`); в `proposal.md` каждого указывается `parent_epic: epic-billing` (`idl-validate-review.mjs` проверит наличие родителя).
+
+3. **Исполнение дочерних changes:** каждый дочерний change проходит цикл средней задачи (Раздел 4.2: `codeguard` на `specs`/`apply` + `diff-review` на каждый дочерний PR). Для параллельной работы используются `git worktree` + субагенты, **Agent Team** (`/coordinate`) или **Agent Board** (Раздел 5).
+
+4. **Что делать, если часть дочерних changes не прошла верификацию или ревью:**
+
+   * Эпик не архивируется до закрытия всех дочерних веток.
+
+   * Если `idl-goldfish-review`, `/openspec-verify-change`, `ocr` или `diff-review` в дочернем change выявил локальный дефект (`[FIX_NOW]`) — агент в этом воркере автоматически устраняет его через `/idl-fix-findings` с `OPENSPEC_CHANGE=<child-id>` и перепрогоняет проверки.
+
+   * Если выявлен конфликт контрактов между дочерними модулями (`[SPEC_CONFLICT]`) — зависимые воркеры ставятся на паузу, после согласования обновляются `proposal.md` / `specs/` родительского эпика и затронутых changes, заново проходится `idl-goldfish-review` до `READY`, и только затем возобновляется `apply`.
+
+5. **Закрытие эпика (`unit-review`) и пакетная архивация:** перед финальной сборкой на ветку эпика запускается инкрементальный Cloudflare `unit-review` (`--baseline --stale-only` — \~16–20% стоимости полного прогона \[[22](#src-22)\]) для выявления межмодульных уязвимостей (`cross-unit`, `entry-point`), затем дочерние changes коммитятся с `OPENSPEC_CHANGE=<child-id>` и архивируются пакетом через `/openspec-bulk-archive-change`.
+
+#### Сценарий Б: Исправление системного / архитектурного бага
+
+Для масштабных сбоев по всему стеку (сквозная уязвимость авторизации, массовая утечка памяти, деградация контракта во всех сервисах):
+
+1. **Эпик-багфикс:** создаётся родительский change `openspec new change epic-fix-auth-leak` (`intent-driven`), фиксирующий целевой инвариант безопасности/производительности.
+
+2. **Кросс-слойное расследование (`/coordinate`):** команда из read-only исследователей (Backend, DB, Tests) через общую доску задач находит все точки проявления бага, не редактируя файлы.
+
+3. **Декомпозиция на дочерние фиксы:** исправление разбивается по слоям с `parent_epic: epic-fix-auth-leak` (локальные фиксы — `quick-fix`, смена контрактов — `intent-driven`). В каждом дочернем change первым шагом идёт `fail-to-pass` тест + **Self-Debug** по внешнему сигналу.
+
+4. **Что делать, если не прошёл верификацию, `security-audit` или скрытые тесты:**
+
+   * При провале `/openspec-verify-change`, `ocr` или `security-audit` в любом слое агент автоматически запускает `/idl-fix-findings`, применяет Self-Debug по трейсу/отчёту, обновляет регрессионный тест и повторно прогоняет проверку по всему эпику для исключения регрессии в смежных слоях.
+
+5. **Закрытие:** после прохождения всех `pre-commit` гейтов и `HIDDEN_TESTS_DIR` все changes архивируются через `/openspec-bulk-archive-change`.
+
+## 5. Продвинутая оркестрация и инструменты Qwen Code
+
+Ниже собраны открытые инструменты оркестрации поверх базового стека. Каждый подраздел структурирован последовательно: суть инструмента → что делаем и почему → пошаговая настройка.
+
+> **Главное условие:** оркестрация ускоряет только задачи с готовыми `specs/` и жёсткими гейтами (`pre-commit`). Без чётких требований мультиагентность лишь быстрее плодит ошибки.
+
+### 5.1. Субагенты и Fork-субагенты
+
+В Qwen Code есть два механизма делегирования: **именованные субагенты** (`.qwen/agents/<name>.md`) и **Fork-субагенты** (`subagent_type: "fork"` с профилями `.qwen/fork-profiles/<name>.md`). Обычный субагент стартует с чистым контекстом и своей ролью; Fork-субагент наследует историю родителя (или последние `fork_turns` ходов) и его системный промпт.
+
+**Что делаем и почему:**
+
+* **Именованный субагент `goldfish-reviewer`** автоматизирует Goldfish Gate (Раздел 4.2): он проверяет `specs/` в чистом read-only контексте без ручного переключения чатов \[[11](#src-11)\].
+
+* **Fork-субагенты с профилем `ro-research`** используем при исследовании 3+ модулей на этапе `/idl-clarify`: они делят с родителем точный API-префикс (**Prompt Cache Sharing**), что даёт **80%+ экономии токенов** при параллельном поиске. При этом Fork-субагенты делят рабочую директорию родителя и не умеют спавнить вложенных агентов — поэтому ограничиваем их строго read-only инструментами.
+
+**Пошаговая реализация:**
+
+1. Создайте `.qwen/agents/goldfish-reviewer.md` (совместим и с `.claude/agents/`):
+
+```
+---
+name: goldfish-reviewer
+description: Isolated read-only OpenSpec reviewer. Verifies proposal.md and specs/ against the codebase and returns XML for review.xml.
+model: inherit
+approvalMode: plan
+maxTurns: 30
+tools:
+  - read_file
+  - grep_search
+  - glob
+---
+You are goldfish-reviewer, an isolated read-only specification auditor. Your primary goal is to verify OpenSpec specifications against the real codebase without access to prior chat history, adhering strictly to the following instructions.
+
+# Core Mandates
+- Read ONLY `openspec/changes/<change-id>/proposal.md` and files in `openspec/changes/<change-id>/specs/`.
+- Do NOT create or modify source code files.
+- Make all independent read-only tool calls (`read_file`, `grep_search`, `glob`) in parallel.
+
+# Primary Workflows
+1. Read `proposal.md` and all `specs/` files for the target change in parallel; collect all `REQ-XXX` with a single `grep_search` pass over `specs/` rather than per-file scans.
+2. Verify feasibility of every `REQ-XXX` against the codebase (existing types, signatures, dependencies). For auth, crypto, SQL/DB, input, API, or IaC specs, verify trust-boundary checks against `.agents/skills/codeguard/`.
+3. Output valid XML matching `scripts/idl/hooks/idl-review.xsd` (root `<review status="...">`, `<requirement req_id="REQ-XXX" covered="true|false">`, `<finding severity="CRITICAL|MAJOR|MINOR">`, `<verdict>`).
+4. Set `NEEDS_REVISION` if any `CRITICAL` finding or `covered="false"` exists; otherwise set `READY`.
+
+# Final Reminder
+Return only a concise gap summary and valid XML. Never invent symbols — verify every symbol via `grep_search` and `read_file`.
+
+```
+
+2. Создайте read-only профиль для Fork-субагентов `.qwen/fork-profiles/ro-research.md`:
+
+```
+---
+name: ro-research
+tools:
+  - read_file
+  - grep_search
+  - glob
+promptHint: |
+  Work strictly read-only. Make independent searches in parallel and cite exact file paths and symbols.
+---
+
+```
+
+3. **Запуск в чате:**
+
+   * Для ревью спеков: `Run the goldfish-reviewer subagent for change add-oauth2. Save the returned XML to openspec/changes/add-oauth2/review.xml and validate it with xmllint.`
+
+   * Для параллельного исследования 3 модулей: `Fork 3 parallel subagents using fork_profile "ro-research" to inspect auth, billing, and notifications modules.`
+
+   * Если фоновый субагент остановился на полпути, используйте `list_agents` и `send_message` с его `task_id` для продолжения работы без потери контекста.
+
+### 5.2. Мультиагентная координация: Agent Team vs Agent Swarm
+
+Когда одного агента недостаточно, Qwen Code документирует экспериментальный **Agent Team** (`/coordinate`) \[[12](#src-12)\]; **Agent Swarm** — общее обозначение паттерна массового параллелизма, не описанное в источнике [12] и не доступное в текущих версиях Qwen Code.
+
+| Критерий | Agent Team (`/coordinate`) | Agent Swarm *(вне источника [12]; общий паттерн)* | 
+| ----- | ----- | ----- | 
+| **Цель** | Совместная работа: разные аспекты одной сложной задачи | Пакетный параллелизм: массовые однотипные операции | 
+| **Агенты** | Тиммейты с назначенными ролями (до 3 потоков) | Эфемерные воркеры, создаются на лету и удаляются после завершения | 
+| **Коммуникация** | Прямой обмен сообщениями peer-to-peer и общий список задач | Односторонняя: результаты агрегируются родителем | 
+| **Изоляция** | Read-only исследователи + максимум 1 writer в `git worktree` лидера | Лёгкий эфемерный контекст на каждого воркера | 
+| **Результат** | Синтез решений с разных точек зрения | Агрегированный результат параллельной обработки (map-reduce) | 
+| **Лучше всего для** | Расследование сложных багов, кросс-слойная работа, ревью | Массовые миграции, пакетная генерация тестов, аудит десятков файлов | 
+
+**Что делаем и почему:**
+
+* Используем **Agent Team (`/coordinate`)** в средних и крупных задачах (Разделы 4.2 и 4.3) для совместного расследования багов по слоям (Backend + DB + Tests): исследователи работают строго в read-only, а правки вносит максимум один writer в изолированном `git worktree`, что исключает конфликты записи.
+
+* Для параллельной реализации 2+ независимых дочерних changes в эпике запускаем отдельных субагентов с `isolation: worktree`.
+
+**Пошаговая реализация:**
+
+1. Включите Agent Team в настройках Qwen Code (`experimental.agentTeam: true`) или через переменную окружения:
+
+```
+export QWEN_CODE_ENABLE_AGENT_TEAM=1
+
+```
+
+2. Запустите команду для расследования сложного бага или кросс-слойного анализа:
+
+```
+/coordinate investigate the authentication regression across Redis sessions and PostgreSQL and propose the minimal fix
+
+```
+
+3. Для параллельной реализации двух независимых дочерних changes в эпике используйте `worktree`-изоляцию:
+
+```
+Launch two parallel subagents with git worktree isolation (isolation: worktree):
+1. Agent 1 handles change `billing-api`: read `openspec/changes/billing-api/specs/` and `tasks.md`, implement and run tests with `OPENSPEC_CHANGE=billing-api`.
+2. Agent 2 handles change `billing-webhooks`: read `openspec/changes/billing-webhooks/specs/` and `tasks.md`, implement and run tests with `OPENSPEC_CHANGE=billing-webhooks`.
+Show the diff of both branches before merging.
+
+```
+
+### 5.3. Agent Board
+
+**Agent Board** (`~/.qwen/boards/`) — это открытый файловый механизм координации для независимо запущенных агентов на одной машине \[[13](#src-13)\]. В отличие от Agent Team, доска **не запускает, не будит и не контролирует** процессы: каждый агент сам читает и обновляет задачи через CLI `qwen board`.
+
+**Что делаем и почему:**
+
+* Применяем Agent Board в **крупных эпиках** (Раздел 4.3), когда запущены независимые терминальные сессии (в том числе из разных CLI-клиентов — например, Qwen Code + Gemini CLI + Codex) в отдельных `git worktree` и нужно передавать задачи или задавать блокирующие вопросы по контракту без тяжёлого оркестратора.
+
+* Важное ограничение: несколько агентов не должны писать в один и тот же рабочий каталог Git — каждому пишущему агенту нужен свой `git worktree`.
+
+**Пошаговая реализация:**
+
+1. Создайте задачу на доске эпика (актор задаётся через `--as`, предлагаемый исполнитель — `--owner`):
+
+```
+qwen board task "Verify /api/orders response schema" --board epic-orders --as api --owner web
+
+```
+
+2. Второй агент просматривает доску (в том числе в JSON без ANSI) и забирает задачу в работу (статус `in_progress` блокирует перехват):
+
+```
+qwen board show --board epic-orders --as web --json
+qwen board claim <task-id> --board epic-orders --as web
+qwen board done <task-id> --board epic-orders --as web --note "status field is numeric"
+
+```
+
+3. Для блокирующего вопроса с ожиданием ответа используйте `--wait` (`exit 0` — ответ получен, `2` — отказ, `3` — истёк TTL, `4` — закончился локальный таймаут):
+
+```
+qwen board ask web "Does the client parse status as string?" --board epic-orders --as api --wait --timeout 120 --ttl 300
+qwen board answer <ask-id> "No, strictly as number" --board epic-orders --as web
+
+```
+
+4. Периодически очищайте закрытые записи старше 7 дней:
+
+```
+qwen board prune --board epic-orders --as human --older-than 7
+
+```
+
+### 5.4. Dynamic Workflows
+
+**Dynamic Workflows** в Qwen Code позволяют превратить любой успешно пройденный многошаговый сценарий в переиспользуемую slash-команду: после завершения работы нажмите `s`, и сценарий сохранится как `.qwen/workflows/<name>.js` (на уровне проекта или глобально) \[[42](#src-42)\]. Требуется `tools.workflowsEnabled` или `QWEN_CODE_ENABLE_WORKFLOWS=1` \[[42](#src-42)\]; механика сохранения по клавише `s`, stall-watchdog (до трёх перезапусков) и `resumeFromRunId` в публичной документации не описана — это детали текущей реализации, сверяйте их с `qwen --help`, панелью `/workflows` и каталогом `<projectDir>/workflows/` установленной версии.
+
+**Что делаем и почему:**
+
+* Вместо ручного повторения цепочки `/idl-clarify` → `/openspec-propose` → `goldfish-reviewer` → `/openspec-apply-change` → `/openspec-verify-change` → `/idl-fix-findings` → `ocr` мы один раз проходим её, сохраняем как `/openspec-feature` (или `/openspec-bugfix`) и далее запускаем одной командой.
+
+* Встроенный **agent stall watchdog** (автоперезапуск зависших субагентов до 3 раз), вложенные вызовы (`workflow('verify-and-fix')`) и восстановление **`resumeFromRunId`** (повтор с точки расхождения по JSONL-логам из `<projectDir>/workflows/<runId>.json` и панели `/workflows`) делают длинные прогоны устойчивыми к обрывам сессии.
+
+**Пошаговая реализация:**
+
+1. Проведите одну типовую среднюю фичу (Раздел 4.2) от начала до конца в Qwen Code.
+
+2. Сразу после завершения нажмите клавишу **`s`**, выберите область видимости **project-level** (`.qwen/workflows/openspec-feature.js`) и сохраните команду.
+
+3. Повторите для багфикса (`quick-fix`) — сохраните как `/openspec-bugfix`.
+
+4. При следующем запуске вызывайте `/openspec-feature` напрямую; историю запусков смотрите в панели `/workflows`, а при прерывании внутри сессии используйте `resumeFromRunId` для продолжения с кэшированного префикса.
+
+### 5.5. Целевой цикл и автовыбор маршрута
+
+Для автономного закрытия задач по `tasks.md` после получения `verdict=READY` используется ограниченный bash-цикл `idl-run-apply-loop.sh`, а для быстрого выбора нужного сценария (Разделы 4.1–4.3) — навык `/idl-route-task`.
+
+**Что делаем и почему:**
+
+* `idl-run-apply-loop.sh` запускает агента в свежем процессе на каждой итерации (исключая деградацию длинного чата), прогоняет `idl-validate-review.mjs`, `idl-check-ast-rules.mjs` и `idl-run-tests-with-trace.mjs`, а при падении тестов передаёт `test-trace.jsonl` с требованием **Self-Debug** \[[24](#src-24)\]. Лимит `MAX_ITERS` предотвращает бесконечные циклы.
+
+* `/idl-route-task` классифицирует входящую задачу по масштабу и типу (фича или баг) и сразу направляет в нужный пайплайн.
+
+**Пошаговая реализация:**
+
+1. Создайте `scripts/idl/idl-run-apply-loop.sh`:
+
+```
+#!/usr/bin/env bash
+set -euo pipefail
+
+CHANGE_ID="${1:?Specify change-id, e.g.: ./scripts/idl/idl-run-apply-loop.sh add-oauth2}"
+: "${TEST_CMD:?Set TEST_CMD, e.g.: TEST_CMD=\"npm test\"}"
+MAX_ITERS="${MAX_ITERS:-5}"
+AGENT_CMD="${AGENT_CMD:-qwen -p}"
+export OPENSPEC_CHANGE="$CHANGE_ID"
+if [ ! -f "openspec/changes/${CHANGE_ID}/tasks.md" ]; then
+  echo "FAIL: openspec/changes/${CHANGE_ID}/tasks.md not found — check the change-id."
+  exit 1
+fi
+
+node scripts/idl/hooks/idl-validate-review.mjs
+
+for i in $(seq 1 "$MAX_ITERS"); do
+  echo "=== Iteration $i of $MAX_ITERS ($CHANGE_ID) ==="
+
+  $AGENT_CMD "Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. If test-trace.jsonl exists in the root, apply Self-Debug first: explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates an error, then fix the code without altering existing assertions. Update checkboxes in tasks.md after edits."
+
+  node scripts/idl/hooks/idl-validate-review.mjs
+  node scripts/idl/hooks/idl-check-ast-rules.mjs
+
+  if node scripts/idl/hooks/idl-run-tests-with-trace.mjs && [ -f "openspec/changes/${CHANGE_ID}/tasks.md" ] && ! grep -qE '^\s*-\s*\[\s\]' "openspec/changes/${CHANGE_ID}/tasks.md"; then
+    echo "SUCCESS: all tasks closed, tests and gates passed on iteration $i."
+    exit 0
+  fi
+
+  echo "Tasks incomplete or tests failed — details in test-trace.jsonl, continuing to next iteration."
+done
+
+echo "STOP: reached MAX_ITERS=$MAX_ITERS. Inspect test-trace.jsonl and tasks.md."
+exit 1
+
+```
+
+> **Headless-режим:** скрипты вызывают агент CLI через `AGENT_CMD` (по умолчанию `qwen -p`) и передают тексты промптов со slash-именами навыков \[[43](#src-43)\]. В неинтерактивном прогоне согласования отвечает некому: для целевого цикла `idl-run-apply-loop.sh` задайте `AGENT_CMD="qwen -p --yolo"` (эквивалентно `--approval-mode yolo`) — только в изолированной рабочей копии/воркtree, поскольку `pre-commit` остаётся единственным блоком перед коммитом; либо заранее настройте правила разрешений в конфигурации Qwen Code для инструментов правки и запуска тестов \[[43](#src-43)\]. Без этого согласование в цикле остаётся интерактивным — прогон делайте в живой сессии Qwen Code. Учтите (Раздел 5.6): задачи в `tasks.md` сформулированы пакетами уровня модуля, поэтому одна итерация цикла больше по объёму — при необходимости поднимите лимиты ходов/времени внутри `AGENT_CMD` (например, `--max-turns` или `--timeout` вашей версии CLI), не меняя `MAX_ITERS`.
+
+2. Сделайте скрипт исполняемым и запустите после `verdict=READY`:
+
+```
+chmod +x scripts/idl/idl-run-apply-loop.sh
+TEST_CMD="npm test" TEST_JUNIT_XML="junit.xml" MAX_ITERS=5 ./scripts/idl/idl-run-apply-loop.sh add-oauth2
+
+```
+
+3. Создайте `.agents/skills/idl-route-task/SKILL.md` и выполните обновление навыков: `openspec update` (idl-навыки подхватываются агентами из `.agents/skills/` автоматически):
+
+```
+---
+name: idl-route-task
+description: Automatic routing to the right OpenSpec workflow (small, medium, or large; feature or bugfix).
+---
+# Core Mandates
+- Do NOT modify code during classification.
+- Make all independent read-only searches (LSP, `read_file`, `grep_search`, `glob`) in parallel.
+
+# Primary Workflows
+1. Assess task scale and type (feature vs bugfix) and route accordingly:
+   - Small bug (1-2 files) -> `openspec new change <id> --schema quick-fix` -> `fail-to-pass` test -> Self-Debug -> fix -> LSP & test check.
+   - Small feature (1-2 files, unambiguous) -> `/openspec-propose` (`intent-driven`) -> `review.xml` -> `/openspec-apply-change` -> `/openspec-verify-change`.
+   - Medium task (3+ modules or unclear contracts):
+     - Feature -> `/idl-clarify` (Fork `ro-research` for 3+ modules) -> `/openspec-propose` -> `goldfish-reviewer` (loop until `READY`) -> fresh session `/openspec-apply-change` -> `/openspec-verify-change` (`/idl-fix-findings` on gaps) -> `/open-code-review-delegate`.
+     - Cross-module bug -> `/coordinate` or Fork `ro-research` to investigate -> `quick-fix` (or `intent-driven` if contract changes) -> integration `fail-to-pass` test + Self-Debug -> fix -> `ocr`.
+   - Large task (epic / architectural bug) -> parent `change` + child changes with `parent_epic` -> `worktree` / Agent Team / Agent Board -> `/openspec-bulk-archive-change`.
+
+# Final Reminder
+Never start editing code before completing the selected planning and review route.
+
+```
+
+### 5.6. Пакетное исполнение инструментов (Code Mode)
+
+**Суть.** Вместо цепочки «tool-вызов → ход модели → сырой вывод в контекст» на каждую проверку агент пишет один исполняемый скрипт, который пакетно вызывает инструменты (CLI/тулы), фильтрует результат и печатает только сжатый итог. Anthropic называет это code execution / Programmatic Tool Calling (PTC) \[[44](#src-44), [45](#src-45), [46](#src-46)\], Cloudflare — Code Mode \[[47](#src-47), [48](#src-48)\], фундаментальная работа — CodeAct \[[51](#src-51)\], интерактивное stateful-исполнение — I-PTC \[[50](#src-50)\].
+
+**Что делаем и почему:**
+
+* **Экономия контекста и проходов инференса.** Anthropic: фильтрация в песочнице снижает расход со 150 000 до 2 000 токенов (98,7%) на типичной MCP-задаче \[[44](#src-44)\); PTC на сложных задачах — с 43 588 до 27 297 токенов (−37%) при сокращении числа API-раунд-трипов и росте точности на бенчмарке GIA с 46,5% до 51,2% \[[45](#src-45)\]. Amazon Science на продакшн-нагрузке 26 528 вызовов в 19 агентах: −77% входных токенов, −21% латентности, +5,6 п.п. доли отвеченных запросов \[[49](#src-49)\].
+* **Надёжность.** Модели надёжнее пишут код под знакомые CLI, чем генерируют длинные цепочки сырых JSON-вызовов \[[47](#src-47), [51](#src-51)\); критическое условие — известные скрипту форматы вывода, поэтому контракты зафиксированы в Шаге 8 и обязательны правилом 9 `AGENTS.md`.
+* **Состояние.** Сохранение промежуточных результатов (REPL-сессия, файлы-скретчпады) вместо повторного прогона сырых данных через контекст поднимает Pass Rate в многошаговых сценариях PTC-Bench с 78,1% до 87,1% (GPT-5.4) и с 69,0% до 77,1% (GPT-5.4 mini), сокращая токен-траекторию с 24K до 9–11K \[[50](#src-50)\). В нашем контуре роль состояния играют `.tmp/`-артефакты и `test-trace.jsonl` — отдельный REPL не требуется.
+* **Граница безопасности.** Из сгенерированного скрипта допускаются только идемпотентные операции чтения; мутирующие и внешние операции — прявым вызовом с подтверждением (правило 8 `AGENTS.md`). Обоснование: ошибка в цикле скрипта исполняет сотни деструктивных вызовов без паузы на инференс; у Anthropic та же граница задана явно через `allowed_callers` \[[46](#src-46)\], у Cloudflare — изоляцией Dynamic Workers с закрытым сетевым egress \[[48](#src-48)\]. В нашем стеке роль песочницы выполняет permission-гейт клиента и `pre-commit`.
+
+**Поддержка целевых клиентов (паттерн работает во всех шести, нативный Code Mode — не везде):**
+
+| Клиент | Нативный Code Mode | Как реализуется контур в этом гайде |
+| :--- | :--- | :--- |
+| **Qwen Code** | Да: инструмент `code_mode` (`tools.codeModeOnly: true`) и stateful REPL (`tools.mode: "repl"`); обнаружение тулов внутри сессии через `ALL_TOOLS` в `exec` \[[52](#src-52), [53](#src-53)\] | Скрипт вызывает встроенные тулы напрямую; каждый вызов проходит обычные permissions/hooks клиента |
+| **Claude Code** | Нет отдельного CLI-инструмента; PTC (`code_execution_20260120`, `allowed_callers`) — возможность API / Agent SDK \[[45](#src-45), [46](#src-46)\] | Пакетирование через Bash-скрипты; PTC уместен только если `AGENT_CMD` цикла 5.5 заменён на SDK-пайплайн |
+| **Codex CLI** | Не требуется: исполнение shell-команд в агентном цикле — нативное поведение (паттерн CodeAct \[[51](#src-51)\]) | Пакетирование через shell |
+| **OpenCode** | Нет; есть custom tools/плагины на TS — строить из них роутер не нужно | Пакетирование через shell |
+| **Factory Droid** | Нет; shell + MCP | Пакетирование через shell |
+| **Pi** | Нет; минимальное ядро + extensions на TS | Пакетирование через shell |
+
+**Пошаговая реализация (общий контур для всех клиентов).**
+
+1. Правило поведения уже зафиксировано в `AGENTS.md` (правила 8–9 Шага 6) и в навыках `idl-goldfish-review`, `idl-spec-completeness`, `idl-fix-findings` (Шаг 5): однородные read-only проверки — одним скриптом; полный дамп — в `.tmp/`; в ответ — только расхождения.
+
+2. Минимальный пример — инвентаризация покрытия `REQ-XXX` перед верификацией средней задачи (Раздел 4.2, шаг 5). Тот же контур агент воспроизводит в любом из шести клиентов (shell) или одним скриптом внутри Code Mode Qwen Code:
+
+```
+mkdir -p .tmp
+CHANGE="${OPENSPEC_CHANGE:?set change id}"
+# 1) один проход: все REQ-XXX из specs активного change
+rg -oN --no-filename "REQ-[0-9]{3}" "openspec/changes/${CHANGE}/specs" | sort -u > .tmp/reqs.txt
+# 2) пофайловый шум не в чате: какие REQ вообще не встречаются в коде/тестах
+while read -r r; do
+  rg -q "$r" src tests 2>/dev/null || echo "UNCOVERED ${r}"
+done < .tmp/reqs.txt
+
+```
+
+   Скрипт идемпотентен и read-only (кроме записи в `.tmp/`). Семантическая сверка «реализован ли REQ по существу» остаётся за навыком `idl-spec-completeness` и гейтами — пакетный скрипт лишь отсеивает очевидно отсутствующее и заменяет десятки отдельных поисков одним инференс-ходом.
+
+3. **Qwen Code (нативный режим).** Включается настройками `tools.codeModeOnly: true` (режим `code_mode`) или `tools.mode: "repl"` (персистентный JS-REPL между ходами сессии) \[[52](#src-52)\). Внутри сессии сигнатуры и схемы недоступных сразу тулов смотрят через `ALL_TOOLS`/`exec` — это и есть файловое/ленивое раскрытие инструментов без загрузки всех схем в контекст \[[53](#src-53)\). Отказ пользователя в вызове из скрипта не ретраят; лимиты вызовов/вывода заданы клиентом. Для headless-циклов 5.5 ничего менять не нужно: `qwen -p` использует тот же инструмент.
+
+4. **Claude Code / Codex / OpenCode / Factory Droid / Pi.** Применяют тот же контур через утилиту `shell`/`bash`: скрипт из п. 2 исполняется одной командой. Ничего в гейты, навыки и `config.yaml` для этого добавлять не требуется — правки Шагов 5–8 клиент-агностичны.
+
+5. **Persistent Skills (переиспользование скриптов).** Если скрипт оркестрации прошёл гейты и закрыл задачу, его финальную версию коммитят в `scripts/idl/` (или в каталог соответствующего навыка) и ссылаются из навыка/workflow — разовая генерация превращается в детерминированный утилитой команды инструмент. Это тот же цикл, что Dynamic Workflows (Раздел 5.4) и Flywheel CodeGuard \[[20](#src-20)\]; Anthropic описывает его как сохранение «навыков» написанного агентом кода \[[44](#src-44)\].
+
+**Non-goals (осознанно НЕ внедряем).**
+
+* **Роутер `search()`/`execute()` над MCP** \[[47](#src-47), [48](#src-48)\]: он решает проблему раздутых MCP-схем, которой в этом стеке нет — инструменты открыты CLI-утилитами и навыками, а не MCP-серверами. Если проект всё же подключит 5+ MCP-серверов, сначала выносите их за один фасад, схемы описывайте по образцу progressive disclosure \[[44](#src-44)\], и лишь затем возвращайтесь к роутеру.
+* **Собственный пре-валидатор сгенерированных скриптов (AST):** трёхслойный валидатор Amazon \[[49](#src-49)\] нужен там, где сервис сам исполняет чужой код; у нас граница — permission-гейт клиента и `pre-commit`, а от синтаксических ошибок достаточно дешёвого слоя служит `node --check` (уже в smoke-test Шага 9).
+* **Блокировка сетевого egress песочницы** (паттерн Dynamic Workers \[[48](#src-48)\]): инфраструктурная мера Cloudflare, неприменимая к машине разработчика; вместо неё действует правило 8 (никаких mutating/внешних вызовов из скриптов).
+* **Отдельный REPL-сервер и хранилище состояний**: состояние уже живут в файлах каркаса (`review.xml`, `test-trace.jsonl`, `.tmp/`), чего достаточно по данным I-PTC \[[50](#src-50)\].
+
+## 6. Список используемых источников
+
+ 1. <a id="src-1"></a>OpenSpec Quickstart — https://openspec.dev/docs/quickstart
+
+ 2. <a id="src-2"></a>OpenSpec Skills — https://openspec.dev/docs/skills
+
+ 3. <a id="src-3"></a>OpenSpec Supported Tools — https://openspec.dev/docs/supported-tools
+
+ 4. <a id="src-4"></a>OpenSpec Customize — https://openspec.dev/docs/customize
+
+ 5. <a id="src-5"></a>OpenSpec `config.yaml` — https://openspec.dev/docs/configuration/config-yaml
+
+ 6. <a id="src-6"></a>OpenSpec Lifecycle Actions — https://openspec.dev/docs/lifecycle-actions
+
+ 7. <a id="src-7"></a>OpenSpec `schema.yaml` — https://openspec.dev/docs/schemas/schema-yaml
+
+ 8. <a id="src-8"></a>OpenSpec Profiles — https://openspec.dev/docs/profiles
+
+ 9. <a id="src-9"></a>OpenSpec CLI — https://openspec.dev/docs/cli
+
+10. <a id="src-10"></a>OpenSpec Changelog (v2.4.1) — https://openspec.dev/changelog/
+
+11. <a id="src-11"></a>Subagents — Qwen Code Docs — https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents/
+
+12. <a id="src-12"></a>Multi-Agent Coordination — Qwen Code Docs — https://qwenlm.github.io/qwen-code-docs/en/users/features/multi-agent-coordination/
+
+13. <a id="src-13"></a>Agent Board — Qwen Code Docs — https://qwenlm.github.io/qwen-code-docs/en/users/features/agent-board/
+
+14. <a id="src-14"></a>`qwen-native-agents` — диалект и конвенции промптов Qwen3.x — https://github.com/vakovalskii/qwen-native-agents
+
+15. <a id="src-15"></a>`ripgrep` — https://github.com/BurntSushi/ripgrep
+
+16. <a id="src-16"></a>`ast-grep` — https://ast-grep.github.io/
+
+17. <a id="src-17"></a>CoSAI Project CodeGuard — https://github.com/cosai-oasis/project-codeguard
+
+18. <a id="src-18"></a>Project CodeGuard: Getting Started — https://project-codeguard.org/getting-started/
+
+19. <a id="src-19"></a>Cisco Security Blog: *Can Security Rules Make AI Generated Code Safer?* (2,717 prompts) — https://community.cisco.com/t5/security-blogs/can-security-rules-make-ai-generated-code-safer/ba-p/5353605
+
+20. <a id="src-20"></a>Cisco DevNet: *CodeGuard: Teaching your AI coding assistant to never write that bug again* (Flywheel) — https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3
+
+21. <a id="src-21"></a>Alibaba Open CodeReview (`ocr`) — https://github.com/alibaba/open-code-review
+
+22. <a id="src-22"></a>Cloudflare `security-audit-skill` — https://github.com/cloudflare/security-audit-skill
+
+23. <a id="src-23"></a>Cloudflare Blog: *Open-sourcing the new security-audit skill* — https://blog.cloudflare.com/new-security-audit-skill/
+
+24. <a id="src-24"></a>*Teaching Large Language Models to Self-Debug* (Google Research, ICLR 2024, класс A) — https://arxiv.org/abs/2304.05128
+
+25. <a id="src-25"></a>*Large Language Models Cannot Self-Correct Reasoning Yet* (ICLR 2024, класс A) — https://arxiv.org/abs/2310.01798
+
+26. <a id="src-26"></a>*When Can LLMs Actually Correct Their Own Mistakes? A Critical Survey of Self-Correction of LLMs* (TACL 2024, класс A) — https://arxiv.org/abs/2406.01297
+
+27. <a id="src-27"></a>*Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models* (EMNLP 2024 Industry Track, класс A) — https://arxiv.org/abs/2408.02442
+
+28. <a id="src-28"></a>*Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents* (EMNLP 2026 camera-ready, класс A) — https://arxiv.org/abs/2603.26233
+
+29. <a id="src-29"></a>*Spec-Driven Development as Prescribed and as Practiced* (CMU/Google, класс B) — https://arxiv.org/abs/2608.25202
+
+30. <a id="src-30"></a>*TDD-Bench Verified: Can LLMs Generate Tests for Issues Before They Get Resolved?* (IBM Research, класс B) — https://arxiv.org/abs/2412.02883
+
+31. <a id="src-31"></a>*Configuration Smells in AGENTS.md Files* (IEEE SCAM 2026, класс B) — https://arxiv.org/abs/2606.15828
+
+32. <a id="src-32"></a>*Context Rot in AI-Assisted Software Development* (класс C) — https://arxiv.org/abs/2606.09090
+
+33. <a id="src-33"></a>*Context Rot: How Increasing Input Tokens Impacts LLM Performance* (Chroma Technical Report, 2025, класс C) — https://research.trychroma.com/context-rot
+
+34. <a id="src-34"></a>*TDAD: Test-Driven Agentic Development* (класс C) — https://arxiv.org/abs/2603.17973
+
+35. <a id="src-35"></a>*A Gated Spec-Driven Workflow* (класс C) — https://arxiv.org/abs/2611.05094
+
+36. <a id="src-36"></a>*Lessons Outlive Their Failures* (класс C) — https://arxiv.org/abs/2610.32578
+
+37. <a id="src-37"></a>*AfterVibe* (класс C) — https://arxiv.org/abs/2607.09900
+
+38. <a id="src-38"></a>*Structured Feedback Improves Repair* (класс C) — https://arxiv.org/html/2607.14167v1
+
+39. <a id="src-39"></a>*TrajAudit* (класс C) — https://arxiv.org/abs/2605.26563
+
+40. <a id="src-40"></a>*Elephants, Goldfish, and the New Golden Age of Software Engineering* (Google Research, класс C) — https://research.google/pubs/elephants-goldfish-and-the-new-golden-age-of-software-engineering/
+
+41. <a id="src-41"></a>*Anchoring specs to code with ast-grep* (M. Coles, 2026, класс C) — https://coles.codes/posts/anchoring-specs-to-code-with-ast-grep/
+
+42. <a id="src-42"></a>Qwen Code — Command (Dynamic) Workflows: сохранённые workflow-скрипты — https://qwenlm.github.io/qwen-code-docs/en/users/common-workflow/
+43. <a id="src-43"></a>Qwen Code — Headless Mode — https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/
+44. <a id="src-44"></a>Anthropic Engineering: *Code execution with MCP: Building more efficient agents* (ноябрь 2025, класс **Инж.**) — https://www.anthropic.com/engineering/code-execution-with-mcp
+45. <a id="src-45"></a>Anthropic: *Introducing advanced tool use on the Claude Developer Platform* (ноябрь 2025, класс **Инж.**) — https://www.anthropic.com/engineering/advanced-tool-use
+46. <a id="src-46"></a>Claude Platform Docs: *Programmatic tool calling* (класс **Инж.**, официальный референс API) — https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+47. <a id="src-47"></a>Cloudflare Engineering: *Code Mode: the better way to use MCP* (сентябрь 2025, класс **Инж.**) — https://blog.cloudflare.com/code-mode/
+48. <a id="src-48"></a>Cloudflare Engineering: *Code Mode: give agents an entire API in 1,000 tokens* (февраль 2026, класс **Инж.**) — https://blog.cloudflare.com/code-mode-mcp/
+49. <a id="src-49"></a>Amazon Science: *Deploying programmatic tool calling with pre-execution validation for production agentic systems* (N. Nguyen, H. Habibzadeh, A. Magdy Eid; 2026, класс **B** — эмпирическое продакшн-исследование 26 528 вызовов) — https://www.amazon.science/publications/deploying-programmatic-tool-calling-with-pre-execution-validation-for-production-agentic-systems
+50. <a id="src-50"></a>*I-PTC: Interactive Programmatic Tool Calling for Stateful Tool-Augmented Agents* (arXiv:2611.01446, ноябрь 2026, класс **C** — препринт) — https://arxiv.org/abs/2611.01446
+51. <a id="src-51"></a>*Executable Code Actions Elicit Better LLM Agents* (CodeAct; ICML 2024, класс **A**) — https://arxiv.org/abs/2402.01030
+52. <a id="src-52"></a>Qwen Code — Configuration/Settings: `tools.codeModeOnly`, `tools.mode: "repl"` (класс **Инж.**, официальная документация) — https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
+53. <a id="src-53"></a>Qwen Code — дизайн-док *Discovering tools inside Code Mode* (`ALL_TOOLS`, каталог инструментов в сессии; класс **Инж.**) — https://github.com/QwenLM/qwen-code/blob/main/docs/design/code-mode-tool-catalog.md

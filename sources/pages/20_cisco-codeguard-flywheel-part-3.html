@@ -1,0 +1,1230 @@
+<!doctype html>
+<html lang="en-US" class="no-touch js ">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<!--<link rel="profile" href="https://gmpg.org/xfn/11"> -->
+	
+	<meta name="blogsPostDate" content="2026-11-09 09:00:16"/><meta name="blogsPostTags" content="agentic-ai-security,ai-developer,ai-security-2,ai-skills,common-vulnerabilities-and-exposures-cve"/><meta name="blogsPostCat" content="DevNet"/><meta name="article:category" content="DevNet"/>
+<meta name="wordCount" content="1957" />
+<meta name="readTime" content="469" />
+	<meta name="author" content="Julio Gomez,  " /><meta name="blogsPostAuthor" content="Julio Gomez,  " /><meta name='robots' content='index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1' />
+<script type="text/javascript" src="//www.cisco.com/c/dam/cdc/t/ctm-core.js"></script>
+
+
+	<!-- This site is optimized with the Yoast SEO Premium plugin v28.6 (Yoast SEO v28.6) - https://yoast.com/product/yoast-seo-premium-wordpress/ -->
+	<title>AI coding assistant security: Turning findings into rules</title>
+	<meta name="description" content="Your AI coding assistant has never read your security reports. See how one command turns a real finding into a CodeGuard rule that lives in every IDE." />
+	<link rel="canonical" href="https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3" />
+	<meta property="og:locale" content="en_US" />
+	<meta property="og:type" content="article" />
+	<meta property="og:title" content="CodeGuard: Teaching your AI coding assistant to never write that bug again - Security Loop Series, Part 3" />
+	<meta property="og:description" content="Your AI coding assistant has never read your security reports. See how one command turns a real finding into a CodeGuard rule that lives in every IDE." />
+	<meta property="og:url" content="https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3" />
+	<meta property="og:site_name" content="Cisco Blogs" />
+	<meta property="article:published_time" content="2026-11-09T17:00:16+00:00" />
+	<meta property="og:image" content="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/11/part-3-never-again-1024x683.png" />
+	<meta property="og:image:width" content="1024" />
+	<meta property="og:image:height" content="683" />
+	<meta property="og:image:type" content="image/png" />
+	<meta name="author" content="Julio Gomez," />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:creator" content="@juliodevops" />
+	<meta name="twitter:label1" content="Written by" />
+	<meta name="twitter:data1" content="Julio Gomez" />
+	<meta name="twitter:label2" content="Est. reading time" />
+	<meta name="twitter:data2" content="8 minutes" />
+	<script type="application/ld+json" class="yoast-schema-graph">{"@context":"https:\/\/schema.org","@graph":[{"@type":"Article","@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#article","isPartOf":{"@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3"},"author":{"name":"Julio Gomez","@id":"https:\/\/blogs.cisco.com\/#\/schema\/person\/d1deffd0ff1fa8d156c3e3f3b38a4488"},"headline":"CodeGuard: Teaching your AI coding assistant to never write that bug again &#8211; Security Loop Series, Part 3","datePublished":"2026-11-09T17:00:16+00:00","mainEntityOfPage":{"@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3"},"wordCount":1793,"commentCount":0,"publisher":{"@id":"https:\/\/blogs.cisco.com\/#organization"},"image":{"@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#primaryimage"},"thumbnailUrl":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2026\/11\/part-3-never-again.png","keywords":["agentic AI security","AI developer","AI Security","AI Skills","Common Vulnerabilities and Exposures (CVE)"],"articleSection":["DevNet"],"inLanguage":"en-US","potentialAction":[{"@type":"CommentAction","name":"Comment","target":["https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#respond"]}]},{"@type":"WebPage","@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3","url":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3","name":"AI coding assistant security: Turning findings into rules","isPartOf":{"@id":"https:\/\/blogs.cisco.com\/#website"},"primaryImageOfPage":{"@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#primaryimage"},"image":{"@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#primaryimage"},"thumbnailUrl":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2026\/11\/part-3-never-again.png","datePublished":"2026-11-09T17:00:16+00:00","description":"Your AI coding assistant has never read your security reports. See how one command turns a real finding into a CodeGuard rule that lives in every IDE.","breadcrumb":{"@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#breadcrumb"},"inLanguage":"en-US","potentialAction":[{"@type":"ReadAction","target":["https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3"]}]},{"@type":"ImageObject","inLanguage":"en-US","@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#primaryimage","url":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2026\/11\/part-3-never-again.png","contentUrl":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2026\/11\/part-3-never-again.png","width":1536,"height":1024,"caption":"A golden flywheel sends beams of light, like prevention rules, out to glass-domed workspaces on a circuit plain at night"},{"@type":"BreadcrumbList","@id":"https:\/\/blogs.cisco.com\/cisco-devnet\/codeguard-ai-coding-assistant-security-rules-part-3#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Cisco Blogs","item":"https:\/\/blogs.cisco.com\/"},{"@type":"ListItem","position":2,"name":"DevNet"}]},{"@type":"WebSite","@id":"https:\/\/blogs.cisco.com\/#website","url":"https:\/\/blogs.cisco.com\/","name":"Cisco Blogs","description":"","publisher":{"@id":"https:\/\/blogs.cisco.com\/#organization"},"potentialAction":[{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https:\/\/blogs.cisco.com\/?s={search_term_string}"},"query-input":{"@type":"PropertyValueSpecification","valueRequired":true,"valueName":"search_term_string"}}],"inLanguage":"en-US"},{"@type":"Organization","@id":"https:\/\/blogs.cisco.com\/#organization","name":"Cisco Systems","url":"https:\/\/blogs.cisco.com\/","logo":{"@type":"ImageObject","inLanguage":"en-US","@id":"https:\/\/blogs.cisco.com\/#\/schema\/logo\/image\/","url":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2020\/10\/Cisco_Logo_no_TM_Sky_Blue-RGB.png","contentUrl":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2020\/10\/Cisco_Logo_no_TM_Sky_Blue-RGB.png","width":912,"height":482,"caption":"Cisco Systems"},"image":{"@id":"https:\/\/blogs.cisco.com\/#\/schema\/logo\/image\/"}},{"@type":"Person","@id":"https:\/\/blogs.cisco.com\/#\/schema\/person\/d1deffd0ff1fa8d156c3e3f3b38a4488","name":"Julio Gomez","image":{"@type":"ImageObject","inLanguage":"en-US","@id":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2022\/07\/1550175690-bpfull.jpg","url":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2022\/07\/1550175690-bpfull.jpg","contentUrl":"https:\/\/blogs.cisco.com\/gcs\/ciscoblogs\/1\/2022\/07\/1550175690-bpfull.jpg","caption":"Julio Gomez"},"description":"Julio is Principal Engineer at the Office of the CTO in EMEA, where he leads transformative projects that leverage AI\/ML, Quantum, and APIs to elevate infrastructure capabilities and strengthen Cisco’s strategic offerings. With a distinguished career spanning decades, Julio has held multiple technical roles across service provider, data center, and core routing domains, giving him a comprehensive perspective on networking and infrastructure. Julio combines a structured, strategic mindset and a unique blend of technical expertise—including CCIE #9302, AWS Architect, and DevNet Professional certifications—with strong business development acumen. With extensive cross-functional leadership experience across multiple geographies, he is committed to technology, business innovation, and effective change management. Known for his analytical, problem-solving, and communication skills, Julio excels at driving results and fostering collaboration. Above all, he is passionate about working with clients, partners, and business leaders to understand their objectives—sparking creativity and innovation in every project.","sameAs":["http:\/\/cs.co\/juliodevops","https:\/\/www.linkedin.com\/in\/juliogomezsanchez\/","https:\/\/x.com\/juliodevops"],"url":"https:\/\/blogs.cisco.com\/author\/juliogomez"}]}</script>
+	<!-- / Yoast SEO Premium plugin. -->
+
+
+<link rel='dns-prefetch' href='//www.cisco.com' />
+<link rel="alternate" type="application/rss+xml" title="Cisco Blogs &raquo; Feed" href="https://blogs.cisco.com/feed" />
+<link rel="alternate" type="application/rss+xml" title="Cisco Blogs &raquo; Comments Feed" href="https://blogs.cisco.com/comments/feed" />
+<link rel="alternate" type="application/rss+xml" title="Cisco Blogs &raquo; CodeGuard: Teaching your AI coding assistant to never write that bug again &#8211; Security Loop Series, Part 3 Comments Feed" href="https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3/feed" />
+<link rel="alternate" title="oEmbed (JSON)" type="application/json+oembed" href="https://blogs.cisco.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fblogs.cisco.com%2Fcisco-devnet%2Fcodeguard-ai-coding-assistant-security-rules-part-3" />
+<link rel="alternate" title="oEmbed (XML)" type="text/xml+oembed" href="https://blogs.cisco.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fblogs.cisco.com%2Fcisco-devnet%2Fcodeguard-ai-coding-assistant-security-rules-part-3&#038;format=xml" />
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<style id="wp-emoji-styles-inline-css">
+
+	img.wp-smiley, img.emoji {
+		display: inline !important;
+		border: none !important;
+		box-shadow: none !important;
+		height: 1em !important;
+		width: 1em !important;
+		margin: 0 0.07em !important;
+		vertical-align: -0.1em !important;
+		background: none !important;
+		padding: 0 !important;
+	}
+/*# sourceURL=wp-emoji-styles-inline-css */
+</style>
+<style id="wp-block-library-inline-css">
+:root{--wp-block-synced-color:#7a00df;--wp-block-synced-color--rgb:122,0,223;--wp-bound-block-color:var(--wp-block-synced-color);--wp-editor-canvas-background:#ddd;--wp-admin-theme-color:#007cba;--wp-admin-theme-color--rgb:0,124,186;--wp-admin-theme-color-darker-10:#006ba1;--wp-admin-theme-color-darker-10--rgb:0,107,160.5;--wp-admin-theme-color-darker-20:#005a87;--wp-admin-theme-color-darker-20--rgb:0,90,135;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){:root{--wp-admin-border-width-focus:1.5px}}.wp-element-button{cursor:pointer}:root .has-very-light-gray-background-color{background-color:#eee}:root .has-very-dark-gray-background-color{background-color:#313131}:root .has-very-light-gray-color{color:#eee}:root .has-very-dark-gray-color{color:#313131}:root .has-vivid-green-cyan-to-vivid-cyan-blue-gradient-background{background:linear-gradient(135deg,#00d084,#0693e3)}:root .has-purple-crush-gradient-background{background:linear-gradient(135deg,#34e2e4,#4721fb 50%,#ab1dfe)}:root .has-hazy-dawn-gradient-background{background:linear-gradient(135deg,#faaca8,#dad0ec)}:root .has-subdued-olive-gradient-background{background:linear-gradient(135deg,#fafae1,#67a671)}:root .has-atomic-cream-gradient-background{background:linear-gradient(135deg,#fdd79a,#004a59)}:root .has-nightshade-gradient-background{background:linear-gradient(135deg,#330968,#31cdcf)}:root .has-midnight-gradient-background{background:linear-gradient(135deg,#020381,#2874fc)}:root{--wp--preset--font-size--normal:16px;--wp--preset--font-size--huge:42px}.has-regular-font-size{font-size:1em}.has-larger-font-size{font-size:2.625em}.has-normal-font-size{font-size:var(--wp--preset--font-size--normal)}.has-huge-font-size{font-size:var(--wp--preset--font-size--huge)}:root .has-text-align-center{text-align:center}:root .has-text-align-left{text-align:left}:root .has-text-align-right{text-align:right}.has-fit-text{white-space:nowrap!important}#end-resizable-editor-section{display:none}.aligncenter{clear:both}.items-justified-left{justify-content:flex-start}.items-justified-center{justify-content:center}.items-justified-right{justify-content:flex-end}.items-justified-space-between{justify-content:space-between}.screen-reader-text{word-wrap:normal!important;border:0;clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;width:1px;word-break:normal!important}.screen-reader-text:focus{background-color:#ddd;clip-path:none;color:#444;display:block;font-size:1em;height:auto;left:5px;line-height:normal;padding:15px 23px 14px;text-decoration:none;top:5px;width:auto;z-index:100000}html :where(.has-border-color){border-style:solid}html :where([style^=border-color],[style*=";border-color"],[style*="; border-color"]){border-style:solid}html :where([style^=border-top-color],[style*=";border-top-color"],[style*="; border-top-color"]){border-top-style:solid}html :where([style^=border-right-color],[style*=";border-right-color"],[style*="; border-right-color"]){border-right-style:solid}html :where([style^=border-bottom-color],[style*=";border-bottom-color"],[style*="; border-bottom-color"]){border-bottom-style:solid}html :where([style^=border-left-color],[style*=";border-left-color"],[style*="; border-left-color"]){border-left-style:solid}html :where([style^=border-width],[style*=";border-width"],[style*="; border-width"]){border-style:solid}html :where([style^=border-top-width],[style*=";border-top-width"],[style*="; border-top-width"]){border-top-style:solid}html :where([style^=border-right-width],[style*=";border-right-width"],[style*="; border-right-width"]){border-right-style:solid}html :where([style^=border-bottom-width],[style*=";border-bottom-width"],[style*="; border-bottom-width"]){border-bottom-style:solid}html :where([style^=border-left-width],[style*=";border-left-width"],[style*="; border-left-width"]){border-left-style:solid}html :where(img[class*=wp-image-]){height:auto;max-width:100%}:where(figure){margin:0 0 1em}html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:var(--wp-admin--admin-bar--height,0px)}@media screen and (max-width:600px){html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:0px}}
+
+/*# sourceURL=/wp-includes/css/dist/block-library/common.min.css */
+</style>
+<style id="classic-theme-styles-inline-css">
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+/*# sourceURL=/wp-includes/css/classic-themes.min.css */
+</style>
+
+<style id="global-styles-inline-css">
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--color--cisco-midnight-blue: #0d274d;--wp--preset--color--cisco-ocean-blue: #1e4471;--wp--preset--color--cisco-sky-blue: #00bceb;--wp--preset--color--cisco-green: #6abf4b;--wp--preset--color--cisco-orange: #fbab18;--wp--preset--color--cisco-red: #e2231a;--wp--preset--color--dark-gray: #495057;--wp--preset--color--medium-gray: #9e9ea2;--wp--preset--color--light-gray: #ced4da;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);}.wp-block-button{--wp--preset--dimension--25: 25%;--wp--preset--dimension--50: 50%;--wp--preset--dimension--75: 75%;--wp--preset--dimension--100: 100%;}:where(body) { margin: 0; }:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}body{padding-top: 0px;padding-right: 0px;padding-bottom: 0px;padding-left: 0px;}:root :where(.wp-element-button, .wp-block-button__link){background-color: #32373c;border-width: 0;color: #fff;font-family: inherit;font-size: inherit;font-style: inherit;font-weight: inherit;letter-spacing: inherit;line-height: inherit;padding-top: calc(0.667em + 2px);padding-right: calc(1.333em + 2px);padding-bottom: calc(0.667em + 2px);padding-left: calc(1.333em + 2px);text-decoration: none;text-transform: inherit;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-cisco-midnight-blue-color{color: var(--wp--preset--color--cisco-midnight-blue) !important;}.has-cisco-ocean-blue-color{color: var(--wp--preset--color--cisco-ocean-blue) !important;}.has-cisco-sky-blue-color{color: var(--wp--preset--color--cisco-sky-blue) !important;}.has-cisco-green-color{color: var(--wp--preset--color--cisco-green) !important;}.has-cisco-orange-color{color: var(--wp--preset--color--cisco-orange) !important;}.has-cisco-red-color{color: var(--wp--preset--color--cisco-red) !important;}.has-dark-gray-color{color: var(--wp--preset--color--dark-gray) !important;}.has-medium-gray-color{color: var(--wp--preset--color--medium-gray) !important;}.has-light-gray-color{color: var(--wp--preset--color--light-gray) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-cisco-midnight-blue-background-color{background-color: var(--wp--preset--color--cisco-midnight-blue) !important;}.has-cisco-ocean-blue-background-color{background-color: var(--wp--preset--color--cisco-ocean-blue) !important;}.has-cisco-sky-blue-background-color{background-color: var(--wp--preset--color--cisco-sky-blue) !important;}.has-cisco-green-background-color{background-color: var(--wp--preset--color--cisco-green) !important;}.has-cisco-orange-background-color{background-color: var(--wp--preset--color--cisco-orange) !important;}.has-cisco-red-background-color{background-color: var(--wp--preset--color--cisco-red) !important;}.has-dark-gray-background-color{background-color: var(--wp--preset--color--dark-gray) !important;}.has-medium-gray-background-color{background-color: var(--wp--preset--color--medium-gray) !important;}.has-light-gray-background-color{background-color: var(--wp--preset--color--light-gray) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-cisco-midnight-blue-border-color{border-color: var(--wp--preset--color--cisco-midnight-blue) !important;}.has-cisco-ocean-blue-border-color{border-color: var(--wp--preset--color--cisco-ocean-blue) !important;}.has-cisco-sky-blue-border-color{border-color: var(--wp--preset--color--cisco-sky-blue) !important;}.has-cisco-green-border-color{border-color: var(--wp--preset--color--cisco-green) !important;}.has-cisco-orange-border-color{border-color: var(--wp--preset--color--cisco-orange) !important;}.has-cisco-red-border-color{border-color: var(--wp--preset--color--cisco-red) !important;}.has-dark-gray-border-color{border-color: var(--wp--preset--color--dark-gray) !important;}.has-medium-gray-border-color{border-color: var(--wp--preset--color--medium-gray) !important;}.has-light-gray-border-color{border-color: var(--wp--preset--color--light-gray) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+
+<link rel='stylesheet' id='cisco-article-summary-front-css' href='https://blogs.cisco.com/wp-content/plugins/cisco-article-summary/assets/front.css?ver=1.0.0' media='all' />
+<link rel='stylesheet' id='category-css-css' href='https://blogs.cisco.com/wp-content/plugins/cisco-category-page-enhancement/css/category-css.css?ver=1.1' media='all' />
+<link rel='stylesheet' id='multiauthor_custom_front_style-css' href='https://blogs.cisco.com/wp-content/plugins/cisco-multiple-authors/css/multiauthor.css?ver=1.3' media='all' />
+<link rel='stylesheet' id='tts_front_style-css' href='https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech/css/tts.css?ver=1.1.27' media='all' />
+<link rel='stylesheet' id='ppress-frontend-css' href='https://blogs.cisco.com/wp-content/plugins/wp-user-avatar/assets/css/frontend.min.css?ver=4.17.6' media='all' />
+<link rel='stylesheet' id='ppress-flatpickr-css' href='https://blogs.cisco.com/wp-content/plugins/wp-user-avatar/assets/flatpickr/flatpickr.min.css?ver=4.17.6' media='all' />
+<link rel='stylesheet' id='ppress-select2-css' href='https://blogs.cisco.com/wp-content/plugins/wp-user-avatar/assets/select2/select2.min.css?ver=7.1.2' media='all' />
+<link rel='stylesheet' id='parent-style-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress/style.css?ver=1796982586' media='all' />
+<link rel='stylesheet' id='child-style-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/style.css?ver=7.1.3' media='all' />
+<style id="child-style-inline-css">
+@media only screen and (min-width: 930px) {
+	.single .author-section {
+		display: block;
+		width: 100%;
+	}
+	.single .author-section .auth-row.author-cards {
+		display: grid;
+		gap: 20px;
+		width: 100%;
+		box-sizing: border-box;
+	}
+	.single .author-section .auth-row.author-cards > .blog-row.author-bio {
+		float: none;
+		width: auto;
+		display: block;
+		margin: 0;
+		min-height: 0;
+		vertical-align: initial;
+	}
+	.single .author-section .auth-row.author-cards .author-bio-box {
+		width: 100% !important;
+		max-width: none;
+		margin-left: 0;
+		margin-right: 0;
+		box-sizing: border-box;
+	}
+	.single .author-section .auth-row.author-cards.author-cards--n-1 {
+		grid-template-columns: minmax(0, 1fr);
+		max-width: 50%;
+		width: 100%;
+		margin-left: 0;
+		margin-right: auto;
+	}
+	.single .author-section .auth-row.author-cards.author-cards--n-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.single .author-section .auth-row.author-cards.author-cards--n-3 {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.single .author-section .auth-row.author-cards.author-cards--n-4 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.single .author-section .auth-row.author-cards.author-cards--layout-3col {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+@media only screen and (max-width: 929px) {
+	.single .author-section .auth-row.author-cards {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 16px;
+		width: 100%;
+	}
+	.single .author-section .auth-row.author-cards > .blog-row.author-bio {
+		float: none;
+		width: auto;
+		display: block;
+		margin: 0;
+	}
+}
+/*# sourceURL=child-style-inline-css */
+</style>
+<link rel='stylesheet' id='child-style1-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/css/styles.css?ver=1.8.41' media='all' />
+<link rel='stylesheet' id='font-css-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/muse-fonts.css?ver=1.0.0' media='all' />
+<link rel='stylesheet' id='cisco-image-lightbox-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/css/image-lightbox.css?ver=1.0.1' media='all' />
+<link rel='stylesheet' id='cisco-back-to-top-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/css/back-to-top.css?ver=1.0.0' media='all' />
+<link rel='stylesheet' id='cisco-header-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/style-header-footer.css?ver=1.0.6' media='all' />
+<link rel='stylesheet' id='ciscowordpress-style-css' href='https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/style.css?ver=7.1.2' media='all' />
+<link rel='stylesheet' id='cui-standard-css' href='https://www.cisco.com/web/fw/cisco-ui/1.3.5/dist/css/cui-standard.min.css?ver=7.1.2' media='all' />
+<link rel='stylesheet' id='jquery-lazyloadxt-spinner-css-css' href='//blogs.cisco.com/wp-content/plugins/a3-lazy-load/assets/css/jquery.lazyloadxt.spinner.css?ver=7.1.2' media='all' />
+<link rel='stylesheet' id='gcs-blogs-css-css' href='https://blogs.cisco.com/gcs/ciscoblogs/css/blogs.css' media='all' />
+<script id="multiauthor_custom_js-js" src="https://blogs.cisco.com/wp-content/plugins/cisco-multiple-authors/js/custom-multiauthor.js?ver=7.1.2"></script>
+<script id="tts_js-js" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech/js/tts_auto.js?ver=1.1.24"></script>
+<script id="tts_replacement_js-js" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech/js/replacements_global.js?ver=1.1.0"></script>
+<script id="jquery-core-js" src="https://code.jquery.com/jquery-3.4.1.min.js?ver=3.1.1"></script>
+<script id="jquery-migrate-js" src="https://code.jquery.com/jquery-migrate-3.1.0.min.js?ver=3.0.0"></script>
+<script id="ppress-flatpickr-js" src="https://blogs.cisco.com/wp-content/plugins/wp-user-avatar/assets/flatpickr/flatpickr.min.js?ver=4.17.6"></script>
+<script id="ppress-select2-js" src="https://blogs.cisco.com/wp-content/plugins/wp-user-avatar/assets/select2/select2.min.js?ver=4.17.6"></script>
+<link rel="EditURI" type="application/rsd+xml" title="RSD" href="https://blogs.cisco.com/xmlrpc.php?rsd" />
+<meta name="generator" content="WordPress 7.1.2" />
+<link rel='shortlink' href='https://blogs.cisco.com/?p=500020' />
+<link rel="pingback" href="https://blogs.cisco.com/xmlrpc.php"><script type="text/javascript" src="//www.cisco.com/c/dam/cdc/t/ctm.js"></script>
+	<link rel="icon" href="https://blogs.cisco.com/gcs/ciscoblogs/1/2024/09/cropped-Cisco-logo-thumb-sky-blue-150x150.jpg" sizes="32x32" />
+<link rel="icon" href="https://blogs.cisco.com/gcs/ciscoblogs/1/2024/09/cropped-Cisco-logo-thumb-sky-blue-300x300.jpg" sizes="192x192" />
+<link rel="apple-touch-icon" href="https://blogs.cisco.com/gcs/ciscoblogs/1/2024/09/cropped-Cisco-logo-thumb-sky-blue-300x300.jpg" />
+<meta name="msapplication-TileImage" content="https://blogs.cisco.com/gcs/ciscoblogs/1/2024/09/cropped-Cisco-logo-thumb-sky-blue-300x300.jpg" />
+</head>
+
+<body class="wp-singular post-template post-template-new-2026-template post-template-new-2026-template-php single single-post postid-500020 single-format-standard wp-theme-ciscowordpress wp-child-theme-ciscowordpress-child no-sidebar default">
+
+<div id="page" class="site">
+<cdc-template-micro lang="en" search-set-context="blogs">
+	<a class="skip-link screen-reader-text" href="#content">Skip to content</a>
+
+	<header id="masthead" class="site-header">
+		<header class="main-header" data-name="Main_header" >
+        <div class="logo" data-name="Logo" >
+            <a href="https://blogs.cisco.com"><img src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/cisco_logo.svg" alt="Cisco Logo" /></a>
+        </div>
+        
+        <div class="brand-title" >
+            <a href="https://blogs.cisco.com">Cisco Blogs</a>
+        </div>
+        
+        <!-- Header Menu -->
+        <nav class="menu" data-name="Menu" id="main-menu"><div class="menu-item dropdown-menu-item" data-name="Executive Platform"><a href="https://blogs.cisco.com/news">Executive Platform</a></div>
+<div class="menu-item dropdown-menu-item" data-name="AI"><a href="https://blogs.cisco.com/ai">AI</a></div>
+<div class="menu-item dropdown-menu-item" data-name="Networking"><a href="https://blogs.cisco.com/networking">Networking</a></div>
+<div class="menu-item dropdown-menu-item" data-name="Data Center"><a href="https://blogs.cisco.com/datacenter">Data Center</a></div>
+<div class="menu-item dropdown-menu-item" data-name="Security"><a href="https://blogs.cisco.com/security">Security</a></div>
+<div class="menu-item dropdown-menu-item" data-name="More"><span>More <svg class="dropdown-icon" width="12" height="12" viewBox="0 0 12 12"><path d="M6 8L2 4L10 4L6 8Z" fill="currentColor"></path></svg></span>
+<ul id="menu-header-more" class="dropdown-menu">
+	<li id="menu-item-486267" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="/industries">All Industries</a></li>
+	<li id="menu-item-486268" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="/country-region">All Countries + Regions</a></li>
+	<li id="menu-item-486269" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/insidervoices">Cisco Insider</a></li>
+	<li id="menu-item-486270" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/cisco-on-cisco">Cisco on Cisco</a></li>
+	<li id="menu-item-486328" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="/customerexperience">CX</a></li>
+	<li id="menu-item-486271" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/cisco-devnet">DevNet</a></li>
+	<li id="menu-item-486272" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/gov">High Tech Policy</a></li>
+	<li id="menu-item-486273" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/industrial-iot">Industrial IoT</a></li>
+	<li id="menu-item-486274" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/innovation">Innovation</a></li>
+	<li id="menu-item-486275" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/learning">Learn with Cisco</a></li>
+	<li id="menu-item-486276" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/our-corporate-purpose">Our Corporate Purpose</a></li>
+	<li id="menu-item-486277" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/partner">Partner</a></li>
+	<li id="menu-item-486279" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/sp">SP360: Service Provider</a></li>
+	<li id="menu-item-486278" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/smb">SMB: Small and Medium Business</a></li>
+	<li id="menu-item-486280" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://blogs.cisco.com/wearecisco">We Are Cisco</a></li>
+	<li id="menu-item-488201" class="dropdown-item submenu-item" tabindex="4" role="button"><a href="https://app.feedpress.com/e/mailverify?feed_id=CiscoBlogs">Subscribe to Cisco Blogs</a></li>
+</ul>
+</div>
+</nav>        
+        <div class="search-icon-container" data-name="search">
+            <svg class="search-icon desktop-only" width="24" height="24" viewBox="0 0 24 24" onclick="openSearch()">
+                <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            
+            <!-- Mobile Search Icon -->
+            <svg class="search-icon mobile-search-icon tablet-mobile-only" width="20" height="20" viewBox="0 0 24 24">
+                <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            
+            <!-- Mobile/Tablet Menu -->
+            <div class="mobile-menu-container tablet-mobile-only" id="mobile-menu-toggle">
+                <svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" id="hamburger-icon">
+                    <path d="M4 18L20 18" stroke="#1b1c1d" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M4 12L20 12" stroke="#1b1c1d" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M4 6L20 6" stroke="#1b1c1d" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <svg class="menu-icon close-icon" width="24" height="24" viewBox="0 0 24 24" id="close-icon" style="display: none;">
+                    <path d="M18 6L6 18" stroke="#1b1c1d" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M6 6L18 18" stroke="#1b1c1d" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span class="menu-text">Menu</span>
+            </div>
+        </div>
+        
+    </header>
+
+    
+    <!--- search section --->
+    <section id="blog-masthead1">
+		<div id="search-sec">
+		<div id="srch-container">
+			<div id="srch-wrapper">
+				<form action="https://search.cisco.com/search" accept-charset="UTF-8" id="srch-form" name="srch-form" method="get" role="search" aria-label="Sitewide Search">
+					<div id="srch-inputs">
+						<label for="srch-phrase" name="search" id="srch-label">Search</label>
+						<input type="search" name="query" id="srch-phrase" placeholder="Search" value="" tabindex="2" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"  min = "3" maxlength="275" aria-describedby="screenreader-instruction" aria-owns="search-typeahead-list" aria-expanded="false" aria-autocomplete="both" aria-activedescendant="" required>
+						<input type="hidden" name="locale" id="srch-locale" value="enUS">
+						<input type="hidden" name="bizcontext" id="srch-context" value="blogs">
+						<input type="hidden" name="cat" value="">
+						<input type="hidden" name="mode" value="text">
+						<input type="hidden" name="clktyp" value="enter">
+						<input type="hidden" name="autosuggest" value="false">
+						<input type="hidden" name="istadisplayed" id="istadisplayed" value="false">
+						<input type="hidden" name="tareqid" id="tareqid" value="">
+						<input type="hidden" name="categoryvalue" id="categoryvalue" value="">
+					</div>
+					<div id="srch-btns">
+						<button value="Clear" type="button" id="srch-clear-btn" tabindex="3" aria-label="Remove search text" title="Remove search text" class="hidden">
+							<svg xmlns="http://www.w3.org/2000/svg" class="svg-x" width="36" height="36" viewBox="0 0 36 36" role="img"><g><use href="#svg-x"></use></g></svg>
+						</button>        
+						<button value="Search" type="submit" id="srch-btn" tabindex="5" title="Search" aria-label="Search">
+							<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-labelledby="srch-btn-title">
+							<title id="srch-btn-title">Search</title>
+							<path d="M18.694 24.496a9.988 9.988 0 01-3.55.648c-5.524 0-10.002-4.477-10.001-10 0-5.524 4.477-10.002 10-10.001 5.524 0 10.001 4.477 10.001 10 0 2.721-1.177 5.256-2.94 7.06l7.92 7.92" stroke="#4d4c4c" stroke-width="2" fill="none" fill-rule="evenodd" stroke-linejoin="round"></path>
+						</svg>
+						</button>
+					</div>
+				</form>
+				<div id="srch-typeahead"></div>
+				<div id="srch-messages">
+					<div id="srch-error-message">
+						Voice Search is currently unavailable
+					</div>
+					<div id="srch-voice-message">
+						Powered by Google Web Speech API
+					</div>
+					<div id="srch-no-voice-message">
+						We didn't hear that. Try again.
+					</div>
+					<div id="srch-screenreader-instruction">When autocomplete results are available use up and down arrows to review and enter to select</div>
+					<div id="srch-screen-reader-text" aria-live="polite"></div>
+				</div>
+			</div>
+			<div id="srch-quicklinks">
+			<ul id="menu-search-menu" class="quichsearch"><li class="dropdown-item submenu-item"><a href="https://software.cisco.com/download/navigator.html" >Downloads</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/site/us/en/learn/training-certifications/index.html" >Certifications</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/solutions/design-zone.html" >Design Guides</a></li><li class="dropdown-item submenu-item"><a href="https://learninglocator.cloudapps.cisco.com/#/home" >Training</a></li><li class="dropdown-item submenu-item"><a href="https://community.cisco.com/" >Community</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/careers.html" >Careers</a></li></ul>				
+			</div>
+		</div>
+		</div>
+
+         </section>
+	<!--- search Section end --->
+	<!-- Hero Section -->
+    <section class="hero-section" >          <div class="hero-background no-menu">
+            <img src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/search_background.svg" alt="" class="ellipse-bg" />
+        </div>
+       
+        <div class="hero-content no-menu">
+            <h1 class="hero-title">Cisco Blogs</h1>
+            <form action="/" method="get">
+            <div class="search-container" data-name="Search">
+                <div class="search-input">
+                    <button class="search-input-icon" type="button" aria-label="Search blogs">
+                        <svg width="24" height="24" viewBox="0 0 24 24">
+                            <path d="M21 21L16.514 16.506L21 21ZM19 10.5C19 15.194 15.194 19 10.5 19C5.806 19 2 15.194 2 10.5C2 5.806 5.806 2 10.5 2C15.194 2 19 5.806 19 10.5Z" stroke="#1B1C1D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                    <input type="text" placeholder="Search for blogs" name="search" value=""/>
+                </div>
+            </div>
+            </form>
+                    </div>
+    </section>
+    
+    <!-- Hero Section -->
+    	</header><!-- #masthead -->
+
+	<div id="content" class="site-content">	<!-- Layout: single-post-from-date (child theme) -->
+	<div class="post-template-scrollbox" aria-hidden="true">
+		<div class="post-template-scrollbox-content"></div>
+	</div>
+	<div id="primary" class="content-area post-design-26">
+		<main id="main" class="site-main">
+							<p id="breadcrumbs">
+		<span><a href="https://blogs.cisco.com">Cisco Blogs</a></span>
+									<span><a href="https://blogs.cisco.com/cisco-devnet">DevNet</a></span>
+						</p>
+					<div class="blog-header-container">
+					<div class="blog-post-header">
+						<div class="header-title">
+							<h1> CodeGuard: Teaching your AI coding assistant to never write that bug again &#8211; Security Loop Series, Part 3</h1>							
+							<div class="blog-owner">
+								<div class="author">
+									<a href="https://blogs.cisco.com/author/juliogomez">
+										<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2022/07/1550175690-bpfull.jpg" alt="Author" class="author-avatar">
+									</a>
+									<a href="https://blogs.cisco.com/author/juliogomez">
+										<span class="author-name">Julio Gomez</span>
+									</a>
+								</div>
+															</div>
+							<div class= "post-meta">
+								<div class="card-category">
+									<span class="category-tag">
+										<a href="https://blogs.cisco.com/cisco-devnet">DevNet</a>
+									</span>
+									<div class="postdate">November 9, 2026</div>
+									<div>•</div>
+									<div class="read-time">8 min read</div>
+									<div>•</div>
+									<div class="listen-time">13 min listen</div>
+								</div>
+							</div>
+						</div>
+						<div class="header-img"><img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/11/part-3-never-again-600x200.png" ></div>
+					</div>
+				</div>
+				<div class="post-content-container">
+					<div class="main-content-section">
+						<!-- start main content section -->
+						<div class="entry-content"><p>Here&#8217;s an uncomfortable thought about your AI coding assistant, to start with.</p>
+<p>In Part 2 of this series, Foundry spent about two million tokens sweeping Langflow&#8217;s API and confirmed a bug where an endpoint protects itself with a &#8220;local connections only&#8221; check, and then decides what &#8220;local&#8221; means by trusting an HTTP header that any attacker can set. Good catch. Verified against the source, logged, fingerprinted, triaged.</p>
+<p>Now imagine that tomorrow morning, a developer on another team opens their editor and asks their AI coding assistant: <em>&#8220;add an admin endpoint that only accepts requests from localhost&#8221;</em>.</p>
+<p>What do you think the AI coding assistant writes?</p>
+<p>My bet: some version of the same bug. It learned from the same public code everyone else did. The assistant didn&#8217;t read our Foundry report. Nobody told it.</p>
+<p>That&#8217;s the problem with detection on its own. Every finding is a lesson the organization paid for, and the fastest-growing author of new code in your company has never heard any of them. AI coding assistants now write code faster than any security team can review it. So if prevention doesn&#8217;t reach the keystroke, detection becomes a treadmill: you find the same weakness classes forever, in fresh code written yesterday.</p>
+<p>This post is about stopping the treadmill. The forge from Part 2 now gets a guard.</p>
+<h3>Meet the guard: Project CodeGuard</h3>
+<p><a href="https://project-codeguard.org/">Project CodeGuard</a> is an open-source, model-agnostic framework of security rules and skills for AI coding agents. Cisco originally developed it and donated it to the <a href="https://www.coalitionforsecureai.org/">Coalition for Secure AI (CoSAI)</a>.</p>
+<p>The idea is simple and powerful. Security guidance is written once, as plain Markdown, and translated into whatever format each assistant reads: <code>.cursor/rules/</code> for Cursor; <code>.github/instructions/</code> for GitHub Copilot; <code>.windsurf/rules/</code> for Windsurf; skills for Codex, Devin, OpenCode, and others; and a plugin for Claude Code. There&#8217;s even an MCP server so an organization can serve a centrally managed rule set to every coding assistant.</p>
+<p>The rules work at three moments in time:</p>
+<ul>
+<li><strong>Before generation</strong>, steering planning and spec-driven work toward secure designs.</li>
+<li><strong>During generation</strong>, so the assistant writes the secure pattern in the first place.</li>
+<li><strong>After generation</strong>, as review guidance for the same agents.</li>
+</ul>
+<p>The core rule set covers the classics: cryptography, input validation and injection, authentication, authorization, session management, supply chain, cloud and infrastructure, data protection.</p>
+<p>The question this post answers: what happens when the rules aren&#8217;t just a well-curated generic set, but are <strong>learned from the real vulnerabilities in your own code</strong>?</p>
+<h3>The flywheel, in three turns</h3>
+<p>The Foundry specification puts one mechanism at its center: when the system finds something its rules don&#8217;t cover, it should tell you which rule to write next. The spec calls it a &#8220;detection-to-prevention flywheel&#8221;, and then deliberately leaves the mechanism unspecified. Building it concretely was the part of this project I enjoyed most.</p>
+<p>In my real-world runs the flywheel turned three different ways.</p>
+<h4>Turn one: a noisy rule got sharper</h4>
+<p>The first wide Langflow run fired the &#8220;error-information-leak&#8221; rule on an idiom that appears all over the codebase: returning the raw text of an exception in an HTTP error. <strong>72 near-identical findings.</strong> Technically valid but completely useless. That&#8217;s not 72 bugs. It&#8217;s one systemic issue wearing 72 hats.</p>
+<p>The instinct is to argue with the output. The right move, though, is to treat a noisy rule as a signal <em>about the rule</em>. I tightened it to confirm only genuinely sensitive leaks (tracebacks, database, filesystem and subprocess errors, paths and queries) and to record the generic idiom once. On re-run, <strong>that class dropped from 72 findings to 6</strong>, and real authorization and path-traversal issues led what remained.</p>
+<p>That&#8217;s the flywheel making <em>detection</em> better. Fewer findings, more signal.</p>
+<h4>Turn two: the system found a class it had no rule for</h4>
+<p>The Detector&#8217;s exploratory pass flagged that header-trusting &#8220;local only&#8221; check, a pattern outside the entire 13-rule corpus. The Triager then confirmed it, and Foundry logged it to <code>rule-gaps.jsonl</code>:</p>
+<pre>{
+  "weakness_class": "CWE-346",
+  "symbol": "get_client_ip",
+  "unit": "src/backend/base/langflow/api/v1/mcp_projects.py::get_client_ip",
+  "verdict": "true-positive",
+  "why": "The client IP is taken verbatim from the attacker-controlled X-Forwarded-For header without validating that the request actually arrived through a trusted proxy, allowing a remote attacker to spoof a loopback address and bypass the local-only check in install_mcp_config."
+}</pre>
+<p>On MLflow, the same mechanism caught something completely different: a method that pulls a run ID out of a caller-supplied artifact path. No bounds check, no format check, and subsequent privileged API calls use the result (CWE-129).</p>
+<p>Neither of those was in the corpus. Both are now lessons.</p>
+<h4>Turn three: the baseline became a teacher</h4>
+<p>In Part 2, I compared Foundry against a fair, plain-agent baseline. Ranging freely, that baseline surfaced a weakness class outside my corpus too: CWE-348, &#8220;use of a less-trusted source&#8221;. I&#8217;d rather use that honestly than defensively. An unconstrained agent <em>can</em> range wider than a declared rule set. That isn&#8217;t a defeat for the harness. Instead, it&#8217;s free input to the flywheel, and the scorer computes the coverage gap deterministically.</p>
+<p>And earlier turns had already paid out before these runs: four rules in the live corpus (object-level authorization, header injection, error leaks, sensitive-data exposure) came from previous rounds of exactly this loop.</p>
+<h3>Export: from lesson to rule with just one command</h3>
+<p>Here&#8217;s where the loop closes. In <a href="https://github.com/juliogomez/foundry">my Foundry repo</a> there&#8217;s a <code>synthesize</code> command that reads the rule-gap log and, for each gap, asks the model to write <strong>two artifacts</strong>:</p>
+<ol>
+<li>A <strong>CodeGuard prevention rule</strong>, a Markdown-style <code>.mdc</code> file, written into the target project&#8217;s IDE rules directory. This stops the assistant from writing the weakness <em>again</em>.</li>
+<li>A <strong>Foundry detection rule</strong>, in YAML, added to the harness&#8217;s own corpus. This catches <em>existing</em> instances on every future run.</li>
+</ol>
+<p>For this post I ran it for real against both gaps:</p>
+<pre>python -m foundry_poc.cli synthesize --cwe CWE-346
+python -m foundry_poc.cli --config config-mlflow.yaml synthesize --cwe CWE-129</pre>
+<p>Each call took about 90 seconds and roughly <strong>28,000 tokens</strong>. For context, the Langflow sweep that discovered the first gap cost about two million. The expensive part was finding the lesson. Writing it down so you never pay for it again costs about 1.4% of that.</p>
+<p>Specifically for the CodeGuard rule, here&#8217;s a slice of what came out for the Langflow gap. First, the rule names the exact anti-pattern, essentially a sanitized version of the code Foundry found:</p>
+<pre># VULNERABLE: never do this
+def get_client_ip(request: Request) -&gt; str:
+    forwarded_for = request.headers.get("X-Forwarded-For")
+    if forwarded_for:
+        # Takes the *first* value, attacker-controlled
+        return forwarded_for.split(",")[0].strip()
+    return request.client.host</pre>
+<p>Then it gives the assistant secure patterns to reach for instead: an explicit trusted-proxy allowlist and, most importantly for this bug, <strong>locality checks that use the socket-level peer and never a header</strong>:</p>
+<pre># SECURE: locality check uses the real socket address
+def require_local(request: Request) -&gt; None:
+    """Raise 403 unless the request comes from the local machine."""
+    if request.client.host not in _LOCAL_ADDRS:
+        raise HTTPException(status_code=403, detail="This endpoint is restricted to local callers.")
+    # Do NOT check X-Forwarded-For or X-Real-IP here.</pre>
+<p>It closes with a checklist, including a regression test that sends a spoofed &#8220;X-Forwarded-For: 127.0.0.1&#8221; and asserts a 403. That&#8217;s the kind of test that would have caught the original bug.</p>
+<p>The paired detection rule for the Foundry Detector:</p>
+<pre>id: codeguard-py-cwe-346
+weakness_class: CWE-346
+severity: high
+trigger_when:
+  - A function reads X-Forwarded-For, X-Real-IP, or similar proxy headers
+  - The extracted IP value is used in an equality or membership check (e.g., ip == '127.0.0.1', ip in LOCAL_ADDRS)
+  - There is no prior validation that request.client.host (the direct TCP peer) belongs to a trusted proxy CIDR
+  - A locality or admin-only access check relies on the header-derived IP rather than the socket-level peer</pre>
+<p>The MLflow gap produced the same pair for CWE-129: Foundry&#8217;s corpus went from <strong>13 rules to 15</strong>, without me writing either one by hand.</p>
+<p>All four generated files are in the repo, so you can judge the quality yourself: the two CodeGuard rules under <code>examples/synthesized/</code> and the two detection rules under <code>rules/</code>. They are exactly what the model wrote.</p>
+<h3>Import: the prevention <em>is</em> the file</h3>
+<p>This is the <em>coolest</em> part&#8230; because there&#8217;s almost nothing to do.</p>
+<p>By default, <code>synthesize</code> writes the CodeGuard rule into the target project&#8217;s own <code>.cursor/rules/</code> directory. Commit that file, and the next developer who opens the project in Cursor has the rule loaded <strong>automatically</strong>. The next time anyone (human or agent) asks the assistant to write a &#8220;localhost-only&#8221; endpoint in that repo, the assistant has already been told why the header is a lie and what to do instead. No pipeline, no deployment, no ticket. The prevention <em>is</em> the file.</p>
+<p>That sentence is the whole promise of this post.</p>
+<p>Rolling it beyond one repo and one IDE follows CodeGuard&#8217;s own distribution model:</p>
+<ul>
+<li><strong>Pick where it lands.</strong> <code>--output-dir</code> writes rules anywhere, for example a shared internal &#8220;security rules&#8221; repository rather than the target project.</li>
+<li><strong>Reach every assistant, not just Cursor.</strong> CodeGuard maintains its rules in a unified source format, with a validator and converters that produce the Cursor, Copilot, Windsurf, Codex, Devin, and other formats. Add a synthesized rule to an internal fork&#8217;s sources, run the validator and converter, and the same lesson ships to every assistant your developers use.</li>
+<li><strong>Serve it centrally.</strong> CodeGuard&#8217;s MCP server exposes rules as tools over HTTP, so a platform team can push a newly learned rule once and have every connected assistant pick it up.</li>
+</ul>
+<p>That&#8217;s a compounding claim, and it&#8217;s the reason Foundry&#8217;s roughly 10x token cost from Part 2 is defensible: <strong>detection is paid for once; prevention runs everywhere, indefinitely.</strong> Every lesson Foundry learns shrinks the population of bugs the <em>next</em> evaluation has to find.</p>
+<h3>What I am not claiming</h3>
+<p><strong>Synthesized rules need a human reviewer.</strong> This one isn&#8217;t a formality. The CWE-346 rule I generated is genuinely good guidance, but as first written, its &#8220;this is not theoretical&#8221; paragraph cited CVE-2023-45857 as an example of the pattern. In fact, that CVE is an axios token-leak issue, not proxy-header spoofing. The guidance was right, but the model invented one supporting citation. I caught it in review and replaced it with the one example I <em>can</em> vouch for, the Langflow finding itself, before committing the rule. Notice the irony: Part 2 was all about never trusting a model&#8217;s citations without checking them. So rule synthesis deserves the same discipline. Treat every generated rule as a pull request, not a deployment.</p>
+<p><strong>Nothing in this post proves the rules work.</strong> I&#8217;ve shown that a learned rule lands in the IDE. But I haven&#8217;t shown that it changes how often an assistant writes the vulnerable pattern. That takes a controlled experiment, and it gets a post of its own: the one for next week.</p>
+<p><strong>Not every gap flows automatically.</strong> The synthesizer reads Foundry&#8217;s own rule-gap log. The CWE-348 gap from the baseline comparison lives in the scorer&#8217;s report, and promoting it to a rule is a manual step today.</p>
+<h3>Next: prove it</h3>
+<p>Here&#8217;s the question a good security architect should ask at this point, and the one I kept asking myself: <em>does the rule actually change what the assistant writes?</em></p>
+<p>Not &#8220;is the file in the right folder&#8221;. Not &#8220;does the guidance read well&#8221;. Does an AI coding agent, given an ordinary feature request, write the vulnerable pattern less often when the rule is there than when it isn&#8217;t?</p>
+<p>Everything in Part 2 was about refusing to accept a model&#8217;s claims without evidence. It would be odd to accept my own claim about prevention on faith, right? So next week we will build the experiment: the same feature requests, a real AI coding agent, workspaces that are identical except for the rules, and a blind judge you&#8217;ve already met. The forge from Part 2 grades the guard from this post.</p>
+<p><em>Everything here is reproducible from <a href="https://github.com/juliogomez/foundry">github.com/juliogomez/foundry</a>: the rule-gap logs from the real runs, the <code>synthesize</code> command, the generated CodeGuard rules under <code>examples/synthesized/</code> and detection rules under <code>rules/</code>, and <code>docs/CODEGUARD.md</code> for the full integration story. Project CodeGuard itself lives at <a href="https://project-codeguard.org/">project-codeguard.org</a>.</em></p>
+</div>						
+							<div class="call-to-action-section">
+				<div class="call-to-action-item" style="background-image:url(https://blogs.cisco.com/gcs/ciscoblogs/1/2020/07/68a94633-nerds-rejoice-time-to-hit-the-books-silvia-spiva-prashanth-shenoy-cisco-devnet-cleur-150x150-1.jpg);">
+			<div class="call-to-action-item-content">
+								<div class="call-to-action-item-thumb">
+					<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2020/07/68a94633-nerds-rejoice-time-to-hit-the-books-silvia-spiva-prashanth-shenoy-cisco-devnet-cleur-150x150-1.jpg" alt="Join the Next DevNet Event" width="96" height="96" loading="lazy" decoding="async">
+				</div>
+								<h3 class="call-to-action-item-title">Join the Next DevNet Event</h3>
+												<a class="call-to-action-item-link" href="https://developer.cisco.com/events" target="_blank">See the list of events<span aria-hidden="true">↗</span></a>
+							</div>
+		</div>
+				</div>
+																				<div class="tags-container">
+								<h3>Tags:</h3>
+								<div class="tags-list">
+																			<a class="tag-pill" href="https://blogs.cisco.com/tag/agentic-ai-security">
+											agentic AI security										</a>
+																			<a class="tag-pill" href="https://blogs.cisco.com/tag/ai-developer">
+											AI developer										</a>
+																			<a class="tag-pill" href="https://blogs.cisco.com/tag/ai-security-2">
+											AI Security										</a>
+																			<a class="tag-pill" href="https://blogs.cisco.com/tag/ai-skills">
+											AI Skills										</a>
+																			<a class="tag-pill" href="https://blogs.cisco.com/tag/common-vulnerabilities-and-exposures-cve">
+											Common Vulnerabilities and Exposures (CVE)										</a>
+																	</div>
+							</div>
+												<div class="tts-skip no-tts">
+						
+<div id="comments" class="comments-area">
+
+	
+		<div id="respond" class="comment-respond">
+		<h3 id="reply-title" class="comment-reply-title">Leave a Comment <small><a rel="nofollow" id="cancel-comment-reply-link" href="/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3#respond" style="display:none;">Cancel reply</a></small></h3><p class="must-log-in">You must be <a href="https://blogs.cisco.com/wp-login.php?redirect_to=https%3A%2F%2Fblogs.cisco.com%2Fcisco-devnet%2Fcodeguard-ai-coding-assistant-security-rules-part-3">logged in</a> to post a comment.</p>	</div><!-- #respond -->
+	
+
+</div><!-- #comments -->
+						</div>
+						
+						<!-- end main content section -->
+					</div>
+					<div class="sidebar-content">
+						<div class="blog-sidebar">
+							<div class="blog-sidebar-section action-buttons">
+							<div class="social-media-parent">
+								<div class="social-media-division hide_social_media"><div id="share_bar_desktop">
+	<div class="twitter">
+	<div class = "box">
+		<a class = "share" href="https://twitter.com/intent/tweet?url=https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3&text=CodeGuard: Teaching your AI coding assistant to never write that bug again %26#8211; Security Loop Series, Part 3&via=ciscodevnet" target='_blank' tabindex="18" data-config-metrics-group='social_shares' data-config-metrics-title='twitter_shares' data-config-metrics-item='twitter_shares'>  <img class="share_image" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech//images/twitter-gray-tts.svg" alt="share on twitter"> <span class="social-media-text">X/Twitter </span></a>
+	</div>
+	</div>
+
+	<div class="facebook">
+	<div class = "box">
+		<a class = "share" href = "http://www.facebook.com/sharer/sharer.php?u=https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3&title=CodeGuard: Teaching your AI coding assistant to never write that bug again &#8211; Security Loop Series, Part 3" data-config-metrics-group='social_shares' data-config-metrics-title='facebook_shares' data-config-metrics-item='facebook_share' onclick="javascript:window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=600,width=600');return false;" tabindex="18"><img class="share_image" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech//images/facebook-gray-tts.svg" alt="share on facebook"><span class="social-media-text">Facebook</span></a>
+	</div>
+	</div>
+
+	<div class="linkedin">
+	<div class = "box">
+		<a class = "share" href = "https://www.linkedin.com/cws/share?url=https://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3" data-title=" " data-config-metrics-group='social_shares' data-config-metrics-title='linkedin_shares' data-config-metrics-item='linkedin_share' onclick="javascript:window.open(this.href, '', 'menubar=no,toolbar=no,resizable=yes,scrollbars=yes,height=600,width=600');return false;" tabindex="18"><img class="share_image" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech//images/linkedin-gray-tts.svg" alt="share on linkedin"> <span class="social-media-text">LinkedIn</span></a>
+	</div>
+	</div>
+
+	<div class = "mail">
+	<div class = "box">
+		<a class="share" href="mailto:?subject=Cisco Blog: CodeGuard: Teaching your AI coding assistant to never write that bug again &#8211; Security Loop Series, Part 3&body=I saw this post on Cisco Blogs and thought you might like to read it.%0A%0ACodeGuard: Teaching your AI coding assistant to never write that bug again &#8211; Security Loop Series, Part 3%0A%0Ahttps://blogs.cisco.com/cisco-devnet/codeguard-ai-coding-assistant-security-rules-part-3%0A%0A****Disclaimer****%0A%0ACisco is not responsible for the content of this email, and its contents do not necessarily reflect Cisco’s views or opinions. Cisco has not verified the email address or name of the sender." tabindex="18"> <img class="share_image" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech//images/email-gray-tts.svg"> <span class="social-media-text">E-mail</span></a>
+	</div>
+	</div>
+
+	<div class = "clear"></div>
+</div>
+</div>
+							</div>
+															<button class="btn btn--primary tts_play_button" data-action="activate" id="sidebar-tts-read-aloud" tabindex="14" data-config-metrics-item="tts-read-aloud"><img class="tts_voice_image" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech/images/tts-Icon.svg">Read aloud</button>
+															<button type="button" class="card-interaction" id="sidebar-social-share" aria-label="Share this post">
+									<div class="sharebtn-icon">&nbsp;</div>
+									<span class="post-comments">Share</span>
+								</button>
+																<a href="#comments"><div class="card-interaction">
+									<div class="comment">&nbsp;</div>
+									<span class="post-comments">0</span>
+								</div>
+								</a>
+															</div>
+														<!-- author section start -->
+							<div class="blog-sidebar-section">
+								<div class="author-section">
+									<ul class="author-list">
+										<li>
+											<div class="author-card">
+												<div class="author-avatar"><a href="https://blogs.cisco.com/author/juliogomez"><img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2022/07/1550175690-bpfull.jpg" alt="Author" class="author-avatar"></a></div>
+												<div class="author-inform">
+													<div class="author-name-container">
+														<h3><a href="https://blogs.cisco.com/author/juliogomez">
+															Julio Gomez</a></h3>
+														<div class="social-media">
+																																														<a href="https://www.linkedin.com/in/juliogomezsanchez/" target="_blank"><img class="social-icon-linkedin" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/in.svg" alt="LinkedIn"></a>
+																															<a href="juliodevops" target="_blank"><img src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/x-new.svg" alt="Twitter"></a>
+																					
+														</div>			
+													</div>
+													<div class="author-bio">
+														<h4 class="title">Principal Engineer, AI & Quantum </h4>
+														<h4>Office of the CTO</h4>													
+													</div>
+												</div>
+											</div>
+										</li>
+																			</ul>
+								</div>								
+							</div>
+							<!-- author section end -->
+						</div>
+					</div>
+					<!-- sidebar end -->
+				</div>
+				<!-- start related posts section -->
+				 <div class="related-posts-container">
+													
+				<div class="related-posts-section ">	
+					<h2>Related Blogs</h2>
+					<div class="blog-grid">					
+						<div class="blog-row">
+															<article class="blog-card item-thirds-1">
+									<div class="card-image">
+										<a  href="https://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta">
+											<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/08/ChatGPT-Image-Aug-12-2026-09_25_32-AM-1-600x200.png" alt="Building the Future of Agentic AI: Cisco’s Research Partnership in Alberta">
+										</a>
+									</div>
+									<div class="card-content">
+																					<div class="card-author-section">
+												<div class="blog-thumb" style="background-image:url(/groupicon.svg)"></div>
+												<div class="dropdown-section">
+													<div class="author-dropdown">
+														<span class="card-author-btn auth-btn author-name" onclick="showHideAuthor(496114)">
+															Thought Leadership <span id="authbtn-496114" class="authicon icon-chevron-down icon-extra-small"></span>
+														</span>
+													</div>
+													<div class="card-auth-dropdown-content" id="auth-496114" style="display:none">
+														<ul class="columns">
+															<li>
+																<div class="author-img">
+																	<img class="blog-thumb-author" src="https://blogs.cisco.com/gcs/ciscoblogs/1/2025/01/DJSam_Profile-150x150.jpg" alt="DJ Sampath">
+																</div>
+																<div class="blog-author-name">
+																	<a href="https://blogs.cisco.com/author/djsam">DJ Sampath</a>
+																</div>
+															</li>
+																																															<li>
+																	<div class="author-img"><img class="blog-thumb-author" src="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/08/Smriti-150x150.jpg" alt="Smriti Motwani"></div>
+																	<div class="blog-author-name"><a href="https://blogs.cisco.com/author/smmotwan">Smriti Motwani</a></div>
+																</li>
+																																															<li>
+																	<div class="author-img"><img class="blog-thumb-author" src="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/01/IL20260127225738-robbarto-150x150.jpg" alt="Rob Barton"></div>
+																	<div class="blog-author-name"><a href="https://blogs.cisco.com/author/robbarto">Rob Barton</a></div>
+																</li>
+																													</ul>
+													</div>
+												</div>
+											</div>											
+																				<h3 class="card-title"><a href="https://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta">Building the Future of Agentic AI: Cisco’s Research Partnership in Alberta</a></h3>
+										<p class="card-description">As Cisco advances AI-native IT operations, we keep arriving at the same realization: some of the problems ahead are not yet being solved by anyone. We aren’t simply improving what already exists; in many areas, we are tackling challenges that......
+</p>
+										<div class="card-meta">
+										<div class="card-meta-first-row">
+											<div class="card-date-info">
+												<span class="card-date">Dec 15, 2026</span>
+												<span class="dot">&bull;</span>
+												<span class="card-read-time">4 min read</span>
+											</div>
+										</div>
+										<div class="card-meta-second-row">
+											<div class="card-category">
+												<span class="category-tag">
+																									<a href="https://blogs.cisco.com/ai">Artificial Intelligence - AI</a>
+																								</span>
+											</div>
+											<div class="card-actions">
+											<a class="card-interaction card-comments" href="https://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta#comments">
+												<span class="comment" aria-hidden="true"></span>
+												<span class="post-comments"></span>
+											</a>
+											
+												<div class="card-interaction card-share">
+													<div class="sharebtn">&nbsp;</div>
+													    <div class="sharepost-section">
+    <!-- Start share bar -->
+    <div class="share_bar_desktop">
+        
+        <!-- Twitter -->
+        <div class="share-item twitter">
+            <div class="box">
+                <a class="share" href="https://twitter.com/intent/tweet?url=https://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta&text=Building the Future of Agentic AI: Cisco’s Research Partnership in Alberta&via=Cisco" target="_blank" rel="noopener" tabindex="18" data-config-metrics-group="social_shares" data-config-metrics-title="twitter_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/x-cart.svg" alt="Share on X">
+                    <span class="social-media-text">X/Twitter</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Facebook -->
+        <div class="share-item facebook">
+            <div class="box">
+                <a class="share social-popup" href="https://www.facebook.com/sharer/sharer.php?u=https://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta" tabindex="18" data-config-metrics-title="facebook_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/facebook-cart.svg" alt="Share on Facebook">
+                    <span class="social-media-text">Facebook</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- LinkedIn -->
+        <div class="share-item linkedin">
+            <div class="box">
+                <a class="share social-popup" href="https://www.linkedin.com/sharing/share-offsite/?url=https://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta" tabindex="18" data-config-metrics-title="linkedin_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/linkedIn-cart.svg" alt="Share on LinkedIn">
+                    <span class="social-media-text">LinkedIn</span>
+                </a>
+            </div>
+        </div>
+        <!-- Email -->
+        <div class="share-item mail">
+            <div class="box">
+                <a class="share" href="mailto:?subject=Cisco Blog: Building the Future of Agentic AI: Cisco’s Research Partnership in Alberta&body=I saw this post on Cisco Blogs and thought you might like to read it.%0A%0Ahttps://blogs.cisco.com/ai/building-the-future-of-agentic-ai-ciscos-research-partnership-in-alberta%0A%0A****Disclaimer****%0A%0ACisco is not responsible for the content of this email, and its contents do not necessarily reflect Cisco’s views or opinions." tabindex="18">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/email-cart.svg" alt="Share via Email">
+                    <span class="social-media-text">E-mail</span>
+                </a>
+            </div>
+        </div>
+
+    </div>
+    <!-- End share bar -->
+</div>
+    												</div>
+											</div>
+										</div>
+										</div>
+									</div>
+								</article>
+															<article class="blog-card item-thirds-2">
+									<div class="card-image">
+										<a  href="https://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5">
+											<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/12/part-5-the-loop-closed-600x200.png" alt="Closed Loop: Localize, Analyze, Prevent &#8211; Security Loop Series, Part 5">
+										</a>
+									</div>
+									<div class="card-content">
+																					
+											<div class="blog-author">
+												<div class="author-info">
+													<a href="https://blogs.cisco.com/author/juliogomez">
+														<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2022/07/1550175690-bpfull.jpg" alt="Julio Gomez" class="author-avatar">
+													</a>
+													<span class="author-name">
+														<a href="https://blogs.cisco.com/author/juliogomez">Julio Gomez</a>
+													</span>
+												</div>
+											</div>
+											
+																				<h3 class="card-title"><a href="https://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5">Closed Loop: Localize, Analyze, Prevent &#8211; Security Loop Series, Part 5</a></h3>
+										<p class="card-description">Antares localizes, Foundry verifies and Project CodeGuard prevents. See the Security Loop run on real code, with its honest limits and a rollout plan for your team.</p>
+										<div class="card-meta">
+										<div class="card-meta-first-row">
+											<div class="card-date-info">
+												<span class="card-date">Dec 15, 2026</span>
+												<span class="dot">&bull;</span>
+												<span class="card-read-time">14 min read</span>
+											</div>
+										</div>
+										<div class="card-meta-second-row">
+											<div class="card-category">
+												<span class="category-tag">
+																									<a href="https://blogs.cisco.com/cisco-devnet">DevNet</a>
+																								</span>
+											</div>
+											<div class="card-actions">
+											<a class="card-interaction card-comments" href="https://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5#comments">
+												<span class="comment" aria-hidden="true"></span>
+												<span class="post-comments"></span>
+											</a>
+											
+												<div class="card-interaction card-share">
+													<div class="sharebtn">&nbsp;</div>
+													    <div class="sharepost-section">
+    <!-- Start share bar -->
+    <div class="share_bar_desktop">
+        
+        <!-- Twitter -->
+        <div class="share-item twitter">
+            <div class="box">
+                <a class="share" href="https://twitter.com/intent/tweet?url=https://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5&text=Closed Loop: Localize, Analyze, Prevent %26#8211; Security Loop Series, Part 5&via=ciscodevnet" target="_blank" rel="noopener" tabindex="18" data-config-metrics-group="social_shares" data-config-metrics-title="twitter_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/x-cart.svg" alt="Share on X">
+                    <span class="social-media-text">X/Twitter</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Facebook -->
+        <div class="share-item facebook">
+            <div class="box">
+                <a class="share social-popup" href="https://www.facebook.com/sharer/sharer.php?u=https://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5" tabindex="18" data-config-metrics-title="facebook_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/facebook-cart.svg" alt="Share on Facebook">
+                    <span class="social-media-text">Facebook</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- LinkedIn -->
+        <div class="share-item linkedin">
+            <div class="box">
+                <a class="share social-popup" href="https://www.linkedin.com/sharing/share-offsite/?url=https://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5" tabindex="18" data-config-metrics-title="linkedin_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/linkedIn-cart.svg" alt="Share on LinkedIn">
+                    <span class="social-media-text">LinkedIn</span>
+                </a>
+            </div>
+        </div>
+        <!-- Email -->
+        <div class="share-item mail">
+            <div class="box">
+                <a class="share" href="mailto:?subject=Cisco Blog: Closed Loop: Localize, Analyze, Prevent &#8211; Security Loop Series, Part 5&body=I saw this post on Cisco Blogs and thought you might like to read it.%0A%0Ahttps://blogs.cisco.com/cisco-devnet/security-loop-closed-loop-part-5%0A%0A****Disclaimer****%0A%0ACisco is not responsible for the content of this email, and its contents do not necessarily reflect Cisco’s views or opinions." tabindex="18">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/email-cart.svg" alt="Share via Email">
+                    <span class="social-media-text">E-mail</span>
+                </a>
+            </div>
+        </div>
+
+    </div>
+    <!-- End share bar -->
+</div>
+    												</div>
+											</div>
+										</div>
+										</div>
+									</div>
+								</article>
+															<article class="blog-card item-thirds-3">
+									<div class="card-image">
+										<a  href="https://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career">
+											<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2026/09/IL20260930153723-AdobeStock_213584553_web-scaled-600x200.jpg" alt="Why Responsible AI Skills Matter in Every Career">
+										</a>
+									</div>
+									<div class="card-content">
+																					
+											<div class="blog-author">
+												<div class="author-info">
+													<a href="https://blogs.cisco.com/author/gicinque">
+														<img src="https://blogs.cisco.com/gcs/ciscoblogs/1/2025/06/IL20250602192400-gicinque-150x150.jpeg" alt="Giuseppe Cinque" class="author-avatar">
+													</a>
+													<span class="author-name">
+														<a href="https://blogs.cisco.com/author/gicinque">Giuseppe Cinque</a>
+													</span>
+												</div>
+											</div>
+											
+																				<h3 class="card-title"><a href="https://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career">Why Responsible AI Skills Matter in Every Career</a></h3>
+										<p class="card-description">Using AI responsibly becomes easier when you understand the foundations of AI. Start building responsible AI skills by learning how to verify AI outputs, protect sensitive information, and keep people in control. </p>
+										<div class="card-meta">
+										<div class="card-meta-first-row">
+											<div class="card-date-info">
+												<span class="card-date">Dec 15, 2026</span>
+												<span class="dot">&bull;</span>
+												<span class="card-read-time">6 min read</span>
+											</div>
+										</div>
+										<div class="card-meta-second-row">
+											<div class="card-category">
+												<span class="category-tag">
+																									<a href="https://blogs.cisco.com/learning">Learn with Cisco</a>
+																								</span>
+											</div>
+											<div class="card-actions">
+											<a class="card-interaction card-comments" href="https://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career#comments">
+												<span class="comment" aria-hidden="true"></span>
+												<span class="post-comments"></span>
+											</a>
+											
+												<div class="card-interaction card-share">
+													<div class="sharebtn">&nbsp;</div>
+													    <div class="sharepost-section">
+    <!-- Start share bar -->
+    <div class="share_bar_desktop">
+        
+        <!-- Twitter -->
+        <div class="share-item twitter">
+            <div class="box">
+                <a class="share" href="https://twitter.com/intent/tweet?url=https://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career&text=Why Responsible AI Skills Matter in Every Career&via=LearningatCisco" target="_blank" rel="noopener" tabindex="18" data-config-metrics-group="social_shares" data-config-metrics-title="twitter_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/x-cart.svg" alt="Share on X">
+                    <span class="social-media-text">X/Twitter</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Facebook -->
+        <div class="share-item facebook">
+            <div class="box">
+                <a class="share social-popup" href="https://www.facebook.com/sharer/sharer.php?u=https://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career" tabindex="18" data-config-metrics-title="facebook_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/facebook-cart.svg" alt="Share on Facebook">
+                    <span class="social-media-text">Facebook</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- LinkedIn -->
+        <div class="share-item linkedin">
+            <div class="box">
+                <a class="share social-popup" href="https://www.linkedin.com/sharing/share-offsite/?url=https://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career" tabindex="18" data-config-metrics-title="linkedin_shares">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/linkedIn-cart.svg" alt="Share on LinkedIn">
+                    <span class="social-media-text">LinkedIn</span>
+                </a>
+            </div>
+        </div>
+        <!-- Email -->
+        <div class="share-item mail">
+            <div class="box">
+                <a class="share" href="mailto:?subject=Cisco Blog: Why Responsible AI Skills Matter in Every Career&body=I saw this post on Cisco Blogs and thought you might like to read it.%0A%0Ahttps://blogs.cisco.com/learning/why-responsible-ai-skills-matter-in-every-career%0A%0A****Disclaimer****%0A%0ACisco is not responsible for the content of this email, and its contents do not necessarily reflect Cisco’s views or opinions." tabindex="18">
+                    <img class="share_image" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/svg/email-cart.svg" alt="Share via Email">
+                    <span class="social-media-text">E-mail</span>
+                </a>
+            </div>
+        </div>
+
+    </div>
+    <!-- End share bar -->
+</div>
+    												</div>
+											</div>
+										</div>
+										</div>
+									</div>
+								</article>
+													</div>
+						</div>
+											</div>
+							</div>
+
+
+		</main><!-- #main -->
+	</div><!-- #primary -->
+
+	<script>
+		(function () {
+			var doc = document.documentElement;
+			window.showHideAuthor = window.showHideAuthor || function (postId) {
+				var dropdown = document.getElementById('auth-' + postId);
+				var icon = document.getElementById('authbtn-' + postId);
+				if (!dropdown) {
+					return;
+				}
+				var isOpen = dropdown.style.display === 'block';
+				dropdown.style.display = isOpen ? 'none' : 'block';
+				if (icon) {
+					icon.classList.toggle('rotate', !isOpen);
+				}
+			};
+
+			function updatePostScrollProgress() {
+				var scrollTop = window.pageYOffset || doc.scrollTop || 0;
+				var scrollableHeight = doc.scrollHeight - doc.clientHeight;
+				var progress = scrollableHeight > 0 ? scrollTop / scrollableHeight : 0;
+
+				doc.style.setProperty('--post-scroll-progress', progress);
+			}
+
+			var sidebarShareButton = document.getElementById('sidebar-social-share');
+			var sidebarSocialDivision = document.querySelector('.blog-sidebar-section.action-buttons .social-media-division');
+			var sidebarSocialParent = document.querySelector('.blog-sidebar-section.action-buttons .social-media-parent');
+
+			function closeSidebarSocialPanel() {
+				if (sidebarSocialDivision) {
+					sidebarSocialDivision.classList.add('hide_social_media');
+				}
+			}
+
+			function isSidebarSocialPanelOpen() {
+				return sidebarSocialDivision && !sidebarSocialDivision.classList.contains('hide_social_media');
+			}
+
+			if (sidebarShareButton && sidebarSocialDivision) {
+				sidebarShareButton.addEventListener('click', function (event) {
+					event.preventDefault();
+					event.stopPropagation();
+					sidebarSocialDivision.classList.toggle('hide_social_media');
+				});
+			}
+
+			if (sidebarSocialDivision) {
+				sidebarSocialDivision.querySelectorAll('a.share').forEach(function (shareLink) {
+					shareLink.addEventListener('click', function (event) {
+						event.stopPropagation();
+					});
+				});
+			}
+
+			document.addEventListener('click', function (event) {
+				if (!isSidebarSocialPanelOpen()) {
+					return;
+				}
+				var clickedInsidePanel = sidebarSocialParent && sidebarSocialParent.contains(event.target);
+				var clickedShareButton = sidebarShareButton && sidebarShareButton.contains(event.target);
+				if (!clickedInsidePanel && !clickedShareButton) {
+					closeSidebarSocialPanel();
+				}
+			});
+
+			var sidebarReadAloudButton = document.querySelector('.blog-sidebar-section.action-buttons #sidebar-tts-read-aloud');
+			if (sidebarReadAloudButton) {
+				sidebarReadAloudButton.addEventListener('click', function (event) {
+					event.preventDefault();					
+					var ttsInner = document.querySelector('.cmp-tts .tts-vertical-inner');
+					if (ttsInner) {
+						ttsInner.classList.remove('is-exiting', 'is-hidden');
+						ttsInner.style.removeProperty('--tts-exit-x');
+						ttsInner.style.removeProperty('--tts-exit-y');
+						ttsInner.classList.add('active');
+					}
+					var floatingTtsSection = document.querySelector('.cmp-tts [data-app="ttsreader"]');
+					if (floatingTtsSection) {
+						floatingTtsSection.style.display = '';
+						floatingTtsSection.classList.remove('ttshid');
+						var floatingPlayPanel = floatingTtsSection.querySelector('[data-type="playpanel"]');
+						if (floatingPlayPanel) {
+							floatingPlayPanel.classList.remove('ttshid');
+						}
+						var floatingMainButtons = floatingTtsSection.querySelector('.mainbuttons');
+						if (floatingMainButtons) {
+							floatingMainButtons.style.visibility = 'visible';
+							floatingMainButtons.style.transform = 'translateX(0px)';
+						}
+					}
+					if (typeof window.TTS_runSpeak === 'function') {
+						window.TTS_runSpeak();
+					}
+				});
+			}
+			
+			updatePostScrollProgress();
+			window.addEventListener('scroll', updatePostScrollProgress, { passive: true });
+			window.addEventListener('resize', updatePostScrollProgress);
+		})();
+		
+		function exitTtsToReadAloud() {
+			var inner = document.querySelector('.cmp-tts .tts-vertical-inner');
+			var readBtn = document.querySelector('#sidebar-tts-read-aloud');
+			if (!inner || inner.classList.contains('is-exiting')) return;
+			inner.classList.remove('active', 'is-hidden');
+			if (readBtn) {
+				var ir = inner.getBoundingClientRect();
+				var br = readBtn.getBoundingClientRect();
+				inner.style.setProperty('--tts-exit-x', ((br.left + br.width / 2) - (ir.left + ir.width / 2)) + 'px');
+				inner.style.setProperty('--tts-exit-y', ((br.top + br.height / 2) - (ir.top + ir.height / 2)) + 'px');
+			}
+			inner.classList.add('is-exiting');
+			var finished = false;
+			function finishExit() {
+				if (finished) return;
+				finished = true;
+				inner.classList.remove('is-exiting');
+				inner.classList.add('is-hidden');
+				inner.style.removeProperty('--tts-exit-x');
+				inner.style.removeProperty('--tts-exit-y');
+				var mb = document.querySelector('.cmp-tts .mainbuttons');
+				if (mb) { mb.style.visibility = 'hidden'; mb.style.transform = 'translateX(100%)'; }
+			}
+			inner.addEventListener('transitionend', function (e) {
+				if (e.target === inner && e.propertyName === 'transform') finishExit();
+			}, { once: true });
+			setTimeout(finishExit, 400);
+		}
+
+		document.addEventListener('click', function (event) {
+			if (!event.target.closest('.mainbuttons button#tts-cancel')) return;
+			exitTtsToReadAloud();
+		});
+	</script>
+
+
+		</div><!-- #content -->
+
+		
+		<!-- Open Social Footer -->
+		<!--<div id="social-footer" class="blog-row">
+			<ul class="social-footer-item item-full">
+				<h5> CONNECT WITH US </h5>
+				<ul id="social-icons-list">
+					<li> <a href="" target="_blank" rel=”noopener noreferrer” tabindex="0" alt="Go to Cisco's LinkedIn"></a></li>
+					<li> <a href="" target="_blank" rel=”noopener noreferrer” tabindex="0" alt="Go to Cisco's Twitter"></a></li>
+					<li> <a href="" target="_blank" rel=”noopener noreferrer” tabindex="0" alt="Go to Cisco's Facebook"></a></li>
+					<li> <a href="" target="_blank" rel=”noopener noreferrer” tabindex="0" alt= "Go to Cisco's Instagram"></a></li>
+					<li> <a href="" target="_blank" rel=”noopener noreferrer” tabindex="0" alt="Go to Cisco's Youtube"></a></li>
+				</ul>
+			</ul>
+		</div>-->
+		<!-- Close Social Footer -->
+
+	</cdc-template-micro> <!-- close cdc-template-->
+</div><!-- #page -->
+
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/wp-*.php","/wp-admin/*","/wp-content/uploads/*","/wp-content/*","/wp-content/plugins/*","/wp-content/themes/ciscowordpress-child/*","/wp-content/themes/ciscowordpress/*","/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+	
+		<script>
+		  var TTS_autoplay_start = true;
+		</script>	
+		
+	<section class="cmp-tts">
+		<div class="cmp-tts-main">
+			<div data-app="ttsreader" class="tts-vertical" data-config-metrics-group="text-to-speech">
+								<button class="btn btn--primary tts_play_button" data-action="activate" id="tts-read-aloud" tabindex="14" data-config-metrics-item="tts-read-aloud"><img class="tts_voice_image" src="https://blogs.cisco.com/wp-content/plugins/cisco-text-to-speech//images/voice.svg" >Read aloud</button>
+								<div class="tts-vertical-inner">
+				<div class="ttshid horizontal" data-type="playpanel"><span class="tts-close-button" tabindex="15">x</span><div class="controls mainbuttons"><button id="tts-prev" title="Back" tabindex="15"><span>&lt; Prev</span></button><button id="tts-play" title="Play" tabindex="15"><span>Play</span></button><button id="tts-next" title="Forward"  tabindex="15"><span>Next &gt;</span></button><button id="tts-pause" title="Pause/Resume" tabindex="15"><span>Pause</span></button><button id="tts-cancel" title="Stop" tabindex="15"><span>Stop</span></button><button id="tts-settings" title="Settings" tabindex="15"><span>Settings</span></button></div>
+				</div>
+				</div>
+				<div class="tts-panel ttshid" data-type="setpanel" >
+					<div style="width:100%;height:16px;">
+						<button style="float:right;" data-action="close" id="tts-close" tabindex="15">x</button>
+					</div>
+					<form>
+						<div class="controls-row">
+							<div class="cell1">
+							<label for="rate" class="ttscontrol">Rate</label>
+							</div>
+							<div class="cell2">
+							<input type="range" min="0.7" max="1.3" value="1" step="0.1" id="rate" class="ttscontrol" tabindex="16"></div>
+							<div class="cell3"><div class="ttscontrol rate-value">1</div>
+							</div>
+							<div class="clearfix"></div>
+						</div>
+						<div class="controls-row">
+							<div class="cell1">
+								<label for="pitch" class="ttscontrol">Pitch</label>
+							</div>
+							<div class="cell2"><input type="range" min="0" max="2" value="1" step="0.1" id="pitch" class="ttscontrol" tabindex="16"></div>
+							<div class="cell3">
+								<div class="ttscontrol pitch-value">1</div>
+							</div>
+							<div class="clearfix"></div>
+						</div>
+						<div class="selgroup">
+							<label for="tts-voice-sel" class="voice">Select a voice:<span class="icon-help-alt icon-size-16"></span></label>
+							<div class="tooltip">Voices are browser-dependent.<br>Tip: Chrome provides the most options.</div>
+							<select id="tts-voice-sel" name="tts-voice-sel" tabindex="16">
+								<option data-lang="en-US" data-name="Google US English">Google US English (en-US)</option>
+								<option data-lang="en-US" data-name="Microsoft David - English (United States)" selected="selected">Microsoft David - English (United States) (en-US) -- DEFAULT</option><option data-lang="en-US" data-name="Microsoft Mark - English (United States)">Microsoft Mark - English (United States) (en-US)</option>
+								<option data-lang="en-US" data-name="Microsoft Zira - English (United States)">Microsoft Zira - English (United States) (en-US)</option>
+							</select>
+						</div>
+						<div class="controls savereset">
+							<button id="tts-cancel" type="reset" title="Reset values" tabindex="16">Reset</button>
+							<button id="tts-save" type="submit" title="Save settings"tabindex="16">Save</button>
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+	</section>
+<script>
+
+(function () {
+	const ttsPauseButton = document.querySelector('.cmp-tts button#tts-pause');
+	if (!ttsPauseButton) {
+		return;
+	}
+	ttsPauseButton.addEventListener('click', function () {
+		const ttsPlayButton = document.getElementById('tts-play');
+		const ttsReadAloudButton = document.getElementById('tts-read-aloud');
+		if (ttsPlayButton) {
+			ttsPlayButton.disabled = false;
+		}
+		if (ttsReadAloudButton) {
+			ttsReadAloudButton.disabled = false;
+		}
+	});
+})();
+</script>
+<script id="ppress-frontend-script-js-extra">
+var pp_ajax_form = {"ajaxurl":"https://blogs.cisco.com/wp-admin/admin-ajax.php","confirm_delete":"Are you sure?","deleting_text":"Deleting...","deleting_error":"An error occurred. Please try again.","nonce":"0443a4efdb","disable_ajax_form":"false","is_checkout":"0","is_checkout_tax_enabled":"0","is_checkout_autoscroll_enabled":"true","is_user_logged_in":"0"};
+//# sourceURL=ppress-frontend-script-js-extra
+</script>
+<script id="ppress-frontend-script-js" src="https://blogs.cisco.com/wp-content/plugins/wp-user-avatar/assets/js/frontend.min.js?ver=4.17.6"></script>
+<script id="cisco-image-lightbox-js-extra">
+var ciscoImageLightbox = {"behaviors":[],"defaultBehavior":"modal_lightbox","contentSelector":".main-content-section .entry-content, .entry-content"};
+//# sourceURL=cisco-image-lightbox-js-extra
+</script>
+<script id="cisco-image-lightbox-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/js/image-lightbox.js?ver=1.0.6"></script>
+<script id="cisco-back-to-top-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/js/back-to-top.js?ver=1.0.0"></script>
+<script id="cisco-header-footer-js-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/style-header-footer.js?ver=7.1.2"></script>
+<script id="cisco-text-clamp-js-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/js/text-clamp.js?ver=1.0.2"></script>
+<script id="my-load-more-script-js-extra">
+var my_load_more_params = {"ajaxurl":"https://blogs.cisco.com/wp-admin/admin-ajax.php","posts_per_page":"9","current_page":"1","max_pages":"0","nonce":"e6e64d06fd","post_type":"post"};
+//# sourceURL=my-load-more-script-js-extra
+</script>
+<script id="my-load-more-script-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress-child/js/load-more.js?ver=1.0.1"></script>
+<script id="ciscowordpress-navigation-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress/js/navigation.js?ver=20151215"></script>
+<script id="ciscowordpress-skip-link-focus-fix-js" src="https://blogs.cisco.com/wp-content/themes/ciscowordpress/js/skip-link-focus-fix.js?ver=20151215"></script>
+<script async data-wp-strategy="async" fetchpriority="low" id="comment-reply-js" src="https://blogs.cisco.com/wp-includes/js/comment-reply.min.js?ver=7.1.2"></script>
+<script id="jquery-lazyloadxt-js-extra">
+var a3_lazyload_params = {"apply_images":"1","apply_videos":"1"};
+//# sourceURL=jquery-lazyloadxt-js-extra
+</script>
+<script id="jquery-lazyloadxt-js" src="//blogs.cisco.com/wp-content/plugins/a3-lazy-load/assets/js/jquery.lazyloadxt.extra.min.js?ver=2.7.9"></script>
+<script id="jquery-lazyloadxt-srcset-js" src="//blogs.cisco.com/wp-content/plugins/a3-lazy-load/assets/js/jquery.lazyloadxt.srcset.min.js?ver=2.7.9"></script>
+<script id="jquery-lazyloadxt-extend-js-extra">
+var a3_lazyload_extend_params = {"edgeY":"0","horizontal_container_classnames":""};
+//# sourceURL=jquery-lazyloadxt-extend-js-extra
+</script>
+<script id="jquery-lazyloadxt-extend-js" src="//blogs.cisco.com/wp-content/plugins/a3-lazy-load/assets/js/jquery.lazyloadxt.extend.js?ver=2.7.9"></script>
+<script id="cisco-sticky-sidebar-container-js" src="https://blogs.cisco.com/wp-content/plugins/cisco-sticky-sidebar/assets/sticky-scroll-container.js?ver=1796982578"></script>
+<script id="cisco-sticky-sidebar-js-extra">
+var ciscoStickySidebar = {"selector":".post-content-container .blog-sidebar","config":{"topOffset":20,"bottomOffset":20,"transitionDuration":100,"overflowThreshold":0,"minWidthForSticky":1025}};
+//# sourceURL=cisco-sticky-sidebar-js-extra
+</script>
+<script id="cisco-sticky-sidebar-js" src="https://blogs.cisco.com/wp-content/plugins/cisco-sticky-sidebar/assets/init.js?ver=1796982575"></script>
+<script id="gcs-page-end-module-js" type="module" src="https://blogs.cisco.com/gcs/ciscoblogs/js/page-end-module.js"></script>
+<script id="wp-emoji-settings" type="application/json">
+{"baseUrl":"https://s.w.org/images/core/emoji/17.0.2/72x72/","ext":".png","svgUrl":"https://s.w.org/images/core/emoji/17.0.2/svg/","svgExt":".svg","source":{"concatemoji":"https://blogs.cisco.com/wp-includes/js/wp-emoji-release.min.js?ver=7.1.2"}}
+</script>
+<script type="module">
+/*! This file is auto-generated */
+var e="script#wp-emoji-settings",t=document.querySelector(e);if(!(t instanceof HTMLScriptElement))throw new Error("Element missing: "+e);const r=JSON.parse(t.text),s=(window._wpemojiSettings=r,"wpEmojiSettingsSupports"),o=["flag","emoji"];function i(e){try{var t={supportTests:e,timestamp:(new Date).valueOf()};sessionStorage.setItem(s,JSON.stringify(t))}catch(e){}}function c(e,t,n){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);t=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(n,0,0);const r=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);return t.every((e,t)=>e===r[t])}function p(e,t){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);var n=e.getImageData(16,16,1,1);for(let e=0;e<n.data.length;e++)if(0!==n.data[e])return!1;return!0}function u(e,t,n,r){switch(t){case"flag":return n(e,"\ud83c\udff3\ufe0f\u200d\u26a7\ufe0f","\ud83c\udff3\ufe0f\u200b\u26a7\ufe0f")?!1:!n(e,"\ud83c\udde8\ud83c\uddf6","\ud83c\udde8\u200b\ud83c\uddf6")&&!n(e,"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f","\ud83c\udff4\u200b\udb40\udc67\u200b\udb40\udc62\u200b\udb40\udc65\u200b\udb40\udc6e\u200b\udb40\udc67\u200b\udb40\udc7f");case"emoji":return!r(e,"\ud83e\u1fac8")}return!1}function f(e,t,n,r){let a;const s=(a="undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?new OffscreenCanvas(300,150):document.createElement("canvas")).getContext("2d",{willReadFrequently:!0}),o=(s.textBaseline="top",s.font="600 32px Arial",{});return e.forEach(e=>{o[e]=t(s,e,n,r)}),o}function a(e){var t=document.createElement("script");t.src=e,t.defer=!0,document.head.appendChild(t)}r.supports={everything:!0,everythingExceptFlag:!0},new Promise(t=>{let n=function(){try{var e=JSON.parse(sessionStorage.getItem(s));if("object"==typeof e&&"number"==typeof e.timestamp&&(new Date).valueOf()<e.timestamp+604800&&"object"==typeof e.supportTests)return e.supportTests}catch(e){}return null}();if(!n){if("undefined"!=typeof Worker&&"undefined"!=typeof OffscreenCanvas&&"undefined"!=typeof URL&&URL.createObjectURL&&"undefined"!=typeof Blob)try{var e="postMessage("+f.toString()+"("+[JSON.stringify(o),u.toString(),c.toString(),p.toString()].join(",")+"));",r=new Blob([e],{type:"text/javascript"});const a=new Worker(URL.createObjectURL(r),{name:"wpTestEmojiSupports"});return void(a.onmessage=e=>{i(n=e.data),a.terminate(),t(n)})}catch(e){}i(n=f(o,u,c,p))}t(n)}).then(e=>{for(const n in e)r.supports[n]=e[n],r.supports.everything=r.supports.everything&&r.supports[n],"flag"!==n&&(r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&r.supports[n]);var t;r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&!r.supports.flag,r.supports.everything||((t=r.source||{}).concatemoji?a(t.concatemoji):t.wpemoji&&t.twemoji&&(a(t.twemoji),a(t.wpemoji)))});
+//# sourceURL=https://blogs.cisco.com/wp-includes/js/wp-emoji-loader.min.js
+</script>
+<footer id="fw-footer-v2" class="container " tabindex="-1" data-owner="ID">
+	<div class="new-footer-wrapper">
+		<div class="primary">
+			<button class="a_plus">
+				Quick Links
+				<span class="minus"></span>
+			</button>							
+			<ul id="menu-quick-links" class="dropdown-menu"><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/site/us/en/about/index.html" >About Cisco</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/site/us/en/about/contact-cisco/index.html" >Contact Us</a></li><li class="dropdown-item submenu-item"><a href="https://careers.cisco.com/global/en/home" >Careers</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/site/us/en/partners/evolved-partner-ecosystem/index.html" >Connect with a partner</a></li></ul>	
+			<div class="social inner">                        
+				<a id="ff-facebook" href="//www.facebook.com/cisco/" data-config-metrics-group="Footer" title="facebook" target="_self"></a> 
+				<a id="ff-twitter" href="//x.com/Cisco/" data-config-metrics-group="Footer" title="twitter" target="_self"></a>
+				<a id="ff-linkedin" href="//www.linkedin.com/company/cisco" data-config-metrics-group="Footer" title="linkedin" target="_self"></a>
+				<a id="ff-youtube" href="//www.youtube.com/user/cisco" data-config-metrics-group="Footer" title="youtube" target="_self"></a>
+				<a id="ff-instagram" href="//www.instagram.com/cisco/" data-config-metrics-group="Footer" title="instagram" target="_self"></a>        
+			</div> 
+		</div>
+		<div class="secondary">
+			<button class="a_plus">
+				Resources and Legal
+				<span class="minus"></span>
+			</button>
+			<ul id="menu-resources-and-legal" class="dropdown-menu"><li class="dropdown-item submenu-item"><a href="https://ciscocx.qualtrics.com/jfe/form/SV_bwrmeoKrBHYxOyW?Ref=/c/en/us/index.html" >Feedback</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/help.html" >Help</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/legal/terms-conditions.html" >Terms &amp; Conditions</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/legal/privacy-full.html" >Privacy</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/legal/privacy-full.html#cookies" >Cookies / Do not sell or share my personal data</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/accessibility.html" >Accessibility</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/legal/trademarks.html" >Trademarks</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/dam/en_us/about/supply-chain/cisco-modern-slavery-statement.pdf" >Supply Chain Transparency</a></li><li class="dropdown-item submenu-item"><a href="https://newsroom.cisco.com/c/r/newsroom/en/us/index.html" >Newsroom</a></li><li class="dropdown-item submenu-item"><a href="https://www.cisco.com/c/en/us/about/sitemap.html" >Sitemap</a></li></ul>		</div>                        
+		<div class="social outer">                        
+			<a id="ff-facebook" href="//www.facebook.com/cisco/" data-config-metrics-group="Footer" title="facebook" target="_self"></a> 
+			<a id="ff-twitter" href="//x.com/Cisco/" data-config-metrics-group="Footer" title="twitter" target="_self"></a>                
+			<a id="ff-linkedin" href="//www.linkedin.com/company/cisco" data-config-metrics-group="Footer" title="linkedin" target="_self"></a>
+			<a id="ff-youtube" href="//www.youtube.com/user/cisco" data-config-metrics-group="Footer" title="youtube" target="_self"></a>                            
+			<a id="ff-instagram" href="//www.instagram.com/cisco/" data-config-metrics-group="Footer" title="instagram" target="_self"></a>
+			</div>                     
+		<div class="copy-right">©<span class="footer-date"></span>2026 Cisco Systems, Inc.</div>
+	</div>			
+</footer>
+
+
+</body>
+</html>
+<!--
+Performance optimized by W3 Total Cache. Learn more: https://www.boldgrid.com/w3-total-cache/?utm_source=w3tc&utm_medium=footer_comment&utm_campaign=free_plugin
+
+
+Served from: blogs.cisco.com @ 2026-12-16 00:09:12 by W3 Total Cache
+-->

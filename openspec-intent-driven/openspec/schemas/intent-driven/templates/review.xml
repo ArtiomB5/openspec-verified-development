@@ -1,0 +1,7 @@
+<review status="NEEDS_REVISION">
+  <requirement req_id="REQ-001" covered="false">
+    <finding severity="MAJOR">Describe the specification gap or conflict.</finding>
+  </requirement>
+  <requirement req_id="REQ-002" covered="true"/>
+  <verdict>NEEDS_REVISION</verdict>
+</review>
