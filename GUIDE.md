@@ -1468,46 +1468,32 @@ OpenSpec 2.4.1 управляет разработкой через **навык
 
 Навыки `ovd-clarify`, `ovd-goldfish-review`, `ovd-fix-findings`, `codeguard`, `security-audit`, `open-code-review-delegate` живут в `.agents/skills/` как отдельные шаги: на них **ссылаются** `rules`, `guidance` и `lifecycle.actions` (механизмы 4–6), а порядок их вызова фиксируют Dynamic Workflows (Раздел 5.4). Ограничение из «Границ ответственности»: lifecycle — advisory (агент получает их через `openspec instructions`), поэтому жёсткие блоки остаются на `pre-commit`/CI.
 
-Итоговый цикл — пять документных шагов с нашими вставками:
+Итоговый цикл — пять документных шагов OpenSpec; вызывается любой из них простым текстом в чате (при неопределённости — роутер `/openspec`, который сам разберётся и передаст работу нужному навыку). Колонка «наши дополнения» — то, чем мы расширяем документный шаг:
 
-```
-Explore  OS /openspec, /openspec-explore      + IDL /ovd-clarify, fork ro-research
-Propose  OS /openspec-propose                 артефакты НАШЕЙ схемы intent-driven:
-         proposal.md -> specs/ -> design.md(условно) -> review.xml -> tasks.md
-Review   OS /openspec-update-change           документный шаг 3 «вы правите план»;
-      +  IDL /ovd-goldfish-review             = наш гейт review.xml до verdict=READY
-         (lifecycle: verify-review-ready @ change.apply.before)
-Apply    OS /openspec-apply-change            свежая сессия (рекомендация доков) =
-      +  IDL codeguard перед критичными доменами, Self-Debug, git-сверка
-Archive  OS /openspec-archive-change           навык сначала sync дельты (/openspec-sync-specs);
-         /openspec-bulk-archive-change (эпики)  skip_specs в .openspec.yaml для changes без дельт
-      +  IDL check-untracked-edits @ change.archive.before, unit-review для эпиков
-```
+| Шаг OpenSpec | Что делает навык по умолчанию | Наши дополнения |
+| :--- | :--- | :--- |
+| **1. Explore** | `/openspec-explore` — исследует кодовую базу (у нас через LSP), задаёт вопросы, сравнивает варианты; код не трогает | `+ /ovd-clarify` (2–5 вопросов `a/b/c`), `+` fork `ro-research` / `/coordinate` на 3+ модулях |
+| **2. Propose** | `/openspec-propose` — пишет план в `openspec/changes/<id>/` и останавливается на плане | артефакты по **нашей** схеме `intent-driven`: `proposal.md` → `specs/` (REQ-XXX) → `design.md` (условно) → `review.xml` → `tasks.md` |
+| **3. Review** | вы читаете план; правки агент вносит через `/openspec-update-change` (каждую — после подтверждения) | `+ /ovd-goldfish-review` — независимое ревью с `review.xml`; **гейт: без `verdict=READY` к шагу 4 не идём** |
+| **4. Apply** | `/openspec-apply-change` — реализует `tasks.md`, отмечает чекбоксы, отчитывается N/M, при завершении предлагает archive | `+` свежая сессия (Goldfish Gate = рекомендация самих доков), `+ codeguard` перед границами доверия, `+` Self-Debug по `test-trace.jsonl`, `+` сверка REQ перед каждым `- [x]` |
+| **5. Archive** | `/openspec-archive-change` — сначала синхронизирует дельты в `openspec/specs/` (через `/openspec-sync-specs`), потом переносит папку в `changes/archive/YYYY-MM-DD-<id>/` | `+ /openspec-bulk-archive-change` для эпиков, `+ skip_specs: true` для changes без дельт, `+ unit-review` перед закрытием эпика |
+
+Между шагом 4 и коммитом — обязательная контрольная цепочка: `/openspec-verify-change` (отчёт, ничего не меняет) → при находках `/ovd-fix-findings` → `/open-code-review-delegate` → `security-audit diff-review` (средние/крупные и security-правки) → коммит через `pre-commit`. Архивация — только после зелёного коммита.
 
 ### Общая схема маршрутизации
 
-```
-[ Старт задачи ]  вход: /openspec (роутер) или сразу нужный навык
-       |
-       +---> 4.1. Небольшая задача (1–2 файла)
-       |        |-- Фича: explore(опц.) -> propose (design пропускается) -> review.xml от автора
-       |        |          -> apply -> verify -> archive          (без clarify и смены сессии)
-       |        +-- Баг:  explore -> quick-fix + skip_specs -> apply (fail-to-pass -> Self-Debug
-       |                   -> фикс) -> ocr -> archive
-       |
-       +---> 4.2. Средняя задача (3+ модуля)
-       |        |-- Фича: explore -> clarify -> propose (+design) -> ovd-goldfish-review
-       |        |          [гейт READY] -> apply (свежая сессия) -> verify -> fix-findings(при need)
-       |        |          -> ocr/diff-review -> archive
-       |        +-- Баг:  explore + /coordinate -> quick-fix+skip_specs (контракт не меняется)
-       |                   ИЛИ intent-driven+design (меняется контракт)
-       |
-       +---> 4.3. Крупная задача (эпик / кросс-слойная архитектура)
-                |-- Фича: propose эпика (+design обязателен) -> дочерние changes (parent_epic)
-                |          -> worktree / Agent Team / Board -> unit-review -> bulk-archive
-                +-- Баг:  эпик-багфикс (послойный fail-to-pass + Agent Team/Board -> bulk-archive)
+Один вопрос определяет маршрут: **сколько модулей затрагивает правка и меняется ли публичный контракт?** Ответ выбирает строку таблицы; каждый сценарий ниже — это пошаговый воркфлоу с явными петлями «если провалились → вернуться на шаг N» (там же указаны все вызовы):
 
-```
+| Ситуация | Куда идти | Схема | Особенность маршрута |
+| :--- | :--- | :--- | :--- |
+| Фича в 1–2 файлах, контракт очевиден | **4.1А** | `intent-driven` | Goldfish-гейт ослаблен: `review.xml` заполняет автор, смена сессии не требуется |
+| Баг в 1–2 файлах, контракт не меняется | **4.1Б** | `quick-fix` | Нет `specs/` и `review.xml`; вместо них — `skip_specs: true` и fail-to-pass-тест сначала |
+| Фича на 3+ модуля / непонятные контракты | **4.2А** | `intent-driven` | Полный цикл: clarify → `design.md` → ревью-гейт READY → apply в новой сессии → verify → ocr + diff-review |
+| Баг на 3+ модуля, контракт **не** меняется | **4.2Б**, маршрут 4.1Б | `quick-fix` | Как 4.1Б, но интеграционный fail-to-pass и расследование через `/coordinate` |
+| Баг на 3+ модуля, контракт **меняется** | **4.2Б**, маршрут 4.2А | `intent-driven` | Как 4.2А: смена контракта = архитектурное решение, `design.md` обязателен |
+| Эпик: несколько независимых changes | **4.3А** | `intent-driven` + дочерние по scale | Декомпозиция с `parent_epic`, параллельные worktree-воркеры по 4.2А, финальный `unit-review`, `bulk-archive` |
+| Системный баг через весь стек | **4.3Б** | смешанная | Эпик-багфикс: послойная декомпозиция (quick-fix / intent-driven), при провале слоя перепроверяется весь эпик |
+| Не знаете, что выбрать | `/openspec` (роутер) или `/ovd-route-task` | — | Роутер спросит недостающее и сам поведёт по нужному навыку |
 
 ### 4.1. Реализация небольшой задачи (1–2 файла)
 
@@ -1515,145 +1501,217 @@ Archive  OS /openspec-archive-change           навык сначала sync д
 
 #### Сценарий А: Новая небольшая фича
 
-1. **Инициализация и артефакты:** запустите `/openspec-propose` с описанием задачи (или неопределённость — роутер `/openspec`; можно и `openspec new change small-tweak`). Агент через **LSP** проверяет 1–2 целевых файла, создаёт `proposal.md` (`parent_epic: null`), `specs/` с `REQ-001`, пропускает условный `design.md` (правка не кросс-модульная — пропуск объявляется), заполняет `review.xml` (`verdict=READY`) и `tasks.md`. Навык `/ovd-clarify` и смену сессии (Goldfish Gate) можно пропустить (см. правило 4 `AGENTS.md`): автор заполняет `review.xml` сам, но заполненный `review.xml` обязан проходить `xmllint` по `ovd-review.xsd` и `ovd-validate-review.mjs`.
+Воркфлоу — пять шагов по порядку. Кратко:
 
-2. **Реализация:** вызовите `/openspec-apply-change` в той же сессии. Если правка касается границ доверия (auth, ввод, SQL, файлы, криптография, IaC), агент сначала читает 1 релевантный файл из `.agents/skills/codeguard/`; для тривиальных UI/конфиг-правок `CodeGuard` пропускается. Далее агент вносит правки, пишет тест, проверяет диагностику LSP и отмечает `- [x]` в `tasks.md`. При падении теста применяется **Self-Debug** (объяснение причины сбоя по `test-trace.jsonl` / LSP до следующей правки).
+```
+1 /openspec-propose small-tweak        → план (артефакты в openspec/changes/small-tweak/)
+2 /openspec-apply-change small-tweak   → код по tasks.md
+3 /openspec-verify-change small-tweak  → отчёт; находки → /ovd-fix-findings → шаг 3
+4 git commit (через pre-commit гейты)  → блокировка при провале; фикс → шаг 4
+5 /openspec-archive-change small-tweak → sync спеков + перенос в archive/
+```
 
-3. **Верификация и коммит:** агент запускает `/openspec-verify-change` (а если затронуты границы доверия — также `security-audit` в режиме `diff-review`), сверяет `git status --short` с `tasks.md` и выполняет коммит через `pre-commit` гейты:
+**Шаг 1. План.** Наберите `/openspec-propose small-tweak` и опишите задачу (при неопределённости можно набрать `/openspec` — роутер сам вызовет propose). Агент проверит 1–2 целевых файла через LSP и создаст в `openspec/changes/small-tweak/`: `proposal.md` (`parent_epic: null`), `specs/` с `REQ-001`, `tasks.md`; условный `design.md` пропустит и скажет об этом (правка не кросс-модульная); `review.xml` заполнит сразу с `verdict=READY`. В этом сценарии уточнение `/ovd-clarify` и смена сессии (Goldfish Gate) пропускаются — правило 4 `AGENTS.md`; но механический гейт обязателен: `review.xml` должен проходить `xmllint` по `ovd-review.xsd` и `ovd-validate-review.mjs`.
+
+**Шаг 2. Код.** Наберите `/openspec-apply-change small-tweak` в той же сессии. Агент идёт по чекбоксам `tasks.md`: вносит правки, пишет тест, смотрит диагностику LSP, отмечает `- [x]`. Правила: если правка касается границ доверия (auth, ввод, SQL, файлы, криптография, IaC) — агент сначала читает 1 релевантный файл из `.agents/skills/codeguard/` (для тривиальных UI/конфиг-правок — пропускается); при падении теста — **Self-Debug**: сначала письменное объяснение по `test-trace.jsonl`/LSP, потом фикс.
+
+**Шаг 3. Верификация.** Наберите `/openspec-verify-change small-tweak` — агент сверит реализацию с планом и выдаст отчёт (Completeness / Correctness / Coherence + находки), ничего не меняя. Дальше:
+* отчёт чистый → шаг 4;
+* есть CRITICAL → `/ovd-fix-findings small-tweak` (агент чинит только относящееся к текущему change) → **вернитесь на шаг 3**;
+* затронуты границы доверия → дополнительно прогоните `security-audit` в режиме `diff-review`.
+
+**Шаг 4. Коммит.** Сверьте `git status --short` со списком файлов из `tasks.md` и коммитьте через `pre-commit` гейты:
 
 ```
 TEST_CMD="npm test" git commit -m "feat: small tweak"
 
 ```
 
-4. **Что делать, если не прошёл верификацию или ревью:**
+Если гейт заблокировал — флаг `--no-verify` запрещён: агент читает внешний сигнал (`test-trace.jsonl` / `ovd-validate-review.mjs` / `ovd-check-ast-rules.mjs`), делает Self-Debug, исправляет и **повторяет шаг 4**.
 
-   * *Не прошёл `/openspec-verify-change`:* запускается `/ovd-fix-findings <id>`, где агент точечно устраняет `[FIX_NOW]` недоделки и повторно прогоняет верификацию.
-
-   * *Не прошёл `pre-commit` гейт:* флаг `--no-verify` запрещён. Агент считывает внешний сигнал из `test-trace.jsonl` / `ovd-validate-review.mjs` / `ovd-check-ast-rules.mjs`, применяет Self-Debug, вносит исправление и повторяет коммит.
-
-5. **Архивация:** `/openspec-archive-change` — навык сверит задачи, синхронизирует дельта-спеки в `openspec/specs/` и перенесёт change в `openspec/changes/archive/YYYY-MM-DD-small-tweak/`. CLI `openspec archive small-tweak` допустим для дельта-формата (merge — maintenance mode); обход `--skip-specs --no-validate` остаётся только для наследственных свободных REQ-спеков без `#### Scenario:` (см. примечание к Шагу 4.1).
+**Шаг 5. Архивация.** Наберите `/openspec-archive-change small-tweak`: навык сверит незакрытые задачи, синхронизирует дельта-спеки в `openspec/specs/` и перенесёт папку в `openspec/changes/archive/YYYY-MM-DD-small-tweak/`. CLI `openspec archive small-tweak` допустим (merge — maintenance mode); обход `--skip-specs --no-validate` нужен только наследственным свободным REQ-спекам без `#### Scenario:` (примечание к Шагу 4.1).
 
 #### Сценарий Б: Исправление небольшого бага
 
-1. **Создание change со схемой `quick-fix`:** агент (или вы одной командой) создаёт change:
+Кратко (номера шагов — подробно ниже):
+
+```
+1 /openspec-explore <баг>                → найдено место бага через LSP, код не тронут
+2 openspec new change <id> --schema quick-fix ; в .openspec.yaml + skip_specs: true
+3 заполнить proposal.md + tasks.md        → план: сначала тест, потом фикс
+4 /openspec-apply-change <id>            → 4a fail-to-pass тест → 4b Self-Debug+фикс → 4c проверки
+5 /open-code-review-delegate             → находки → /ovd-fix-findings → повтор 4c
+6 git commit                             → провал гейта → Self-Debug → повтор 6
+7 /openspec-archive-change <id>          → перенос в archive/ (дельт нет — skip_specs)
+```
+
+**Шаг 1. Локализация.** Наберите `/openspec-explore <описание бага>`: агент через LSP (Go to Definition + Find All References) находит проблемный символ и всех его вызывающих. Код на этом шаге не меняется.
+
+**Шаг 2. Пустой change со схемой `quick-fix`.** В терминале:
 
 ```
 openspec new change fix-token-bug --schema quick-fix
 
 ```
 
-В `openspec/changes/fix-token-bug/.openspec.yaml` запишется `schema: quick-fix` — `ovd-validate-review.mjs` пропустит требование `review.xml`. Туда же добавьте **`skip_specs: true`** \[[56](#src-56)\]: в схеме `quick-fix` нет артефакта `specs`, и это штатное объявление «change без дельт» (валидация и архивация проходят без CLI-обходных флагов).
-2. **Локализация и заполнение артефактов:** по команде `/openspec-explore` агент через **LSP** (Go to Definition + Find All References) находит проблемный символ и всех вызывающих, после чего заполняет `proposal.md` и `tasks.md` по шаблону `quick-fix` (можно и одной `/openspec-propose` со схемой `quick-fix`).
-3. **Реализация (`fail-to-pass` + Self-Debug):** по команде `/openspec-apply-change` агент выполняет шаги:
+В `openspec/changes/fix-token-bug/.openspec.yaml` запишется `schema: quick-fix` — по нему гейт `ovd-validate-review.mjs` не требует `review.xml`. Там же допишите **`skip_specs: true`** \[[56](#src-56)\]: в схеме `quick-fix` нет спеков, это штатное объявление «change без дельт» — валидация и архивация пройдут без обходных флагов.
 
-* **Шаг 1:** пишет **падающий регрессионный тест** (не меняя старые `assert`'ы) и фиксирует внешний сигнал падения (`test-trace.jsonl`).
+**Шаг 3. План.** Дайте агенту заполнить артефакты (можно одной `/openspec-propose` со схемой `quick-fix`): `proposal.md` — симптом, точный внешний сигнал (упавший тест / ошибка компилятора / LSP-диагностика), целевой символ, root-cause; `tasks.md` — шаги 4a–4c.
 
-* **Шаг 2 (Self-Debug):** письменно объясняет, что делает текущий код и почему внешний сигнал указывает на баг (если баг связан с безопасностью — сверяется с 1 релевантным правилом `codeguard`), затем вносит минимальный фикс.
+**Шаг 4. Фикс.** Наберите `/openspec-apply-change fix-token-bug`. Агент делает строго по порядку:
+* **4a.** Сначала пишет **падающий** регрессионный тест (старые `assert`'ы не трогает) и фиксирует сигнал падения в `test-trace.jsonl`.
+* **4b.** Self-Debug: письменно объясняет, что делает текущий код и почему внешний сигнал указывает на баг (если баг security-связанный — читает 1 релевантное правило `codeguard`), затем вносит **минимальный** фикс.
+* **4c.** Проверяет все ссылки символа через LSP и диагностику, прогоняет тесты; при security-фиксе — ещё `security-audit diff-review`.
 
-* **Шаг 3:** проверяет все ссылки символа через LSP, диагностику типов и прогоняет тесты (при security-фиксе — также `diff-review`).
+**Шаг 5. Ревью кода.** Наберите `/open-code-review-delegate` (построчное ревью дифа силами текущего агента). Есть замечания → `/ovd-fix-findings` исправляет их по внешнему сигналу → **вернитесь на 4c** (перезапуск тестов и `ocr`) до чистого прохода.
 
-4. **Что делать, если не прошёл верификацию или ревью (`ocr` / `pre-commit`):**
-
-   * *Регрессионный тест падает или `pre-commit` блокирует коммит:* агент читает новый `test-trace.jsonl`, повторяет Self-Debug по новому внешнему сигналу (не ослабляя `assert`'ы) и корректирует фикс.
-
-   * *Замечания от `/open-code-review-delegate`:* агент автоматически запускает `/ovd-fix-findings`, исправляет дефект по указанной строке, проверяет ссылки через LSP и перезапускает тесты и `ocr`.
-
-5. **Коммит и архивация:**
+**Шаг 6. Коммит.**
 
 ```
 OPENSPEC_CHANGE=fix-token-bug TEST_CMD="npm test" git commit -m "fix(auth): handle expired token"
 
 ```
 
-Далее `/openspec-archive-change fix-token-bug` — благодаря `skip_specs: true` в `.openspec.yaml` архивация проходит без дельт и без флагов; папка переносится в `openspec/changes/archive/YYYY-MM-DD-fix-token-bug/`.
+Если регрессионный тест падает или `pre-commit` блокирует — читаем свежий `test-trace.jsonl`, повторяем Self-Debug по новому сигналу (не ослабляя `assert`'ы), корректируем фикс и **повторяем шаг 6**.
+
+**Шаг 7. Архивация.** Наберите `/openspec-archive-change fix-token-bug`: благодаря `skip_specs: true` проходит без дельт и без флагов; папка окажется в `openspec/changes/archive/YYYY-MM-DD-fix-token-bug/`.
 
 ### 4.2. Реализация средней задачи (3+ модуля)
 
 #### Сценарий А: Новая средняя фича
 
-1. **Исследование и уточнение:** запустите `/openspec-explore`, затем `/ovd-clarify` (при 3+ модулях агент использует **Fork-субагентов** с профилем `ro-research` из Раздела 5.1). Агент задаст 2–5 вопросов `a/b/c`; вы отвечаете кратко (`1a 2c 3b`).
+Кратко — девять шагов (стрелки попетли — куда возвращаться при провале):
 
-2. **Спецификации:** агент создаёт `change` (`/openspec-propose` или `openspec new change <id>`), формирует `proposal.md` (`parent_epic: null`), `specs/**/*.md` с `REQ-001..REQ-00N` (при наличии auth/БД/API/криптографии — сверяет контракты с релевантным доменом `codeguard`) и **`design.md`** — у условного артефакта сработало условие «кросс-модульная правка 3+», поэтому он создаётся с решениями, рисками `[Risk] -> Mitigation` и планом миграции (для 1–2 модулей propose объявил бы пропуск).
+```
+1 /openspec-explore            → изучение модулей (код не тронут)
+2 /ovd-clarify                 → ваши ответы 1a 2c 3b
+3 /openspec-propose <id>       → proposal.md, specs/, design.md (здесь обязателен)
+4 /ovd-goldfish-review         → review.xml; NEEDS_REVISION → /openspec-update-change → шаг 4
+                               → READY → агент дозаполняет tasks.md (Coverage Map)
+5 (новая сессия) /openspec-apply-change <id>   → код по tasks.md
+6 /openspec-verify-change <id> → находки → /ovd-fix-findings → шаг 6
+                               → [SPEC_CONFLICT] → шаг 4
+7 /open-code-review-delegate + security-audit diff-review --baseline
+                               → находки → /ovd-fix-findings → перепрогон тестов → шаг 7
+8 git commit                   → провал гейта → Self-Debug → шаг 8
+9 /openspec-archive-change <id> → sync дельт + archive/YYYY-MM-DD-<id>/
+```
 
-3. **Изолированное ревью (`ovd-goldfish-review`):** запускается `/ovd-goldfish-review` (или субагент `goldfish-reviewer` из Раздела 5.1), а для сложных API — `/ovd-blind-regeneration`. `goldfish-reviewer` проверяет, что в `REQ-XXX` заложены проверки границ доверия из `codeguard`.
+**Шаг 1. Исследование.** Наберите `/openspec-explore <тема>`: агент изучает затронутые модули через LSP. При 3+ модулях он делает это параллельными **fork-субагентами** с профилем `ro-research` (Раздел 5.1) — это экономия токенов на общем префиксе промпта, вас не касается.
 
-   * **Что делать, если не прошёл ревью (`verdict=NEEDS_REVISION`):** агент вызывает навык `/openspec-update-change` для change `<id>` с правками «Fix findings from review.xml» (текстом, не аргументом), устраняет пробелы в `proposal.md`, `specs/` и `design.md` и повторяет `ovd-goldfish-review` до получения `verdict=READY`. Только после `READY` формируется `tasks.md` с «Картой покрытия».
+**Шаг 2. Уточнение.** Наберите `/ovd-clarify`. Агент задаст 2–5 вопросов с вариантами (контракты, edge-кейсы, миграции, обработка ошибок); вы отвечаете кратко, например `1a 2c 3b`. Решения попадут в `proposal.md` и `specs/`.
 
-4. **Goldfish Gate и реализация:** откройте **новую чистую сессию** и вызовите `/openspec-apply-change`. Перед правкой каждого критичного модуля агент подгружает только нужный домен `codeguard`, читает `specs/`, `tasks.md` и код через LSP; при ошибках тестов применяет **Self-Debug** по `test-trace.jsonl` / LSP; при изменении сигнатур обновляет `openspec/ast-rules/*.yml`.
+**Шаг 3. План.** Наберите `/openspec-propose <id>`. Агент создаёт `openspec/changes/<id>/`: `proposal.md` (`parent_epic: null`), `specs/**/*.md` с `REQ-001..REQ-00N` (при auth/БД/API/криптографии — сверка контрактов с релевантным доменом `codeguard`), и **`design.md`** — для средней задачи условие условного артефакта («кросс-модульная правка 3+») выполнено, поэтому он создаётся: решения с альтернативами, риски `[Risk] -> Mitigation`, план миграции. `tasks.md` на этом шаге не финализируем (см. шаг 4).
 
-5. **Автоматическая верификация и ревью кода:**
+**Шаг 4. Независимое ревью плана — Goldfish-гейт.** Наберите `/ovd-goldfish-review`. Что происходит: агент перечитывает `proposal.md`, `specs/`, `design.md` «чистым взглядом» (без истории диалога propose), сверяет символы и контракты через LSP и заполняет `review.xml`: покрытие каждого `REQ-XXX` + `verdict`.
 
-   * Агент запускает `/openspec-verify-change <id>` и `/ovd-spec-completeness`.
+   * Что вызывать решается так: **обычно — навык `/ovd-goldfish-review`** (работает в любом клиенте). Изолированный read-only субагент `goldfish-reviewer` (Раздел 5.1) — это тот же навык, но запущенный в чистом контексте автоматически; так он стоит в workflow Раздела 5.4 и так удобнее на эпиках. Ручной прогон в живом чате = навык.
+   * `/ovd-blind-regeneration` — **не замена goldfish, а ужесточение**: после goldfish, только для сложных API. Проверяет самодостаточность спеков (можно ли реализовать в новой сессии, не додумывая контракты), дописывает пробелы как `<finding>` в тот же `review.xml` → после него goldfish-цикл повторяется.
+   * **Если `verdict=NEEDS_REVISION`:** вызовите `/openspec-update-change <id>` с текстом «Fix findings from review.xml» — агент исправит `proposal.md`, `specs/`, `design.md` (каждую правку подтверждает) → **повторите шаг 4**. Цикл до `READY`.
+   * **После `READY`** агент формирует `tasks.md` с «Coverage Map» (REQ → файл → тест).
 
-   * **Что делать, если не прошёл верификацию:** агент автоматически запускает `/ovd-fix-findings <id>`, отделяет дефекты текущего change (`[FIX_NOW]`) от будущих задач (`[DEFERRED]`), исправляет `[FIX_NOW]` с Self-Debug и перезапускает `/openspec-verify-change <id>`. Если выявлен `[SPEC_CONFLICT]` — процесс останавливается и запрашивает у вас обновление `specs/` через `/openspec-update-change` с повторным `ovd-goldfish-review`.
+**Шаг 5. Код в чистой сессии.** Откройте **новую чистую сессию** и наберите `/openspec-apply-change <id>` — в контексте должны быть только `specs/`, `tasks.md` и код (это и Goldfish Gate, и прямая рекомендация доков для apply). Агент идёт по чекбоксам: перед критичным модулем читает только нужный домен `codeguard`; при падении тестов — Self-Debug по `test-trace.jsonl`/LSP; при изменении сигнатур — правит `openspec/ast-rules/*.yml`; `- [x]` ставит только после сверки каждого связанного REQ с реальным кодом. Вместо ручной работы — терминальный цикл `TEST_CMD="npm test" ./scripts/ovd/ovd-run-apply-loop.sh <id>` (Раздел 5.5).
 
-   * Агент запускает `/open-code-review-delegate` (`ocr`) и обязательный Cloudflare `security-audit` в режиме **`diff-review`** против `main` с `--baseline`.
+**Шаг 6. Верификация реализации.** Наберите `/openspec-verify-change <id>` (отчёт: Completeness / Correctness / Coherence, ничего не меняет) и `/ovd-spec-completeness` (жёсткая сверка каждый REQ ↔ код/тесты).
+   * Находки → `/ovd-fix-findings <id>`: чинит только `[FIX_NOW]` (текущий change), `[DEFERRED]` помечает как будущее, код будущих этапов не трогает → **вернитесь на шаг 6**.
+   * `[SPEC_CONFLICT]` (противоречие в самих спеках) → код дальше не правим → **шаг 4** (`/openspec-update-change` + перепрочитать ревью до READY).
 
-   * **Что делать, если не прошёл `ocr` или `diff-review`:** агент автоматически передаёт отчёт в `/ovd-fix-findings`, применяет Self-Debug по каждой указанной строке и вектору атаки (фокус на `confirmed` и критичных `unclear` находках), исправляет инвариант, прогоняет `ovd-run-tests-with-trace.mjs` и повторно запускает `ocr` / `diff-review` до чистого прохождения.
+**Шаг 7. Ревью кода.** Наберите `/open-code-review-delegate` (построчное ревью дифа) и обязательный для средней задачи Cloudflare `security-audit` в режиме **`diff-review`** против `main` с `--baseline`. Находки → `/ovd-fix-findings` (Self-Debug по строке/вектору атаки; фокус на `confirmed` и критичных `unclear`) → перепрогон `ovd-run-tests-with-trace.mjs` → **повтор шага 7** до чистого.
 
-6. **Коммит и архивация:**
+**Шаг 8. Коммит.** Сверка `git status --short` ↔ файлы из `tasks.md`, затем:
 
 ```
 OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OAuth2"
 
 ```
 
-Архивация — навыком `/openspec-archive-change add-oauth2` (дельты `specs/` синхронизируются в `openspec/specs/` автоматически; перенос в `archive/YYYY-MM-DD-add-oauth2/`).
+Провал `pre-commit` — по внешнему сигналу, Self-Debug, повтор шага 8 (`--no-verify` запрещён).
+
+**Шаг 9. Архивация.** Наберите `/openspec-archive-change add-oauth2`: навык синхронизирует дельты `specs/` в `openspec/specs/` и перенесёт change в `archive/YYYY-MM-DD-add-oauth2/`.
 
 #### Сценарий Б: Исправление сложного / межмодульного бага
 
-Когда баг затрагивает 3+ модуля (гонка состояний, рассинхрон кэша и БД, ошибка контракта между сервисами):
+Когда баг затрагивает 3+ модуля (гонка состояний, рассинхрон кэша и БД, ошибка контракта между сервисами). Кратко:
 
-1. **Выбор схемы:** если баг чинится без изменения публичного контракта — агент использует **`quick-fix`** (плюс `skip_specs: true` в `.openspec.yaml`); если фикс меняет API, схему БД или требования в `openspec/specs/` — **`intent-driven`** с `design.md` (изменение контракта — это архитектурное решение) и полным `ovd-goldfish-review`.
+```
+1 /openspec-explore + /coordinate investigate <баг>   → root cause (только чтение)
+2 выбор схемы: контракт не меняется  → сценарий 4.1Б (quick-fix + skip_specs)
+               контракт меняется     → сценарий 4.2А полностью (с design.md)
+3 воспроизведение: интеграционный fail-to-pass тест + Self-Debug + минимальный фикс
+4 верификация и ревью: цикл провалов (см. ниже)
+5 git commit (OPENSPEC_CHANGE=<id>) → /openspec-archive-change <id>
+```
 
-2. **Параллельное расследование:** запустите `/coordinate investigate <описание бага>` (Agent Team) или параллельных **Fork-субагентов** (`ro-research`), чтобы агент одновременно проверил логи, схему БД и ссылки через LSP.
+**Шаг 1. Расследование.** Наберите `/openspec-explore` и `/coordinate investigate <описание бага>` (Agent Team) или запустите параллельных fork-субагентов `ro-research`: логи, схема БД и ссылки LSP проверяются одновременно, файлы никто не правит.
 
-3. **Воспроизведение и Self-Debug:** агент пишет интеграционный `fail-to-pass` тест, фиксирует `test-trace.jsonl`, выполняет **Self-Debug-объяснение** цепочки вызовов по трейсу и вносит исправления.
+**Шаг 2. Выбор схемы по итогу расследования:**
+* фикс **не меняет** публичный контракт → идём по сценарию 4.1Б (`quick-fix` + `skip_specs: true`), но с интеграционным тестом вместо юнит-регрессии;
+* фикс **меняет** API, схему БД или требования в `openspec/specs/` → идём по сценарию 4.2А полностью: `design.md` обязателен (изменение контракта — архитектурное решение), полный `ovd-goldfish-review` с гейтом READY.
 
-4. **Что делать, если не прошёл верификацию или ревью:**
+**Шаг 3. Воспроизведение и фикс.** Агент пишет интеграционный `fail-to-pass` тест, фиксирует `test-trace.jsonl`, делает **Self-Debug-объяснение** цепочки вызовов по трейсу и вносит исправления (шаги 4a–4c сценария 4.1Б).
 
-   * При `NEEDS_REVISION` в `ovd-goldfish-review` — агент автоматически запускает `/openspec-update-change` до `READY`.
+**Шаг 4. Циклы при провалах:**
+* `NEEDS_REVISION` (для 4.2А-маршрута) → `/openspec-update-change` → перепрочитать `ovd-goldfish-review` до READY;
+* провал `/openspec-verify-change`, `ocr` или `security-audit` → `/ovd-fix-findings` чинит через Self-Debug → повтор интеграционного теста, `ocr` и соответствующего шага 4.2А.
 
-   * При провале `/openspec-verify-change`, `ocr` или `security-audit` — агент автоматически запускает `/ovd-fix-findings`, чинит дефекты через Self-Debug и повторяет интеграционный тест и `ocr`.
-
-5. **Коммит и архивация:** коммит с `OPENSPEC_CHANGE=<id>` и архивация.
+**Шаг 5. Коммит и архивация.** Коммит с `OPENSPEC_CHANGE=<id>` (шаг 8 из 4.2А или шаг 6 из 4.1Б), архивация — шагом 9 из 4.2А или шагом 7 из 4.1Б соответственно.
 
 ### 4.3. Реализация крупной задачи (эпик)
 
 #### Сценарий А: Новый крупный эпик
 
-1. **Родительский эпик:** агент создаёт `openspec new change epic-billing` (или `/openspec-propose`) и фиксирует в `proposal.md` общую архитектуру и границы, а в **`design.md`** — сквозные технические решения эпика (для кросс-слойной правки условие условного артефакта заведомо выполнено); если эпик меняет сервисы, роли или внешние интеграции, обновляется `THREAT-MODEL.md`.
+Кратко:
 
-2. **Декомпозиция:** создаются независимые дочерние changes (`billing-db`, `billing-api`, `billing-webhooks`); в `proposal.md` каждого указывается `parent_epic: epic-billing` (`ovd-validate-review.mjs` проверит наличие родителя).
+```
+1 /openspec-propose epic-billing        → proposal.md (границы) + design.md (архитектура эпика)
+2 декомпозиция: billing-db / billing-api / billing-webhooks, в каждом parent_epic: epic-billing
+3 каждый дочерний change = полный сценарий 4.2А, параллельно в git worktree (субагенты/Team/Board)
+   локальный дефект      → /ovd-fix-findings в воркере → повтор проверок воркера
+   [SPEC_CONFLICT] между модулями → пауза зависимых воркеров → шаг 4
+4 /openspec-update-change (эпик + затронутые дети) → ovd-goldfish-review до READY → возврат шага 3
+5 security-audit unit-review --baseline --stale-only на ветку эпика
+6 git commit каждого ребёнка (OPENSPEC_CHANGE=<child-id>) → /openspec-bulk-archive-change
+```
 
-3. **Исполнение дочерних changes:** каждый дочерний change проходит цикл средней задачи (Раздел 4.2: `codeguard` на `specs`/`apply` + `diff-review` на каждый дочерний PR). Для параллельной работы используются `git worktree` + субагенты, **Agent Team** (`/coordinate`) или **Agent Board** (Раздел 5).
+**Шаг 1. Родительский эпик.** Наберите `/openspec-propose epic-billing`: в `proposal.md` — общая архитектура и границы (`parent_epic: null`), в `design.md` — сквозные технические решения эпика (для кросс-слойной правки условие условного артефакта заведомо выполнено). Если эпик меняет сервисы, роли или внешние интеграции — обновляется `THREAT-MODEL.md`.
 
-4. **Что делать, если часть дочерних changes не прошла верификацию или ревью:**
+**Шаг 2. Декомпозиция.** Создаются независимые дочерние changes (`billing-db`, `billing-api`, `billing-webhooks`; навык `/openspec-new-change` или `openspec new change <id>`). В `proposal.md` каждого — `parent_epic: epic-billing`; гейт `ovd-validate-review.mjs` проверяет, что родитель существует.
 
-   * Эпик не архивируется до закрытия всех дочерних веток.
+**Шаг 3. Исполнение дочерних changes.** Каждый дочерний change проходит **полный цикл 4.2А, шаги 1–9** (включая `codeguard` и `diff-review` на каждый дочерний PR). Для параллельной работы — отдельные `git worktree` + субагенты, **Agent Team** (`/coordinate`) или **Agent Board** (Раздел 5); пишущему агенту — только свой worktree.
+* *Локальный дефект `[FIX_NOW]` в дочернем* — воркер сам чинит через `/ovd-fix-findings` с `OPENSPEC_CHANGE=<child-id>` и перепрогоняет свои проверки; эпик этого не замечает.
+* *Эпик не архивируется, пока не закрыты все дочерние ветки.*
 
-   * Если `ovd-goldfish-review`, `/openspec-verify-change`, `ocr` или `diff-review` в дочернем change выявил локальный дефект (`[FIX_NOW]`) — агент в этом воркере автоматически устраняет его через `/ovd-fix-findings` с `OPENSPEC_CHANGE=<child-id>` и перепрогоняет проверки.
+**Шаг 4. Конфликт контрактов между дочерними модулями (`[SPEC_CONFLICT]`).** Зависимые воркеры ставятся на паузу → `/openspec-update-change` правит `proposal.md` / `specs/` / `design.md` родительского эпика и затронутых детей → `ovd-goldfish-review` до `READY` → **возврат на шаг 3** (возобновление apply).
 
-   * Если выявлен конфликт контрактов между дочерними модулями (`[SPEC_CONFLICT]`) — зависимые воркеры ставятся на паузу, после согласования обновляются `proposal.md` / `specs/` родительского эпика и затронутых changes, заново проходится `ovd-goldfish-review` до `READY`, и только затем возобновляется `apply`.
+**Шаг 5. Финальный аудит эпика.** На ветку эпика запускается инкрементальный Cloudflare `unit-review` (`--baseline --stale-only` — \~16–20% стоимости полного прогона \[[22](#src-22)\]): ищем межмодульные уязвимости (`cross-unit`, `entry-point`), которых не видит пофайловое ревью детей.
 
-5. **Закрытие эпика (`unit-review`) и пакетная архивация:** перед финальной сборкой на ветку эпика запускается инкрементальный Cloudflare `unit-review` (`--baseline --stale-only` — \~16–20% стоимости полного прогона \[[22](#src-22)\]) для выявления межмодульных уязвимостей (`cross-unit`, `entry-point`), затем дочерние changes коммитятся с `OPENSPEC_CHANGE=<child-id>` и архивируются пакетом через `/openspec-bulk-archive-change` — навык сверяет пересечения дельт по одной спеке и синхронизирует реализованные дельты **oldest-first** \[[2](#src-2)\].
+**Шаг 6. Пакетная архивация.** Дочерние changes коммитятся с `OPENSPEC_CHANGE=<child-id>`, затем `/openspec-bulk-archive-change`: навык показывает активные changes, вы выбираете (или «all»), он сверяет пересечения дельт по одной спеке и синхронизирует реализованные дельты **oldest-first** \[[2](#src-2)\], после чего переносит все выбранные в `archive/`.
 
 #### Сценарий Б: Исправление системного / архитектурного бага
 
-Для масштабных сбоев по всему стеку (сквозная уязвимость авторизации, массовая утечка памяти, деградация контракта во всех сервисах):
+Для масштабных сбоев по всему стеку (сквозная уязвимость авторизации, массовая утечка памяти, деградация контракта во всех сервисах). Кратко:
 
-1. **Эпик-багфикс:** создаётся родительский change `openspec new change epic-fix-auth-leak` (`intent-driven`), фиксирующий целевой инвариант безопасности/производительности.
+```
+1 /openspec-propose epic-fix-auth-leak   → инвариант в proposal.md + design.md
+2 /coordinate investigate …              → все точки проявления бага (read-only)
+3 декомпозиция по слоям: локальные фиксы → quick-fix (+skip_specs),
+  смена контрактов → intent-driven (+design.md); у детей parent_epic: epic-fix-auth-leak
+4 каждый ребёнок = свой сценарий 4.1Б / 4.2А; первый шаг ребёнка — fail-to-pass + Self-Debug
+5 провал слоя → /ovd-fix-findings → перепроверка ВСЕГО эпика (смежные слои!) → шаг 5
+6 pre-commit всех детей + HIDDEN_TESTS_DIR в CI → /openspec-bulk-archive-change
+```
 
-2. **Кросс-слойное расследование (`/coordinate`):** команда из read-only исследователей (Backend, DB, Tests) через общую доску задач находит все точки проявления бага, не редактируя файлы.
+**Шаг 1. Эпик-багфикс.** `/openspec-propose epic-fix-auth-leak` (`intent-driven`): в `proposal.md` — целевой инвариант безопасности/производительности, в `design.md` — архитектурные решения по его восстановлению.
 
-3. **Декомпозиция на дочерние фиксы:** исправление разбивается по слоям с `parent_epic: epic-fix-auth-leak` (локальные фиксы — `quick-fix` с `skip_specs: true`, смена контрактов — `intent-driven` с `design.md`). В каждом дочернем change первым шагом идёт `fail-to-pass` тест + **Self-Debug** по внешнему сигналу.
+**Шаг 2. Кросс-слойное расследование.** `/coordinate` (Agent Team: исследователи Backend, DB, Tests) через общую доску задач находит **все** точки проявления бага; файлы не редактируются.
 
-4. **Что делать, если не прошёл верификацию, `security-audit` или скрытые тесты:**
+**Шаг 3. Декомпозиция на дочерние фиксы.** Исправление разбивается по слоям, в каждом дочернем `proposal.md` — `parent_epic: epic-fix-auth-leak`. Схема ребёнка: локальный фикс → `quick-fix` (с `skip_specs: true`); смена контракта → `intent-driven` (с `design.md`). Первым шагом каждого ребёнка — воспроизводящий `fail-to-pass` тест + **Self-Debug** по внешнему сигналу.
 
-   * При провале `/openspec-verify-change`, `ocr` или `security-audit` в любом слое агент автоматически запускает `/ovd-fix-findings`, применяет Self-Debug по трейсу/отчёту, обновляет регрессионный тест и повторно прогоняет проверку по всему эпику для исключения регрессии в смежных слоях.
+**Шаг 4. Исполнение.** Каждый ребёнок проходит свой сценарий (4.1Б или 4.2А, шаги там же).
 
-5. **Закрытие:** после прохождения всех `pre-commit` гейтов и `HIDDEN_TESTS_DIR` все changes архивируются через `/openspec-bulk-archive-change`.
+**Шаг 5. Цикл при провалах.** Провал `/openspec-verify-change`, `ocr` или `security-audit` в **любом** слое: `/ovd-fix-findings` (Self-Debug по трейсу/отчёту) → обновление регрессионного теста → перепроверка **по всему эпику**, а не только упавшего слоя — иначе регрессия приедет к смежникам.
+
+**Шаг 6. Закрытие.** После зелёных `pre-commit` всех детей и прогона `HIDDEN_TESTS_DIR` в CI — `/openspec-bulk-archive-change` (архивирует весь пакет разом).
 
 ## 5. Продвинутая оркестрация и инструменты Qwen Code
 
@@ -1822,11 +1880,14 @@ qwen board prune --board epic-orders --as human --older-than 7
 
 **Что делаем и почему:**
 
-* Вместо ручного повторения цепочек раздела 4 мы один раз проходим каждый типовой сценарий и сохраняем его отдельным workflow — далее он запускается одной командой, а роутер `/openspec` (или навык `/ovd-route-task`, п. 5.5) подсказывает, какой из четырёх подходит задаче:
-  * **`openspec-quick-feature`** (кейс 4.1A, 1–2 файла): `/openspec-propose` (design пропускается) → `review.xml` от автора → `/openspec-apply-change` → `/openspec-verify-change` → (при находках `/ovd-fix-findings` → повтор verify) → `/openspec-archive-change`.
-  * **`openspec-bugfix`** (кейс 4.1Б, `quick-fix`): `/openspec-explore` → `openspec new change <id> --schema quick-fix` + `skip_specs: true` в `.openspec.yaml` → `/openspec-apply-change` (fail-to-pass → Self-Debug → фикс) → `/ovd-spec-completeness` → `ocr` (при границах доверия — `diff-review`) → `/openspec-archive-change`.
-  * **`openspec-feature`** (кейс 4.2A, 3+ модуля): `/openspec-explore` + `/ovd-clarify` → `/openspec-propose` (с `design.md`) → `goldfish-reviewer` (цикл: NEEDS_REVISION → `/openspec-update-change` → повторное ревью до READY) → свежая сессия `/openspec-apply-change` → `/openspec-verify-change` → `/ovd-fix-findings` (при need) → `ocr` + `security-audit diff-review --baseline` → `/openspec-archive-change`.
-  * **`openspec-epic`** (кейс 4.3): `/openspec-propose` эпика (design обязателен) → декомпозиция на дочерние changes с `parent_epic` → параллельные воркеры по циклу `openspec-feature` (worktree-изоляция, `OPENSPEC_CHANGE=<child-id>`) → `security-audit unit-review --baseline --stale-only` → `/openspec-bulk-archive-change`.
+* Каждый сценарий раздела 4 уже записан как пошаговый воркфлоу («кратко» + шаги со стрелками возврата). Мы один раз проходим его руками, сохраняем клавишей `s` — и далее весь маршрут запускается одной командой. Соответствие:
+
+  | Команда workflow | Кейс | Шаги |
+  | :--- | :--- | :--- |
+  | `/openspec-quick-feature` | 4.1А, фича 1–2 файла | propose → apply → verify (цикл fix-findings) → commit → archive — см. «Сценарий А» §4.1 |
+  | `/openspec-bugfix` | 4.1Б, баг 1–2 файла; база 4.2Б | explore → new change (quick-fix + skip_specs) → apply (fail-to-pass → Self-Debug → фикс) → ocr → commit → archive — см. «Сценарий Б» §4.1 |
+  | `/openspec-feature` | 4.2А; дети в 4.3 | explore + clarify → propose (+design) → goldfish-ревью до READY (фаза идёт через изолированного субагента `goldfish-reviewer`) → apply в новой сессии → verify (цикл fix-findings) → ocr + diff-review → commit → archive — см. §4.2 «Сценарий А» |
+  | `/openspec-epic` | 4.3А/Б | propose эпика (+design) → декомпозиция (parent_epic) → параллельные воркеры = вложенные прогоны `workflow('openspec-feature')` в worktree → unit-review → bulk-archive — см. §4.3 |
 
 * Встроенный **agent stall watchdog** (автоперезапуск зависших субагентов до 3 раз), вложенные вызовы (`workflow('verify-and-fix')`) и восстановление **`resumeFromRunId`** (повтор с точки расхождения по JSONL-логам из `<projectDir>/workflows/<runId>.json` и панели `/workflows`) делают длинные прогоны устойчивыми к обрывам сессии.
 
