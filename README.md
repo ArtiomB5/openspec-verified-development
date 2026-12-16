@@ -7,7 +7,7 @@
 | Путь | Назначение |
 | :--- | :--- |
 | [GUIDE.md](GUIDE.md) | **Полное руководство** — принципы, инструменты, матрица проблем и решений, пошаговое внедрение, практические сценарии по масштабу задач, продвинутая оркестрация и список источников |
-| [openspec-intent-driven/](openspec-intent-driven/) | Рабочий каркас проекта: `AGENTS.md`, навыки, схемы OpenSpec, AST-правила, скрипты гейтов и целевой цикл |
+| [template/](template/) | Рабочий каркас проекта: `AGENTS.md`, навыки, схемы OpenSpec, AST-правила, скрипты гейтов и целевой цикл |
 | [sources/](sources/) | Офлайн-копии источников руководства: [веб-страницы](sources/pages/), [статьи arXiv](sources/papers/), [репозитории](sources/repositories.md) |
 
 ## Руководство
@@ -24,8 +24,8 @@
 
 ## Каркас проекта
 
-Готовый каркас с правилами, навыками и гейтами — в [openspec-intent-driven/README.md](openspec-intent-driven/README.md).
+Готовый каркас с правилами, навыками и гейтами — в [template/README.md](template/README.md).
 
 ## Источники
 
-Все 53 источника руководства сохранены офлайн в [sources/](sources/). Локальные git-копии репозиториев заменены ссылками на апстримы — см. [sources/repositories.md](sources/repositories.md).
+Все 57 источников руководства сохранены офлайн в [sources/](sources/). Локальные git-копии репозиториев заменены ссылками на апстримы — см. [sources/repositories.md](sources/repositories.md).

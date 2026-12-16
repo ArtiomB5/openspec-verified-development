@@ -1,0 +1,23 @@
+---
+name: ovd-fix-findings
+description: Triage /openspec-verify-change, ocr, and security-audit findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched.
+---
+# Core Mandates
+- Strictly separate findings into: (A) current-change implementation/security defects and (B) future-stage work (prod rollout, E2E staging, sibling features).
+- NEVER edit code or create stubs for group (B) — mark them `[DEFERRED]`.
+- Self-Debug: before fixing any defect, explain in writing what the code does and why the external signal (`test-trace.jsonl`, LSP diagnostic, verify, `ocr`, or `security-audit` report) indicates a failure. Never edit blindly.
+- Do NOT modify existing test assertions to fit broken code.
+- Comments: default to none — do not add unnecessary comments during fixes.
+- Batch the read-only inspection: gather reports and files via one generated script pass; apply fixes as direct, individually confirmed edits, never inside a script loop.
+
+# Primary Workflows
+1. Read `proposal.md`, `specs/**/*.md`, `tasks.md`, `test-trace.jsonl` (if present), and the verification / `ocr` / `security-audit` (`diff-review`) report in one batched read-only pass (full inventory in the `.tmp/` scratchpad, not in chat), and run `openspec status --change "<change-id>" --json`.
+2. Classify each finding (for `security-audit`, prioritize `confirmed` and critical `unclear` findings):
+   - `[FIX_NOW]`: code/migration/test violates a `REQ-XXX` in current `specs/`, a task in `tasks.md`, or a code-review/security rule.
+   - `[SPEC_CONFLICT]`: contradiction within `specs/` itself (requires `/openspec-update-change`, do not patch code blindly).
+   - `[DEFERRED]`: requires prod environment, E2E staging, or belongs to future changes.
+3. Sequentially for each `[FIX_NOW]`: write a brief Self-Debug explanation from the external signal -> fix the root invariant -> check LSP diagnostics and run `scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`.
+4. Update checkboxes and the "Coverage Map" in `tasks.md`, then re-run `/openspec-verify-change <change-id>` (and `ocr` / `security-audit` `diff-review` if they triggered the fix).
+
+# Final Reminder
+Confirm zero `[DEFERRED]` items were touched and all `[FIX_NOW]` items pass tests. Escalate to the user ONLY on `[SPEC_CONFLICT]`. Report outcomes faithfully.

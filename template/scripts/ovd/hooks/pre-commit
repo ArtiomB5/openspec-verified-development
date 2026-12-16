@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+node scripts/ovd/hooks/ovd-validate-review.mjs
+node scripts/ovd/hooks/ovd-check-ast-rules.mjs
+node scripts/ovd/hooks/ovd-check-context-rot.mjs || true
+
+if [ -n "${TEST_CMD:-}" ]; then
+  node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs
+fi

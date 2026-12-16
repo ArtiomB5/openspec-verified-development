@@ -1,14 +1,14 @@
 # Источники руководства (локальные копии)
 
-Офлайн-копии всех 53 источников из раздела 6 [руководства](../GUIDE.md#6-список-используемых-источников).
+Офлайн-копии всех 57 источников из раздела 6 [руководства](../GUIDE.md#6-список-используемых-источников).
 
-Дата выгрузки: 2026-12-16 (догрузка источников 44–53 — 2026-12-16).
+Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16).
 
 ```
 sources/
 ├── repositories.md # 6 git-репозиториев: ссылки на апстримы (локальные копии в репу не коммитятся)
 ├── papers/         # 17 PDF arXiv
-└── pages/          # 31 веб-страницы (HTML; 19 и 53 — Markdown) + 1 устаревшая копия без номера
+└── pages/          # 35 веб-страниц (HTML; 19 и 53 — Markdown) + 1 устаревшая копия без номера
 ```
 
 ## Репозитории
@@ -72,6 +72,10 @@ sources/
 | 49 | Amazon Science: Deploying PTC with pre-execution validation | `pages/49_amazon-science-ptc-pre-execution-validation.html` |
 | 52 | Qwen Code — Settings (`tools.codeModeOnly`, `tools.mode: "repl"`) | `pages/52_qwen-settings-code-mode.html` |
 | 53 | Qwen Code — дизайн-док *Discovering tools inside Code Mode* (Markdown из репозитория `QwenLM/qwen-code`) | `pages/53_qwen-code-mode-tool-catalog.md` |
+| 54 | OpenSpec Installation | `pages/54_openspec-installation.html` |
+| 55 | OpenSpec Set up your project | `pages/55_openspec-setup.html` |
+| 56 | OpenSpec Change metadata (`.openspec.yaml`) | `pages/56_openspec-change-metadata.html` |
+| 57 | OpenSpec Schema `spec-driven` | `pages/57_openspec-spec-driven.html` |
 
 ## Примечания
 
