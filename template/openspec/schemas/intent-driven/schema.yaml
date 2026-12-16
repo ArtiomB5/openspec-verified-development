@@ -5,7 +5,7 @@ description: Intent-driven schema with mandatory XSD-validated review before tas
 artifacts:
   - id: proposal
     generates: proposal.md
-    description: Change rationale, parent_epic, and scope boundaries
+    description: Change rationale, parent_epic, Impact Map, and scope boundaries
     template: proposal.md
     requires: []
 

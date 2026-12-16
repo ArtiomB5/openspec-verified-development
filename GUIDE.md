@@ -112,13 +112,13 @@
 | 5 | Ложное прохождение ревью при критических ошибках | Строгая XSD-схема `ovd-review.xsd` + `ovd-validate-review.mjs` (запрет `verdict=READY` при `CRITICAL`, `covered="false"` и рассинхроне `REQ-XXX`) | Инженерная реализация гейта | **Инж.** | 
 | 6 | Тихое расхождение спецификаций и кода (Spec Drift) | Структурные AST-привязки в `openspec/ast-rules/*.yml` с фильтром `files:` и проверкой в `pre-commit` (`ovd-check-ast-rules.mjs`) | Структурные AST-привязки \[[41](#src-41)\] | **C** | 
 | 7 | Устаревшая и раздутая документация в `AGENTS.md` / `QWEN.md` | Лимит `AGENTS.md` ≤ 200 строк + вынос редких правил в навыки + `ovd-check-context-rot.mjs` + аудит **раз в неделю или после каждого спринта** | `Configuration Smells` \[[31](#src-31)\] + `Context Rot` \[[32](#src-32)\] + `Lessons Outlive Their Failures` \[[36](#src-36)\] | **B / C** | 
-| 8 | Поломка смежных модулей при правках (Ripple Effects) | Поиск всех ссылок через LSP перед правкой + таблица покрытия `REQ-XXX → файл → тест` в `tasks.md` для средних и крупных задач | `TDAD` \[[34](#src-34)\] | **C** | 
+| 8 | Поломка смежных модулей при правках (Ripple Effects) | Трёхслойный поиск потребителей перед `proposal.md` (прямые LSP-ссылки/реализации + транзитивные DTO/модели/фикстуры + неявные строковые/схемные связи через `ast-grep`/`rg`), обязательная таблица `Impact Map` в `proposal.md`, двусторонний Code-to-Spec аудит в `review` и **Circuit Breaker** во время `apply` (немедленная остановка при обнаружении неучтённого узла) | `TDAD` \[[34](#src-34)\] | **C** | 
 | 9 | Слепая починка кода, интринсик-повторы и зависание тестов | Обёртка `ovd-run-tests-with-trace.mjs` (таймаут + `killTree` + компактный `test-trace.jsonl`) и правило **Self-Debug**: перед правкой агент письменно объясняет код и причину сбоя строго по внешнему сигналу (тест, компилятор, LSP), без интринсик-повторов | Google Self-Debug \[[24](#src-24)\] + \[[25](#src-25)\] + \[[26](#src-26)\] + \[[38](#src-38)\] | **A / C** | 
 | 10 | Хаос при параллельной работе над несколькими фичами | Определение активного change через `openspec status --all --json`, `OPENSPEC_CHANGE`, staged-файлы, а также `git worktree` и `Agent Board` | OpenSpec CLI \[[9](#src-9)\] + инженерный скрипт | **Инж.** | 
 | 11 | Незадекларированные правки агента и потеря связности в эпиках | Поле `parent_epic` в `proposal.md` + сверка `git status --short` со списком файлов в `tasks.md` | `Gated Spec-Driven Workflow` \[[35](#src-35)\] | **C** | 
 | 12 | «Подгонка» кода под падающие тесты (Reward Hacking) | Запрет менять существующие `assert`'ы без обновления `proposal.md` + опциональный прогон скрытых тестов (`HIDDEN_TESTS_DIR`) в CI | Инженерное правило + CI-практика | **Инж.** | 
 | 13 | Отсутствие воспроизводимости проверок агента | Фиксация результатов проверок в `review.xml`, `test-trace*.jsonl` и JSONL-логах `Dynamic Workflows` | `TrajAudit` \[[39](#src-39)\] | **C** | 
-| 14 | Замедление мелких багфиксов лишней бюрократией | Облегчённая схема `quick-fix`: пропускает `review.xml`, но требует `fail-to-pass` регрессионный тест до правки и LSP-проверку — на уровне шаблона `tasks.md` и навыков; механическим гейтом не обеспечивается (схема полностью исключена из review-гейта, тесты проверяются только при заданном `TEST_CMD`) | `TDD-Bench Verified` \[[30](#src-30)\] | **B** | 
+| 14 | Замедление мелких багфиксов лишней бюрократией | Облегчённая схема `quick-fix`: пропускает `review.xml`, но требует `fail-to-pass` регрессионный тест до правки и LSP-проверку — на уровне шаблона `tasks.md` и навыков; из review-гейта (проверка `review.xml`/`verdict`) схема исключена полностью, тесты проверяются только при заданном `TEST_CMD`; для `quick-fix` гейт `ovd-validate-review.mjs` оставляет только сверку `Impact Map` ↔ `tasks.md` | `TDD-Bench Verified` \[[30](#src-30)\] | **B** | 
 | 15 | Дрейф промптов и потеря инструкций на open-моделях (Qwen3.x) | Использование нативного диалекта промптов (`# Core Mandates` → `# Primary Workflows` → `# Final Reminder`), `enable_thinking: true` и отсутствие требований на лишние комментарии | `qwen-native-agents` \[[14](#src-14)\] | **B** | 
 | 16 | Контекст раздувается сырым выводом инструментов и проверок (листинги, логи, трейсы) | Пакетное read-only исполнение: однородные проверки — одним сгенерированным скриптом, полный дамп в scratchpad-каталог, в ответ только расхождения; форматы вывода гейт-скриптов зафиксированы как контракты (Шаг 8) | Anthropic \[[44](#src-44), [45](#src-45)\] + Cloudflare \[[47](#src-47)\] + I-PTC \[[50](#src-50)\] | **Инж. / C** | 
 
@@ -277,22 +277,26 @@ context: |
 rules:
   proposal:
     - "Specify `parent_epic: <id|null>` at the top of the document."
-    - Describe affected symbols and change boundaries.
+    - "Build the `Impact Map` table via exhaustive 3-layer repo search: (1) LSP (`Find All References`, `Implementations`, `Type Hierarchy`), (2) transitive DTO/model/fixture consumers, and (3) batched `rg`/`ast-grep` for string keys, routes, events, DI tokens, SQL, and configs."
+    - "Record EVERY consumer of every changed symbol/contract in `Impact Map` with an explicit action (`update`, `migrate`, or `unchanged` with concrete rationale)."
   specs:
     - Write verifiable requirements with REQ-XXX identifiers.
     - When designing auth, crypto, SQL/DB, user input, file handling, APIs, or IaC, check the matching domain rules in `.agents/skills/codeguard/` before finalizing specs.
     - For auto-merge into openspec/specs/ on archive, format specs/<capability>/spec.md as delta specs (## ADDED/MODIFIED/REMOVED/RENAMED Requirements + #### Scenario:).
   design:
     - "Conditional artifact: create design.md only for cross-cutting changes (3+ modules), new external dependencies or data-model changes, security/performance/migration complexity, or unresolved technical ambiguity; skip it otherwise and say so."
+    - "Reconcile design decisions against the full `Impact Map` from proposal.md; if repo-wide dependency discovery reveals broader coupling than assumed, update design.md to cover all affected boundaries."
     - Record decisions with rationale and alternatives; for trust-boundary decisions (auth, crypto, SQL/DB, input, files, API, IaC) cite the matching `.agents/skills/codeguard/` rule.
   review:
-    - First analyze gaps and conflicts freely using LSP, then output valid XML conforming to scripts/ovd/hooks/ovd-review.xsd.
+    - "Perform a two-way audit: (1) Spec-to-Code (verify every REQ-XXX against code/LSP) and (2) Code-to-Spec Audit (for every changed symbol/contract in proposal.md, independently run LSP references + batched rg/ast-grep across the entire repo to verify every consumer is accounted for in specs/ and Impact Map)."
+    - "If ANY consumer of a changed contract exists in the repo and is missing from specs/ and Impact Map (or marked `unchanged` without valid proof), emit `<finding severity=\"CRITICAL\">Unaccounted consumer: <file>:<symbol></finding>` and set `verdict=NEEDS_REVISION`."
     - Cover every REQ-XXX from specs/ with a corresponding <requirement> element.
     - For REMOVED/RENAMED delta requirements (no implementation obligation) use covered='n/a'; unlike covered='false' it never blocks verdict=READY.
-    - Record defects not tied to a single requirement (design-vs-specs conflicts, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict>.
+    - Record defects not tied to a single requirement (design-vs-specs conflicts, missing consumers, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict>.
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
     - "Break work into tasks sized at one module/contract boundary (not one import, not several modules); every task must be verifiable by tests and LSP diagnostics."
+    - "Ensure every `update` and `migrate` row from proposal.md `Impact Map` is explicitly mapped to a task and a row in the Coverage Map."
     - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
     - For medium and large tasks, append a "Coverage Map" table (REQ-XXX -> Code File -> Test) at the end.
 
@@ -300,6 +304,7 @@ operations:
   apply:
     guidance:
       - Before implementation, verify that review.xml exists and has verdict=READY (skip for quick-fix).
+      - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file, consumer, or contract dependency that must be changed but is NOT listed in `specs/` and `tasks.md` (`Impact Map`), STOP `apply` immediately. Do NOT expand the plan mid-apply or edit unlisted files; return to `/openspec-update-change` + `/ovd-goldfish-review` to re-run full impact analysis."
       - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
       - "On any test failure or LSP diagnostic error, apply Self-Debug: (1) cite the external signal (`test-trace.jsonl` / LSP), (2) explain the current code behavior and root cause, (3) apply the minimal fix."
@@ -352,7 +357,7 @@ description: Intent-driven schema with mandatory XSD-validated review before tas
 artifacts:
   - id: proposal
     generates: proposal.md
-    description: Change rationale, parent_epic, and scope boundaries
+    description: Change rationale, parent_epic, Impact Map, and scope boundaries
     template: proposal.md
     requires: []
 
@@ -409,7 +414,7 @@ apply:
 
 #### 4.2. Шаблон `openspec/schemas/intent-driven/templates/proposal.md`
 
-Замените стандартный шаблон OpenSpec целиком: `parent_epic` в первой строке, замысел, затронутые символы, явные границы и раздел о целостности тестов.
+Замените стандартный шаблон OpenSpec целиком: `parent_epic` в первой строке, замысел, обязательная таблица `Impact Map` со всеми найденными потребителями (заполняется трёхслойным поиском до генерации `tasks.md`), явные границы и раздел о целостности тестов.
 
 ```
 parent_epic: null
@@ -425,10 +430,23 @@ parent_epic: null
 - <Behavioral change 1>
 - <Behavioral change 2>
 
-## Affected Symbols & Boundaries
+## Impact Map (Contract Consumers & Call-Sites)
 
-- `<Module.method / functionName>` — <what changes>
-- Out of scope: <explicit non-goals>
+<!-- Build via exhaustive 3-layer repo traversal:
+1) LSP: Find All References, Implementations, Type Hierarchy
+2) Transitive data flow: DTO/model fields, mappers, serializers, test fixtures
+3) Implicit/string links via batched rg / ast-grep: routes, events, DI tokens, SQL, configs
+Every consumer of every changed symbol/contract MUST appear below. -->
+
+| Target Symbol / Contract | Consumer File / Location | Role (`def` / `call-site` / `impl` / `dto` / `schema` / `test` / `config`) | Action (`update` / `migrate` / `unchanged`) | Required Change or Rationale (if `unchanged`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `<Module.method>` | `src/...` | `def` | `update` | <Exact signature or behavior change> |
+| `<Module.method>` | `src/...` | `call-site` | `update` | <How caller adapts> |
+| `<Module.method>` | `src/...` | `call-site` | `unchanged` | <Why existing call remains valid> |
+
+## Out of Scope
+
+- <Explicit non-goals not connected to changed contracts>
 
 ## Test Integrity
 
@@ -583,7 +601,7 @@ description: Fast bugfix workflow with regression test and LSP checks
 artifacts:
   - id: proposal
     generates: proposal.md
-    description: Symptom, external signal, affected symbol, and root cause
+    description: Symptom, external signal, affected symbol, root cause, and Impact Map
     template: proposal.md
     requires: []
 
@@ -614,6 +632,20 @@ Describe the observed behavior, expected behavior, and exact external signal (te
 ## Affected Symbol & Root Cause
 - Target symbol (via LSP): `<Module.method / functionName>`
 - Root cause (Self-Debug): <what the current code does and why the external signal indicates a bug>
+
+## Impact Map (Contract Consumers & Call-Sites)
+
+<!-- Build via exhaustive 3-layer repo traversal:
+1) LSP: Find All References, Implementations, Type Hierarchy
+2) Transitive data flow: DTO/model fields, mappers, serializers, test fixtures
+3) Implicit/string links via batched rg / ast-grep: routes, events, DI tokens, SQL, configs
+Every consumer of every changed symbol/contract MUST appear below. -->
+
+| Target Symbol / Contract | Consumer File / Location | Role (`def` / `call-site` / `impl` / `dto` / `schema` / `test` / `config`) | Action (`update` / `migrate` / `unchanged`) | Required Change or Rationale (if `unchanged`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `<Module.method>` | `src/...` | `def` | `update` | <Exact signature or behavior change> |
+| `<Module.method>` | `src/...` | `call-site` | `update` | <How caller adapts> |
+| `<Module.method>` | `src/...` | `call-site` | `unchanged` | <Why existing call remains valid> |
 
 ```
 
@@ -657,9 +689,9 @@ description: Selective ambiguity resolution via LSP for medium and large tasks b
 - Tone: concise & direct, no conversational filler.
 
 # Primary Workflows
-1. Inspect affected modules in parallel using LSP (definitions, references, types) and `grep_search`.
-2. Formulate 2-5 concise multiple-choice questions (`a/b/c`) covering contracts, edge cases, migrations, and error handling.
-3. Stop and wait for the user's compact reply (e.g., `1a 2c 3b`), then record the decisions in your response or in `proposal.md` and `specs/`.
+1. Run an exhaustive 3-layer impact discovery across the entire repo in parallel: (a) LSP (`Find All References`, `Implementations`, `Type Hierarchy`), (b) transitive DTO/model/test-fixture usages, and (c) batched `rg` / `ast-grep` for string keys, routes, events, DI tokens, SQL, and configs. Dump full consumer inventory to `.tmp/clarify-impact.txt`.
+2. Present a concise summary of discovered affected layers/consumers and formulate 2-5 multiple-choice questions (`a/b/c`). Question 1 MUST address contract compatibility across discovered consumers (e.g., `1a` preserve backward compatibility via adapter/default arguments vs `1b` update all discovered call-sites directly).
+3. Stop and wait for the user's compact reply (e.g., `1a 2c 3b`), then record the decisions in `proposal.md` (`Impact Map`) and `specs/`.
 
 # Final Reminder
 Keep output brief and actionable. Never guess hidden contracts — ask first.
@@ -680,10 +712,11 @@ description: Isolated specification review generating review.xml validated again
 - Make all independent read-only checks (reading `specs/`, LSP queries) in parallel.
 
 # Primary Workflows
-1. List all `specs/` files and verify referenced symbols, types, and dependencies in parallel via LSP; extract every `REQ-XXX` with one batched grep pass over `specs/` instead of per-file reads, and keep raw listings out of the reply. If `design.md` exists, check that its decisions match `specs/` and log a top-level `<finding>` (before `<verdict>`) on any contradiction.
-2. Write `openspec/changes/<change-id>/review.xml`: map every `REQ-XXX` to `<requirement req_id="REQ-XXX" covered="true|false|n/a">`; use `covered="n/a"` for REMOVED/RENAMED delta requirements (no implementation obligation — it does not block READY).
-3. Set `status="NEEDS_REVISION"` and `<verdict>NEEDS_REVISION</verdict>` if any `<finding severity="CRITICAL">` or `covered="false"` exists; otherwise set `READY`.
-4. Validate immediately: `xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd openspec/changes/<change-id>/review.xml` — fix schema errors and re-run until it validates; do not defer discovery of a malformed file to the commit gate.
+1. **Spec-to-Code Pass:** List all `specs/` files, extract every `REQ-XXX` in one batched grep pass, and verify referenced symbols, types, and dependencies in parallel via LSP. If `design.md` exists, check that its decisions match `specs/` and log a top-level `<finding>` on any contradiction.
+2. **Code-to-Spec Audit (Impact Map Completeness):** Extract every changed symbol, type, route, event, or schema from `proposal.md`. Run a batched read-only pass (LSP References/Implementations + `ast-grep`/`rg` across the entire repo; write full dump to `.tmp/impact-audit.txt`) to find ALL consumers (direct, transitive DTO/fixtures, and string/config links). Compare against `proposal.md` (`Impact Map`) and `specs/`. Any unaccounted consumer or unproven `unchanged` entry MUST be logged as `<finding severity="CRITICAL">Unaccounted consumer: <path> (<symbol>)</finding>`.
+3. Write `openspec/changes/<change-id>/review.xml`: map every `REQ-XXX` to `<requirement req_id="REQ-XXX" covered="true|false|n/a">`; use `covered="n/a"` for REMOVED/RENAMED delta requirements.
+4. Set `status="NEEDS_REVISION"` and `<verdict>NEEDS_REVISION</verdict>` if any `<finding severity="CRITICAL">` or `covered="false"` exists; otherwise set `READY`.
+5. Validate immediately: `xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd openspec/changes/<change-id>/review.xml` — fix schema errors and re-run until it validates.
 
 # Final Reminder
 Every `REQ-XXX` in `specs/` MUST appear in `review.xml` without omissions. Keep findings concise and factual.
@@ -726,7 +759,8 @@ description: Verify that specs/ are self-contained enough for implementation in 
 
 # Primary Workflows
 1. Reconstruct all input/output types, error formats, timeouts, and DB constraints from `specs/`.
-2. If implementation would require guessing any detail, add `<finding severity="MAJOR|CRITICAL">` to `openspec/changes/<change-id>/review.xml`: nested in the affected `<requirement>` when tied to one REQ, top-level (before `<verdict>`) when the gap is cross-cutting.
+2. **Localization Completeness Check:** Verify that for every `REQ-XXX`, `specs/` and `tasks.md` explicitly enumerate ALL target files, modules, and call-sites where changes must be applied. If an implementer in a fresh session would have to search the repository to discover "where else this symbol/contract is used", log `<finding severity="CRITICAL">Underspecified target locations for <REQ-XXX>: implementer would need repo-wide discovery</finding>` in `openspec/changes/<change-id>/review.xml`.
+3. If implementation would require guessing any contract or target location, add `<finding severity="MAJOR|CRITICAL">` to `openspec/changes/<change-id>/review.xml`: nested in the affected `<requirement>` when tied to one REQ, top-level (before `<verdict>`) when cross-cutting.
 
 # Final Reminder
 Never invent missing contracts on behalf of the spec author — every ambiguity must be logged in `review.xml`.
@@ -826,7 +860,7 @@ ln -s AGENTS.md QWEN.md
 ```
 ## Engineering & OpenSpec Rules
 
-1. **LSP Navigation First:** Before modifying any function, class, or interface, use LSP (Go to Definition, Find All References, Document Symbols, and Diagnostics).
+1. **LSP & 3-Layer Impact Discovery First:** Before modifying code or finalizing `proposal.md` (across ALL workflows, including 1–2 file features and `quick-fix`), trace all consumers across 3 layers: (1) LSP (`Go to Definition`, `Find All References`, `Implementations`, `Type Hierarchy`), (2) transitive DTO/model/fixture usages, and (3) batched `rg` / `ast-grep` for string keys, routes, events, DI tokens, SQL, and configs. Record every consumer in `proposal.md` `Impact Map`.
 2. **Search & AST:** Use `rg` (`grep_search`) for `REQ-XXX` and config lookups; use `ast-grep` for structural code search.
 3. **Self-Debug on External Signals:** On any test failure or compiler/LSP error, first explain in writing what the code does and why the external signal (`test-trace.jsonl` / LSP) indicates a bug, then apply the minimal fix. Never retry blindly without a new external signal.
 4. **Context Isolation (Goldfish Gate):** After `/ovd-clarify` and `verdict=READY` in `review.xml`, start the `apply` phase in a fresh session (or isolated subagent) reading only `specs/`, `tasks.md`, and target code files. For 1–2-file changes (guide §4.1A) the fresh session may be skipped: the author fills `review.xml` with `verdict=READY`, while the mechanical gate (`xmllint` + `ovd-validate-review.mjs`) stays mandatory.
@@ -835,6 +869,7 @@ ln -s AGENTS.md QWEN.md
 7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching reference file(s) (1-3, not the whole skill) in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode.
 8. **Batched Read-Only Execution:** Run homogeneous read-only checks (REQ tracing, file inventory, spec-vs-code diff) as one generated script over CLI utilities; write full dumps to the scratchpad directory `.tmp/` (git-ignored) and print only discrepancies (target: 20 lines or fewer). Mutating and externally visible operations go through direct, individually confirmed calls — never inside a generated script loop.
 9. **Tool Output Contracts:** Parse tool and gate-script output strictly by the documented contracts (guide Step 8, "Output contracts" block); never guess field names, and never interpolate raw external text (tickets, logs, user input) into generated code — pass it via files or quoted argv.
+10. **Circuit Breaker on Unaccounted Scope:** During `apply`, if you discover ANY file or contract consumer requiring changes that is NOT listed in `proposal.md` (`Impact Map`) and `tasks.md`, STOP `apply` immediately without editing unlisted files and escalate to `/openspec-update-change` + `/ovd-goldfish-review`.
 
 ```
 
@@ -1128,6 +1163,43 @@ for (const entry of targetChanges) {
         .some(d => d.isDirectory() && archRe.test(d.name) && fs.existsSync(path.join(archiveRoot, d.name, 'proposal.md')));
       if (!fs.existsSync(activeProp) && !hasArchivedParent) {
         console.error(`FAIL [${entry}]: parent_epic "${parentEpic}" not found`);
+        process.exit(1);
+      }
+    }
+  }
+
+  // Verify Impact Map completeness and traceability (applies to all schemas, including quick-fix)
+  const tasksPath = path.join(dir, 'tasks.md');
+  if (fs.existsSync(propPath) && fs.existsSync(tasksPath)) {
+    const propText = fs.readFileSync(propPath, 'utf8');
+    const impactSection = propText.match(/## Impact Map[^\n]*\n([\s\S]*?)(?:\n## |$)/)?.[1] || '';
+    const requiredFiles = new Set();
+
+    for (const line of impactSection.split('\n')) {
+      if (!line.trim().startsWith('|') || line.includes(':---')) continue;
+      const cols = line.split('|').map(c => c.trim()).filter(Boolean);
+      // Columns: [Target Symbol, Consumer File/Location, Role, Action, Rationale]
+      if (cols.length >= 4 && /^(update|migrate)$/i.test(cols[3])) {
+        const fileRef = cols[1].replace(/^`|`$/g, '').split(':')[0].trim();
+        if (fileRef && !fileRef.startsWith('<')) requiredFiles.add(fileRef);
+      }
+    }
+
+    // Changes with `skip_specs: true` (docs/tooling-only) are exempt from the non-empty-map
+    // requirement; for quick-fix a code change is mandatory, so the exemption never applies.
+    const osYamlPath = path.join(dir, '.openspec.yaml');
+    const skipSpecs = statusObj.schemaName !== 'quick-fix' && fs.existsSync(osYamlPath) &&
+      /^skip_specs:\s*true\s*$/m.test(fs.readFileSync(osYamlPath, 'utf8'));
+
+    if (requiredFiles.size === 0 && !skipSpecs) {
+      console.error(`FAIL [${entry}]: Impact Map in proposal.md has no valid update/migrate targets`);
+      process.exit(1);
+    }
+
+    const tasksText = fs.readFileSync(tasksPath, 'utf8');
+    for (const reqFile of requiredFiles) {
+      if (!tasksText.includes(reqFile)) {
+        console.error(`FAIL [${entry}]: Impact Map target "${reqFile}" (update/migrate) is missing from tasks.md`);
         process.exit(1);
       }
     }
@@ -1448,7 +1520,12 @@ ast-grep --version
 
 ```
 
-Для проверки негативного сценария создайте временный `change` (`openspec new change smoke-test`), добавьте `specs/smoke/spec.md` (с `REQ-001`), `tasks.md` и копию `fixtures/review-bad.xml` как `review.xml`, затем запустите `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` — скрипт должен завершиться с кодом `1`.
+Для проверки негативного сценария создайте временный `change` (`openspec new change smoke-test`), добавьте `specs/smoke/spec.md` (с `REQ-001`), `tasks.md`, копию `fixtures/review-bad.xml` как `review.xml` и `proposal.md` с заполненной таблицей `Impact Map` (строка `update` на файл, который упомянут в `tasks.md`, например `| Foo.bar | src/smoke.ts | def | update | Изменение сигнатуры |`), затем запустите `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` — скрипт должен завершиться с кодом `1`.
+
+**Негативные тесты `Impact Map`** — в том же change замените `review.xml` на копию `fixtures/review.xml` (`verdict=READY`, чтобы блокировала только карта) и проверьте оба отказа:
+
+1. **Пустая `Impact Map`:** оставьте в секции `## Impact Map` файла `proposal.md` только шапку и строки с файловыми ссылками-плейсхолдерами `<...>` (ни одной валидной строки `update`/`migrate`) — `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map in proposal.md has no valid update/migrate targets`.
+2. **Пропуск узла в `tasks.md`:** добавьте в `Impact Map` строку `| Foo.bar | src/unlisted.ts | call-site | update | Adapt signature |`, не упоминая `src/unlisted.ts` в `tasks.md`, — скрипт должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map target "src/unlisted.ts" (update/migrate) is missing from tasks.md`.
 
 ## 4. Практическое использование: фичи и багфиксы по масштабу задач
 
@@ -1497,10 +1574,12 @@ OpenSpec 2.4.1 управляет разработкой через **навык
 | Шаг OpenSpec | Что делает навык по умолчанию | Наши дополнения |
 | :--- | :--- | :--- |
 | **1. Explore** | `/openspec-explore` — исследует кодовую базу (у нас через LSP), задаёт вопросы, сравнивает варианты; код не трогает | `+ /ovd-clarify` (2–5 вопросов `a/b/c`), `+` fork `ro-research` / `/coordinate` на 3+ модулях |
-| **2. Propose** | `/openspec-propose` — пишет план в `openspec/changes/<id>/` и останавливается на плане | артефакты по **нашей** схеме `intent-driven`: `proposal.md` → `specs/` (REQ-XXX) → `design.md` (условно) → `review.xml` → `tasks.md` |
+| **2. Propose** | `/openspec-propose` — пишет план в `openspec/changes/<id>/` и останавливается на плане | артефакты по **нашей** схеме `intent-driven`: `proposal.md` (с обязательной таблицей `Impact Map` из трёхслойного поиска потребителей) → `specs/` (REQ-XXX) → `design.md` (условно) → `review.xml` → `tasks.md` |
 | **3. Review** | вы читаете план; правки агент вносит через `/openspec-update-change` (каждую — после подтверждения) | `+ /ovd-goldfish-review` — независимое ревью с `review.xml`; **гейт: без `verdict=READY` к шагу 4 не идём** |
-| **4. Apply** | `/openspec-apply-change` — реализует `tasks.md`, отмечает чекбоксы, отчитывается N/M, при завершении предлагает archive | `+` свежая сессия (Goldfish Gate = рекомендация самих доков), `+ codeguard` перед границами доверия, `+` Self-Debug по `test-trace.jsonl`, `+` сверка REQ перед каждым `- [x]` |
+| **4. Apply** | `/openspec-apply-change` — реализует `tasks.md`, отмечает чекбоксы, отчитывается N/M, при завершении предлагает archive | `+` свежая сессия (Goldfish Gate = рекомендация самих доков), `+ codeguard` перед границами доверия, `+` Self-Debug по `test-trace.jsonl`, `+` сверка REQ перед каждым `- [x]`, `+` **Circuit Breaker**: остановка при неучтённом в `Impact Map` потребителе |
 | **5. Archive** | `/openspec-archive-change` — сначала синхронизирует дельты в `openspec/specs/` (через `/openspec-sync-specs`), потом переносит папку в `changes/archive/YYYY-MM-DD-<id>/` | `+ /openspec-bulk-archive-change` для эпиков, `+ skip_specs: true` для changes без дельт, `+ unit-review` перед закрытием эпика |
+
+**`Impact Map` обязателен во всех сценариях до `apply`** (4.1А, 4.1Б/`quick-fix`, 4.2, 4.3): таблица в `proposal.md` заполняется трёхслойным поиском потребителей (правило 1 `AGENTS.md`) до генерации `tasks.md`. Если при построении `Impact Map` обнаруживаются внешние потребители в других модулях — задача переводится из 4.1А в 4.2А (или 4.3А) **до генерации `tasks.md`**. Механически полноту и трассировку карты (`update`/`migrate`-строки ↔ `tasks.md`) проверяет `ovd-validate-review.mjs` (Шаг 8).
 
 Между шагом 4 и коммитом — обязательная контрольная цепочка: `/openspec-verify-change` (отчёт, ничего не меняет) → при находках `/ovd-fix-findings` → `/open-code-review-delegate` → `security-audit diff-review` (средние/крупные и security-правки) → коммит через `pre-commit`. Архивация — только после зелёного коммита.
 
@@ -1510,8 +1589,8 @@ OpenSpec 2.4.1 управляет разработкой через **навык
 
 | Ситуация | Куда идти | Схема | Особенность маршрута |
 | :--- | :--- | :--- | :--- |
-| Фича в 1–2 файлах, контракт очевиден | **4.1А** | `intent-driven` | Goldfish-гейт ослаблен: `review.xml` заполняет автор, смена сессии не требуется |
-| Баг в 1–2 файлах, контракт не меняется | **4.1Б** | `quick-fix` | Нет `specs/` и `review.xml`; вместо них — `skip_specs: true` и fail-to-pass-тест сначала |
+| Фича в 1–2 файлах, контракт очевиден | **4.1А** | `intent-driven` | Goldfish-гейт ослаблен: `review.xml` заполняет автор, смена сессии не требуется; `Impact Map` обязателен — внешние потребители в других модулях переводят задачу в 4.2А/4.3А |
+| Баг в 1–2 файлах, контракт не меняется | **4.1Б** | `quick-fix` | Нет `specs/` и `review.xml`; вместо них — `skip_specs: true` и fail-to-pass-тест сначала; `Impact Map` в `proposal.md` обязателен и для `quick-fix` |
 | Фича на 3+ модуля / непонятные контракты | **4.2А** | `intent-driven` | Полный цикл: clarify → `design.md` → ревью-гейт READY → apply в новой сессии → verify → ocr + diff-review |
 | Баг на 3+ модуля, контракт **не** меняется | **4.2Б**, маршрут 4.1Б | `quick-fix` | Как 4.1Б, но интеграционный fail-to-pass и расследование через `/coordinate` |
 | Баг на 3+ модуля, контракт **меняется** | **4.2Б**, маршрут 4.2А | `intent-driven` | Как 4.2А: смена контракта = архитектурное решение, `design.md` обязателен |
@@ -1535,7 +1614,7 @@ OpenSpec 2.4.1 управляет разработкой через **навык
 5 /openspec-archive-change small-tweak → sync спеков + перенос в archive/
 ```
 
-**Шаг 1. План.** Наберите `/openspec-propose small-tweak` и опишите задачу (при неопределённости можно набрать `/openspec` — роутер сам вызовет propose). Агент проверит 1–2 целевых файла через LSP и создаст в `openspec/changes/small-tweak/`: `proposal.md` (`parent_epic: null`), `specs/` с `REQ-001`, `tasks.md`; условный `design.md` пропустит и скажет об этом (правка не кросс-модульная); `review.xml` заполнит сразу с `verdict=READY`. В этом сценарии уточнение `/ovd-clarify` и смена сессии (Goldfish Gate) пропускаются — правило 4 `AGENTS.md`; но механический гейт обязателен: `review.xml` должен проходить `xmllint` по `ovd-review.xsd` и `ovd-validate-review.mjs`.
+**Шаг 1. План.** Наберите `/openspec-propose small-tweak` и опишите задачу (при неопределённости можно набрать `/openspec` — роутер сам вызовет propose). Агент выполнит трёхслойный поиск потребителей (правило 1 `AGENTS.md`) и создаст в `openspec/changes/small-tweak/`: `proposal.md` (`parent_epic: null`) с заполненной таблицей `Impact Map`, `specs/` с `REQ-001`, `tasks.md`; условный `design.md` пропустит и скажет об этом (правка не кросс-модульная); `review.xml` заполнит сразу с `verdict=READY`. Если `Impact Map` показал внешних потребителей в других модулях, задача переводится в 4.2А (или 4.3А) до генерации `tasks.md`. В этом сценарии уточнение `/ovd-clarify` и смена сессии (Goldfish Gate) пропускаются — правило 4 `AGENTS.md`; но механический гейт обязателен: `review.xml` должен проходить `xmllint` по `ovd-review.xsd` и `ovd-validate-review.mjs`.
 
 **Шаг 2. Код.** Наберите `/openspec-apply-change small-tweak` в той же сессии. Агент идёт по чекбоксам `tasks.md`: вносит правки, пишет тест, смотрит диагностику LSP, отмечает `- [x]`. Правила: если правка касается границ доверия (auth, ввод, SQL, файлы, криптография, IaC) — агент сначала читает 1 релевантный файл из `.agents/skills/codeguard/` (для тривиальных UI/конфиг-правок — пропускается); при падении теста — **Self-Debug**: сначала письменное объяснение по `test-trace.jsonl`/LSP, потом фикс.
 
@@ -1562,7 +1641,7 @@ TEST_CMD="npm test" git commit -m "feat: small tweak"
 ```
 1 /openspec-explore <баг>                → найдено место бага через LSP, код не тронут
 2 openspec new change <id> --schema quick-fix  (skip_specs: true проставится сам)
-3 заполнить proposal.md + tasks.md        → план: сначала тест, потом фикс
+3 заполнить proposal.md (+ Impact Map) + tasks.md → план: сначала тест, потом фикс
 4 /openspec-apply-change <id>            → 4a fail-to-pass тест → 4b Self-Debug+фикс → 4c проверки
 5 /open-code-review-delegate             → находки → /ovd-fix-findings → повтор 4c
 6 git commit                             → провал гейта → Self-Debug → повтор 6
@@ -1580,7 +1659,7 @@ openspec new change fix-token-bug --schema quick-fix
 
 В `openspec/changes/fix-token-bug/.openspec.yaml` запишется `schema: quick-fix` — по нему гейт `ovd-validate-review.mjs` не требует `review.xml` — и **`skip_specs: true`** \[[56](#src-56)\]: при создании через `openspec new change` CLI пишет это поле сам для схемы без спеков (при ручном создании проверьте наличие). В схеме `quick-fix` нет спеков, это штатное объявление «change без дельт» — валидация и архивация пройдут без обходных флагов.
 
-**Шаг 3. План.** Дайте агенту заполнить артефакты (можно одной `/openspec-propose` со схемой `quick-fix`): `proposal.md` — симптом, точный внешний сигнал (упавший тест / ошибка компилятора / LSP-диагностика), целевой символ, root-cause; `tasks.md` — шаги 4a–4c.
+**Шаг 3. План.** Дайте агенту заполнить артефакты (можно одной `/openspec-propose` со схемой `quick-fix`): `proposal.md` — симптом, точный внешний сигнал (упавший тест / ошибка компилятора / LSP-диагностика), целевой символ, root-cause и `Impact Map` — все потребители целевого символа, найденные трёхслойным поиском (`quick-fix` не исключение: правка кода обязательна, поэтому гейт Шага 8 требует непустую карту и присутствие каждого `update`/`migrate` файла в `tasks.md`); `tasks.md` — шаги 4a–4c.
 
 **Шаг 4. Фикс.** Наберите `/openspec-apply-change fix-token-bug`. Агент делает строго по порядку:
 * **4a.** Сначала пишет **падающий** регрессионный тест (старые `assert`'ы не трогает) и фиксирует сигнал падения в `test-trace.jsonl`.
@@ -1613,6 +1692,7 @@ OPENSPEC_CHANGE=fix-token-bug TEST_CMD="npm test" git commit -m "fix(auth): hand
 4 /ovd-goldfish-review         → review.xml; NEEDS_REVISION → /openspec-update-change → шаг 4
                                → READY → агент дозаполняет tasks.md (Coverage Map)
 5 (новая сессия) /openspec-apply-change <id>   → код по tasks.md
+                               → неучтённый потребитель (Circuit Breaker) → шаг 4
 6 /openspec-verify-change <id> → находки → /ovd-fix-findings → шаг 6
                                → [SPEC_CONFLICT] → шаг 4
 7 /open-code-review-delegate + security-audit diff-review --baseline
@@ -1634,7 +1714,11 @@ OPENSPEC_CHANGE=fix-token-bug TEST_CMD="npm test" git commit -m "fix(auth): hand
    * **Если `verdict=NEEDS_REVISION`:** вызовите `/openspec-update-change <id>` с текстом «Fix findings from review.xml» — агент исправит `proposal.md`, `specs/`, `design.md` (каждую правку подтверждает) → **повторите шаг 4**. Цикл до `READY`.
    * **После `READY`** агент формирует `tasks.md` с «Coverage Map» (REQ → файл → тест).
 
-**Шаг 5. Код в чистой сессии.** Откройте **новую чистую сессию** и наберите `/openspec-apply-change <id>` — в контексте должны быть только `specs/`, `tasks.md` и код (это и Goldfish Gate, и прямая рекомендация доков для apply). Агент идёт по чекбоксам: перед критичным модулем читает только нужный домен `codeguard`; при падении тестов — Self-Debug по `test-trace.jsonl`/LSP; при изменении сигнатур — правит `openspec/ast-rules/*.yml`; `- [x]` ставит только после сверки каждого связанного REQ с реальным кодом. Вместо ручной работы — терминальный цикл `TEST_CMD="npm test" ./scripts/ovd/ovd-run-apply-loop.sh <id>` (Раздел 5.5).
+**Шаг 5. Код в чистой сессии.** Откройте **новую чистую сессию** и наберите `/openspec-apply-change <id>` — в контексте должны быть только `specs/`, `tasks.md` и код (это и Goldfish Gate, и прямая рекомендация доков для apply). Агент идёт по чекбоксам: перед критичным модулем читает только нужный домен `codeguard`; при падении тестов — Self-Debug по `test-trace.jsonl`/LSP; при изменении сигнатур — правит `openspec/ast-rules/*.yml`; `- [x]` ставит только после сверки каждого связанного REQ с реальным кодом.
+
+   **Circuit Breaker.** При обнаружении первого же неучтённого потребителя изменённого контракта (отсутствует в `Impact Map` `proposal.md`, `specs/` и `tasks.md`) агент немедленно останавливает `apply`, не правит неучтённые файлы и не расширяет план на ходу, а возвращает change в `/openspec-update-change` (полный пересбор `Impact Map`) → повторный `/ovd-goldfish-review` до нового `verdict=READY` → **шаг 5**. В автономном цикле Раздела 5.5 та же остановка фиксируется маркером `SCOPE_DRIFT:` (выход цикла с кодом `2`).
+
+   Вместо ручной работы — терминальный цикл `TEST_CMD="npm test" ./scripts/ovd/ovd-run-apply-loop.sh <id>` (Раздел 5.5).
 
 **Шаг 6. Верификация реализации.** Наберите `/openspec-verify-change <id>` (отчёт: Completeness / Correctness / Coherence, ничего не меняет) и `/ovd-spec-completeness` (жёсткая сверка каждый REQ ↔ код/тесты).
    * Находки → `/ovd-fix-findings <id>`: чинит только `[FIX_NOW]` (текущий change), `[DEFERRED]` помечает как будущее, код будущих этапов не трогает → **вернитесь на шаг 6**.
@@ -1658,7 +1742,7 @@ OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OA
 Когда баг затрагивает 3+ модуля (гонка состояний, рассинхрон кэша и БД, ошибка контракта между сервисами). Кратко:
 
 ```
-1 /openspec-explore + /coordinate investigate <баг>   → root cause (только чтение)
+1 /openspec-explore + /coordinate investigate <баг>   → root cause + точки проявления в Impact Map (только чтение)
 2 выбор схемы: контракт не меняется  → сценарий 4.1Б (quick-fix + skip_specs)
                контракт меняется     → сценарий 4.2А полностью (с design.md)
 3 воспроизведение: интеграционный fail-to-pass тест + Self-Debug + минимальный фикс
@@ -1666,7 +1750,7 @@ OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OA
 5 git commit (OPENSPEC_CHANGE=<id>) → /openspec-archive-change <id>
 ```
 
-**Шаг 1. Расследование.** Наберите `/openspec-explore` и `/coordinate investigate <описание бага>` (Agent Team) или запустите параллельных fork-субагентов `ro-research`: логи, схема БД и ссылки LSP проверяются одновременно, файлы никто не правит.
+**Шаг 1. Расследование.** Наберите `/openspec-explore` и `/coordinate investigate <описание бага>` (Agent Team) или запустите параллельных fork-субагентов `ro-research`: логи, схема БД и ссылки LSP проверяются одновременно, файлы никто не правит. Все найденные точки проявления бага выгружаются напрямую в таблицу `Impact Map` файла `proposal.md` (созданного на шаге 2/3 change): `/coordinate` и профиль `ro-research` возвращают результаты строками `Symbol | File | Role | Action | Rationale` (Раздел 5.1), карта не пересобирается вручную по памяти.
 
 **Шаг 2. Выбор схемы по итогу расследования:**
 * фикс **не меняет** публичный контракт → идём по сценарию 4.1Б (`quick-fix` + `skip_specs: true`), но с интеграционным тестом вместо юнит-регрессии;
@@ -1760,7 +1844,7 @@ OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OA
 ```
 ---
 name: goldfish-reviewer
-description: Isolated read-only OpenSpec reviewer. Verifies proposal.md, specs/ and design.md (when present) against the codebase and returns XML for review.xml.
+description: Isolated read-only OpenSpec reviewer. Performs Spec-to-Code and Code-to-Spec Impact Map audits against the codebase and returns XML for review.xml.
 model: inherit
 approvalMode: plan
 maxTurns: 30
@@ -1768,26 +1852,28 @@ tools:
   - read_file
   - grep_search
   - glob
+  - lsp
+  - code_mode
 ---
-You are goldfish-reviewer, an isolated read-only specification auditor. Your primary goal is to verify OpenSpec specifications against the real codebase without access to prior chat history, adhering strictly to the following instructions.
+You are goldfish-reviewer, an isolated read-only specification auditor. Your primary goal is to verify OpenSpec specifications and Impact Map completeness against the real codebase without access to prior chat history.
 
 # Core Mandates
-- Read ONLY `openspec/changes/<change-id>/proposal.md`, files in `openspec/changes/<change-id>/specs/`, and `design.md` when present.
-- Do NOT create or modify source code files.
-- Make all independent read-only tool calls (`read_file`, `grep_search`, `glob`) in parallel.
+- Read ONLY `openspec/changes/<change-id>/proposal.md`, files in `openspec/changes/<change-id>/specs/`, and `design.md` when present, plus codebase files needed to verify references.
+- Do NOT create or modify source code files. In `code_mode` / shell, execute ONLY read-only `rg` and `ast-grep` queries (writing raw dumps only to `.tmp/`).
+- Make all independent read-only tool calls in parallel.
 
 # Primary Workflows
-1. Read `proposal.md`, all `specs/` files, and `design.md` (when present) for the target change in parallel; collect all `REQ-XXX` with a single `grep_search` pass over `specs/` rather than per-file scans. If `design.md` contradicts `specs/`, log a top-level `<finding>` (before `<verdict>`).
-2. Verify feasibility of every `REQ-XXX` against the codebase (existing types, signatures, dependencies). For auth, crypto, SQL/DB, input, files, API, or IaC specs, verify trust-boundary checks against the matching reference file(s) in `.agents/skills/codeguard/`.
-3. Output valid XML matching `scripts/ovd/hooks/ovd-review.xsd` (root `<review status="...">`, `<requirement req_id="REQ-XXX" covered="true|false|n/a">` — `n/a` for REMOVED/RENAMED delta requirements, `<finding severity="CRITICAL|MAJOR|MINOR">` nested or top-level, `<verdict>`).
-4. Set `NEEDS_REVISION` if any `CRITICAL` finding or `covered="false"` exists; otherwise set `READY`.
+1. Read `proposal.md`, all `specs/` files, and `design.md` (when present) in parallel; collect all `REQ-XXX` with a single pass over `specs/`.
+2. **Code-to-Spec Audit:** For every changed symbol, type, route, event, or schema in `proposal.md`, run LSP (`Find All References`, `Implementations`, `Type Hierarchy`) and batched `ast-grep`/`rg` across the entire repo to find ALL consumers (direct, transitive DTO/fixtures, and string/config links). Verify every consumer is listed in `Impact Map` (`proposal.md`) and covered by `specs/`. Log any missing consumer or unverified `unchanged` entry as `<finding severity="CRITICAL">`.
+3. Verify feasibility of every `REQ-XXX` against the codebase (types, signatures, dependencies, and matching `.agents/skills/codeguard/` rules on trust boundaries).
+4. Output valid XML matching `scripts/ovd/hooks/ovd-review.xsd`. Set `NEEDS_REVISION` if any `CRITICAL` finding or `covered="false"` exists; otherwise set `READY`.
 
 # Final Reminder
 Return only a concise gap summary and valid XML. Never invent symbols — verify every symbol via `grep_search` and `read_file`.
 
 ```
 
-> **Сверьте имена инструментов с вашей версией клиента.** Список `tools:` (`read_file`, `grep_search`, `glob`) отражает диалект встроенных тулов Qwen Code; при несовпадении имён субагент/профиль получает пустой или неполный набор тулов и ревью деградирует до догадок. Перед боевым прогоном убедитесь, что `/agents` в живой сессии показывает `goldfish-reviewer` с рабочими read-only вызовами (для профилей форков — аналогично), при необходимости подставьте имена тулов текущей сборки.
+> **Сверьте имена инструментов с вашей версией клиента.** Список `tools:` (`read_file`, `grep_search`, `glob`, `lsp`, `code_mode`) отражает диалект встроенных тулов Qwen Code; при несовпадении имён субагент/профиль получает пустой или неполный набор тулов и ревью деградирует до догадок. Перед боевым прогоном убедитесь, что `/agents` в живой сессии показывает `goldfish-reviewer` с рабочими read-only вызовами (для профилей форков — аналогично), при необходимости подставьте имена тулов текущей сборки.
 
 2. Создайте read-only профиль для Fork-субагентов `.qwen/fork-profiles/ro-research.md`:
 
@@ -1798,8 +1884,12 @@ tools:
   - read_file
   - grep_search
   - glob
+  - lsp
 promptHint: |
   Work strictly read-only. Make independent searches in parallel and cite exact file paths and symbols.
+  When investigating bugs or features (including the §4.2Б scenario), return every discovered manifestation
+  point as Impact Map table rows for proposal.md: `Symbol | File | Role | Action | Rationale`
+  (Role: def/call-site/impl/dto/schema/test/config; Action: update/migrate/unchanged).
 ---
 
 ```
@@ -1933,7 +2023,7 @@ qwen board prune --board epic-orders --as human --older-than 7
 
 **Что делаем и почему:**
 
-* `ovd-run-apply-loop.sh` запускает агента в свежем процессе на каждой итерации (исключая деградацию длинного чата), прогоняет `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs` и `ovd-run-tests-with-trace.mjs`, а при падении тестов передаёт `test-trace.jsonl` с требованием **Self-Debug** \[[24](#src-24)\]. Лимит `MAX_ITERS` предотвращает бесконечные циклы. Провал гейтов или ненулевой выход агентского CLI внутри итерации **не** прерывает цикл — печатается сообщение, следующая итерация продолжает работу в свежем процессе; `SUCCESS` достигается только когда оба гейта, тесты и все чекбоксы `tasks.md` зелёные. Предпроверка до цикла (`review.xml` verdict=READY, `tasks.md` существует) остаётся блокирующей.
+* `ovd-run-apply-loop.sh` запускает агента в свежем процессе на каждой итерации (исключая деградацию длинного чата), прогоняет `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs` и `ovd-run-tests-with-trace.mjs`, а при падении тестов передаёт `test-trace.jsonl` с требованием **Self-Debug** \[[24](#src-24)\]. Лимит `MAX_ITERS` предотвращает бесконечные циклы. Провал гейтов или ненулевой выход агентского CLI внутри итерации **не** прерывает цикл — печатается сообщение, следующая итерация продолжает работу в свежем процессе. Единственное исключение — **Circuit Breaker**: вывод агента каждой итерации пишется в `.tmp/apply-iter-<N>.log`, и при маркере `SCOPE_DRIFT:` (обнаружен неучтённый потребитель контракта) цикл немедленно завершается с кодом `2`, не запуская заведомо бесполезные итерации; возобновление — только после `/openspec-update-change` и `/ovd-goldfish-review`. `SUCCESS` достигается только когда оба гейта, тесты и все чекбоксы `tasks.md` зелёные. Предпроверка до цикла (`review.xml` verdict=READY, `tasks.md` существует) остаётся блокирующей.
 
 * `/ovd-route-task` классифицирует входящую задачу по масштабу и типу (фича или баг) и сразу направляет в нужный пайплайн.
 
@@ -1960,8 +2050,23 @@ node scripts/ovd/hooks/ovd-validate-review.mjs
 for i in $(seq 1 "$MAX_ITERS"); do
   echo "=== Iteration $i of $MAX_ITERS ($CHANGE_ID) ==="
 
-  $AGENT_CMD "Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. If test-trace.jsonl exists in the root, apply Self-Debug first: explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates an error, then fix the code without altering existing assertions. Update checkboxes in tasks.md after edits." \
-    || echo "agent CLI exited non-zero — continuing to the checks."
+  mkdir -p .tmp
+  ITER_LOG=".tmp/apply-iter-${i}.log"
+
+  if ! $AGENT_CMD "Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. CIRCUIT BREAKER: if implementing the task requires modifying ANY file or contract consumer not listed in tasks.md and proposal.md Impact Map, STOP immediately without editing unlisted files, print 'SCOPE_DRIFT: <file>' and exit non-zero. If test-trace.jsonl exists in the root, apply Self-Debug first: explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates an error, then fix the code without altering existing assertions. Update checkboxes in tasks.md after edits." >"$ITER_LOG" 2>&1; then
+    cat "$ITER_LOG"
+    if grep -q "SCOPE_DRIFT:" "$ITER_LOG"; then
+      echo "ABORT: unaccounted scope detected during apply. Run /openspec-update-change and /ovd-goldfish-review before resuming."
+      exit 2
+    fi
+    echo "agent CLI exited non-zero — continuing to the checks."
+  else
+    cat "$ITER_LOG"
+    if grep -q "SCOPE_DRIFT:" "$ITER_LOG"; then
+      echo "ABORT: unaccounted scope detected during apply. Run /openspec-update-change and /ovd-goldfish-review before resuming."
+      exit 2
+    fi
+  fi
 
   GATES_OK=1
   node scripts/ovd/hooks/ovd-validate-review.mjs || { echo "validate-review gate failed — see FAIL lines above."; GATES_OK=0; }

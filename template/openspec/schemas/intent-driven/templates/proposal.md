@@ -11,10 +11,23 @@ parent_epic: null
 - <Behavioral change 1>
 - <Behavioral change 2>
 
-## Affected Symbols & Boundaries
+## Impact Map (Contract Consumers & Call-Sites)
 
-- `<Module.method / functionName>` — <what changes>
-- Out of scope: <explicit non-goals>
+<!-- Build via exhaustive 3-layer repo traversal:
+1) LSP: Find All References, Implementations, Type Hierarchy
+2) Transitive data flow: DTO/model fields, mappers, serializers, test fixtures
+3) Implicit/string links via batched rg / ast-grep: routes, events, DI tokens, SQL, configs
+Every consumer of every changed symbol/contract MUST appear below. -->
+
+| Target Symbol / Contract | Consumer File / Location | Role (`def` / `call-site` / `impl` / `dto` / `schema` / `test` / `config`) | Action (`update` / `migrate` / `unchanged`) | Required Change or Rationale (if `unchanged`) |
+| :--- | :--- | :--- | :--- | :--- |
+| `<Module.method>` | `src/...` | `def` | `update` | <Exact signature or behavior change> |
+| `<Module.method>` | `src/...` | `call-site` | `update` | <How caller adapts> |
+| `<Module.method>` | `src/...` | `call-site` | `unchanged` | <Why existing call remains valid> |
+
+## Out of Scope
+
+- <Explicit non-goals not connected to changed contracts>
 
 ## Test Integrity
 

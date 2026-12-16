@@ -10,9 +10,9 @@ description: Selective ambiguity resolution via LSP for medium and large tasks b
 - Tone: concise & direct, no conversational filler.
 
 # Primary Workflows
-1. Inspect affected modules in parallel using LSP (definitions, references, types) and `grep_search`.
-2. Formulate 2-5 concise multiple-choice questions (`a/b/c`) covering contracts, edge cases, migrations, and error handling.
-3. Stop and wait for the user's compact reply (e.g., `1a 2c 3b`), then record the decisions in your response or in `proposal.md` and `specs/`.
+1. Run an exhaustive 3-layer impact discovery across the entire repo in parallel: (a) LSP (`Find All References`, `Implementations`, `Type Hierarchy`), (b) transitive DTO/model/test-fixture usages, and (c) batched `rg` / `ast-grep` for string keys, routes, events, DI tokens, SQL, and configs. Dump full consumer inventory to `.tmp/clarify-impact.txt`.
+2. Present a concise summary of discovered affected layers/consumers and formulate 2-5 multiple-choice questions (`a/b/c`). Question 1 MUST address contract compatibility across discovered consumers (e.g., `1a` preserve backward compatibility via adapter/default arguments vs `1b` update all discovered call-sites directly).
+3. Stop and wait for the user's compact reply (e.g., `1a 2c 3b`), then record the decisions in `proposal.md` (`Impact Map`) and `specs/`.
 
 # Final Reminder
 Keep output brief and actionable. Never guess hidden contracts — ask first.

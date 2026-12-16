@@ -111,6 +111,43 @@ for (const entry of targetChanges) {
     }
   }
 
+  // Verify Impact Map completeness and traceability (applies to all schemas, including quick-fix)
+  const tasksPath = path.join(dir, 'tasks.md');
+  if (fs.existsSync(propPath) && fs.existsSync(tasksPath)) {
+    const propText = fs.readFileSync(propPath, 'utf8');
+    const impactSection = propText.match(/## Impact Map[^\n]*\n([\s\S]*?)(?:\n## |$)/)?.[1] || '';
+    const requiredFiles = new Set();
+
+    for (const line of impactSection.split('\n')) {
+      if (!line.trim().startsWith('|') || line.includes(':---')) continue;
+      const cols = line.split('|').map(c => c.trim()).filter(Boolean);
+      // Columns: [Target Symbol, Consumer File/Location, Role, Action, Rationale]
+      if (cols.length >= 4 && /^(update|migrate)$/i.test(cols[3])) {
+        const fileRef = cols[1].replace(/^`|`$/g, '').split(':')[0].trim();
+        if (fileRef && !fileRef.startsWith('<')) requiredFiles.add(fileRef);
+      }
+    }
+
+    // Changes with `skip_specs: true` (docs/tooling-only) are exempt from the non-empty-map
+    // requirement; for quick-fix a code change is mandatory, so the exemption never applies.
+    const osYamlPath = path.join(dir, '.openspec.yaml');
+    const skipSpecs = statusObj.schemaName !== 'quick-fix' && fs.existsSync(osYamlPath) &&
+      /^skip_specs:\s*true\s*$/m.test(fs.readFileSync(osYamlPath, 'utf8'));
+
+    if (requiredFiles.size === 0 && !skipSpecs) {
+      console.error(`FAIL [${entry}]: Impact Map in proposal.md has no valid update/migrate targets`);
+      process.exit(1);
+    }
+
+    const tasksText = fs.readFileSync(tasksPath, 'utf8');
+    for (const reqFile of requiredFiles) {
+      if (!tasksText.includes(reqFile)) {
+        console.error(`FAIL [${entry}]: Impact Map target "${reqFile}" (update/migrate) is missing from tasks.md`);
+        process.exit(1);
+      }
+    }
+  }
+
   if (statusObj.schemaName === 'quick-fix') continue;
 
   const tasksArt = (statusObj.artifacts || []).find(a => a.id === 'tasks');

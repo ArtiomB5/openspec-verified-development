@@ -12,22 +12,26 @@ context: |
 rules:
   proposal:
     - "Specify `parent_epic: <id|null>` at the top of the document."
-    - Describe affected symbols and change boundaries.
+    - "Build the `Impact Map` table via exhaustive 3-layer repo search: (1) LSP (`Find All References`, `Implementations`, `Type Hierarchy`), (2) transitive DTO/model/fixture consumers, and (3) batched `rg`/`ast-grep` for string keys, routes, events, DI tokens, SQL, and configs."
+    - "Record EVERY consumer of every changed symbol/contract in `Impact Map` with an explicit action (`update`, `migrate`, or `unchanged` with concrete rationale)."
   specs:
     - Write verifiable requirements with REQ-XXX identifiers.
     - When designing auth, crypto, SQL/DB, user input, file handling, APIs, or IaC, check the matching domain rules in `.agents/skills/codeguard/` before finalizing specs.
     - For auto-merge into openspec/specs/ on archive, format specs/<capability>/spec.md as delta specs (## ADDED/MODIFIED/REMOVED/RENAMED Requirements + #### Scenario:).
   design:
     - "Conditional artifact: create design.md only for cross-cutting changes (3+ modules), new external dependencies or data-model changes, security/performance/migration complexity, or unresolved technical ambiguity; skip it otherwise and say so."
+    - "Reconcile design decisions against the full `Impact Map` from proposal.md; if repo-wide dependency discovery reveals broader coupling than assumed, update design.md to cover all affected boundaries."
     - Record decisions with rationale and alternatives; for trust-boundary decisions (auth, crypto, SQL/DB, input, files, API, IaC) cite the matching `.agents/skills/codeguard/` rule.
   review:
-    - First analyze gaps and conflicts freely using LSP, then output valid XML conforming to scripts/ovd/hooks/ovd-review.xsd.
+    - "Perform a two-way audit: (1) Spec-to-Code (verify every REQ-XXX against code/LSP) and (2) Code-to-Spec Audit (for every changed symbol/contract in proposal.md, independently run LSP references + batched rg/ast-grep across the entire repo to verify every consumer is accounted for in specs/ and Impact Map)."
+    - "If ANY consumer of a changed contract exists in the repo and is missing from specs/ and Impact Map (or marked `unchanged` without valid proof), emit `<finding severity=\"CRITICAL\">Unaccounted consumer: <file>:<symbol></finding>` and set `verdict=NEEDS_REVISION`."
     - Cover every REQ-XXX from specs/ with a corresponding <requirement> element.
     - For REMOVED/RENAMED delta requirements (no implementation obligation) use covered='n/a'; unlike covered='false' it never blocks verdict=READY.
-    - Record defects not tied to a single requirement (design-vs-specs conflicts, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict>.
+    - Record defects not tied to a single requirement (design-vs-specs conflicts, missing consumers, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict>.
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
     - "Break work into tasks sized at one module/contract boundary (not one import, not several modules); every task must be verifiable by tests and LSP diagnostics."
+    - "Ensure every `update` and `migrate` row from proposal.md `Impact Map` is explicitly mapped to a task and a row in the Coverage Map."
     - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
     - For medium and large tasks, append a "Coverage Map" table (REQ-XXX -> Code File -> Test) at the end.
 
@@ -35,6 +39,7 @@ operations:
   apply:
     guidance:
       - Before implementation, verify that review.xml exists and has verdict=READY (skip for quick-fix).
+      - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file, consumer, or contract dependency that must be changed but is NOT listed in `specs/` and `tasks.md` (`Impact Map`), STOP `apply` immediately. Do NOT expand the plan mid-apply or edit unlisted files; return to `/openspec-update-change` + `/ovd-goldfish-review` to re-run full impact analysis."
       - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
       - "On any test failure or LSP diagnostic error, apply Self-Debug: (1) cite the external signal (`test-trace.jsonl` / LSP), (2) explain the current code behavior and root cause, (3) apply the minimal fix."

@@ -5,7 +5,7 @@ description: Fast bugfix workflow with regression test and LSP checks
 artifacts:
   - id: proposal
     generates: proposal.md
-    description: Symptom, external signal, affected symbol, and root cause
+    description: Symptom, external signal, affected symbol, root cause, and Impact Map
     template: proposal.md
     requires: []
 

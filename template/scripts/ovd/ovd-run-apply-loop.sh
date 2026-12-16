@@ -16,8 +16,23 @@ node scripts/ovd/hooks/ovd-validate-review.mjs
 for i in $(seq 1 "$MAX_ITERS"); do
   echo "=== Iteration $i of $MAX_ITERS ($CHANGE_ID) ==="
 
-  $AGENT_CMD "Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. If test-trace.jsonl exists in the root, apply Self-Debug first: explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates an error, then fix the code without altering existing assertions. Update checkboxes in tasks.md after edits." \
-    || echo "agent CLI exited non-zero — continuing to the checks."
+  mkdir -p .tmp
+  ITER_LOG=".tmp/apply-iter-${i}.log"
+
+  if ! $AGENT_CMD "Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. CIRCUIT BREAKER: if implementing the task requires modifying ANY file or contract consumer not listed in tasks.md and proposal.md Impact Map, STOP immediately without editing unlisted files, print 'SCOPE_DRIFT: <file>' and exit non-zero. If test-trace.jsonl exists in the root, apply Self-Debug first: explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates an error, then fix the code without altering existing assertions. Update checkboxes in tasks.md after edits." >"$ITER_LOG" 2>&1; then
+    cat "$ITER_LOG"
+    if grep -q "SCOPE_DRIFT:" "$ITER_LOG"; then
+      echo "ABORT: unaccounted scope detected during apply. Run /openspec-update-change and /ovd-goldfish-review before resuming."
+      exit 2
+    fi
+    echo "agent CLI exited non-zero — continuing to the checks."
+  else
+    cat "$ITER_LOG"
+    if grep -q "SCOPE_DRIFT:" "$ITER_LOG"; then
+      echo "ABORT: unaccounted scope detected during apply. Run /openspec-update-change and /ovd-goldfish-review before resuming."
+      exit 2
+    fi
+  fi
 
   GATES_OK=1
   node scripts/ovd/hooks/ovd-validate-review.mjs || { echo "validate-review gate failed — see FAIL lines above."; GATES_OK=0; }
