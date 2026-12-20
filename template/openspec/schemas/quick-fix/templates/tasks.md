@@ -1,3 +1,7 @@
+## Targets (must match Impact Map paths in proposal.md — the commit gate cross-checks them)
+
+- `src/...`
+
 ## Tasks
 
 - [ ] 1. Add a failing regression test (`fail-to-pass`) reproducing the bug (do NOT modify existing assertions) and capture the external failure signal.

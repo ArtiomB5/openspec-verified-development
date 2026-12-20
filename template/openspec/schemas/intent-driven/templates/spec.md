@@ -1,6 +1,6 @@
 # Spec: <capability>
 
-Every requirement MUST carry a unique `REQ-XXX` identifier. Use the delta format
+Every requirement MUST carry a unique `REQ-<номер>` identifier (for example `REQ-001`). Use the delta format
 (`## ADDED Requirements`, `### Requirement:`, `#### Scenario:`) so `openspec archive`
 can merge the file into `openspec/specs/<capability>/spec.md`.
 

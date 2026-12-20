@@ -1,6 +1,6 @@
 ---
 name: ovd-fix-findings
-description: Triage /openspec-verify-change, ocr, and security-audit findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched.
+description: "Triage /openspec-verify-change, ocr, and security-audit findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched."
 ---
 # Core Mandates
 - Strictly separate findings into: (A) current-change implementation/security defects and (B) future-stage work (prod rollout, E2E staging, sibling features).

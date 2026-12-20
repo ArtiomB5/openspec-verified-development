@@ -2,7 +2,6 @@
 set -euo pipefail
 
 CHANGE_ID="${1:?Specify change-id, e.g.: ./scripts/ovd/ovd-run-apply-loop.sh add-oauth2}"
-: "${TEST_CMD:?Set TEST_CMD, e.g.: TEST_CMD=\"npm test\"}"
 MAX_ITERS="${MAX_ITERS:-5}"
 AGENT_CMD="${AGENT_CMD:-qwen -p}"
 export OPENSPEC_CHANGE="$CHANGE_ID"
@@ -11,7 +10,40 @@ if [ ! -f "openspec/changes/${CHANGE_ID}/tasks.md" ]; then
   exit 1
 fi
 
+if [ -f "openspec/project-checks.env" ]; then
+  # shellcheck disable=SC1091
+  set -a; source "openspec/project-checks.env"; set +a   # экспорт обязателен: node-гейты читают TEST_CMD из окружения
+fi
+# TEST_CMD может задаваться в project-checks.env — требуем его ПОСЛЕ загрузки env-файла
+: "${TEST_CMD:?Set TEST_CMD (env or openspec/project-checks.env), e.g.: TEST_CMD=\"npm test\"}"
+
+# База сравнения фиксируется ДО цикла: промежуточные git-commit агента внутри итерации
+# не сбрасывают прогресс по targets.txt (иначе git diff HEAD пустел бы и цикл зацикливался)
+START_REF="${BASE_REF:-$(git rev-parse HEAD 2>/dev/null || git hash-object -t tree /dev/null)}"
+
+TARGETS_FILE="openspec/changes/${CHANGE_ID}/targets.txt"
+[ -f "$TARGETS_FILE" ] || { echo "FAIL: missing git-tracked $TARGETS_FILE"; exit 1; }
+# Целостность гейта: targets.txt сверяется через git (diff/index), поэтому он не должен попадать под .gitignore
+if git check-ignore -q "$TARGETS_FILE" 2>/dev/null; then
+  echo "FAIL: $TARGETS_FILE is git-ignored — remove the matching .gitignore rule; the targets gate requires it tracked."
+  exit 1
+fi
 node scripts/ovd/hooks/ovd-validate-review.mjs
+
+# Нормализация списков: CRLF, пробелы, комментарии/пустые строки; детерминированная сортировка
+norm_lines() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | { grep -vE '^(#|$)' || true; } | LC_ALL=C sort -u; }
+changed_files() {
+  {
+    git diff --name-only "$START_REF"
+    git ls-files --others --exclude-standard
+  } | norm_lines
+}
+remaining_targets() { comm -23 <(norm_lines < "$TARGETS_FILE") <(changed_files); }
+
+# AGENT_CMD разбивается по пробелам: аргументы с пробелами внутри кавычек
+# (например --system-prompt "Be terse") НЕ поддерживаются — передавайте их
+# через конфиг клиента или настройте правила разрешений заранее (Headless-примечание ниже)
+read -r -a AGENT_ARGV <<< "$AGENT_CMD"
 
 for i in $(seq 1 "$MAX_ITERS"); do
   echo "=== Iteration $i of $MAX_ITERS ($CHANGE_ID) ==="
@@ -19,32 +51,67 @@ for i in $(seq 1 "$MAX_ITERS"); do
   mkdir -p .tmp
   ITER_LOG=".tmp/apply-iter-${i}.log"
 
-  if ! $AGENT_CMD "Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. CIRCUIT BREAKER: if implementing the task requires modifying ANY file or contract consumer not listed in tasks.md and proposal.md Impact Map, STOP immediately without editing unlisted files, print 'SCOPE_DRIFT: <file>' and exit non-zero. If test-trace.jsonl exists in the root, apply Self-Debug first: explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates an error, then fix the code without altering existing assertions. Update checkboxes in tasks.md after edits." >"$ITER_LOG" 2>&1; then
-    cat "$ITER_LOG"
-    if grep -q "SCOPE_DRIFT:" "$ITER_LOG"; then
-      echo "ABORT: unaccounted scope detected during apply. Run /openspec-update-change and /ovd-goldfish-review before resuming."
-      exit 2
-    fi
-    echo "agent CLI exited non-zero — continuing to the checks."
-  else
-    cat "$ITER_LOG"
-    if grep -q "SCOPE_DRIFT:" "$ITER_LOG"; then
-      echo "ABORT: unaccounted scope detected during apply. Run /openspec-update-change and /ovd-goldfish-review before resuming."
-      exit 2
-    fi
+  # Компактная сводка состояния: остаток по targets.txt (идея state-репрезентаций
+  # RefactorBench [60]: агенту передаётся сводное состояние изменения, а не сырой диффт).
+  # sed -n '1,10p' вместо head: head закрывает пайп и при pipefail роняет скрипт (SIGPIPE)
+  REMAINING=$(remaining_targets | sed -n '1,10p' | tr '\n' ' ')
+  REM_COUNT=$(remaining_targets | wc -l | tr -d ' ')
+  TOTAL_COUNT=$(norm_lines < "$TARGETS_FILE" | wc -l | tr -d ' ')
+  echo "STATE: remaining=${REM_COUNT}/${TOTAL_COUNT} next=[${REMAINING}]"
+
+  PROMPT="CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, run ast-grep run --rewrite with -U (non-interactive) first. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
+
+  set +e
+  "${AGENT_ARGV[@]}" "$PROMPT" >"$ITER_LOG" 2>&1
+  AGENT_RC=$?
+  set -e
+  cat "$ITER_LOG"
+  if grep -qE '^[[:space:]*_`>-]*SCOPE_DRIFT[*_`]*:' "$ITER_LOG"; then
+    echo "ABORT: unaccounted scope detected during apply. Update targets.txt and re-run /ovd-goldfish-review."
+    exit 2
+  fi
+  if [ "$AGENT_RC" -ne 0 ]; then
+    echo "agent CLI exited non-zero (rc=$AGENT_RC) — continuing to the checks."
   fi
 
   GATES_OK=1
+  LEFT=$(remaining_targets)
+  [ -z "$LEFT" ] || { echo "Targets remaining:"; printf '%s\n' "$LEFT" | sed -n '1,10p'; GATES_OK=0; }
+  if [ -n "${RESIDUAL_CMD:-}" ]; then
+    set +e
+    bash -c "$RESIDUAL_CMD"
+    RRC=$?
+    set -e
+    if [ "$RRC" -eq 0 ]; then
+      echo "Residual old pattern remains."
+      GATES_OK=0
+    elif [ "$RRC" -ne 1 ]; then
+      echo "RESIDUAL_CMD error (exit $RRC)."
+      GATES_OK=0
+    fi
+  fi
   node scripts/ovd/hooks/ovd-validate-review.mjs || { echo "validate-review gate failed — see FAIL lines above."; GATES_OK=0; }
   node scripts/ovd/hooks/ovd-check-ast-rules.mjs || { echo "ast-rules gate failed — see DRIFT/FAIL lines above."; GATES_OK=0; }
-
-  if [ "$GATES_OK" = 1 ] && node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs && [ -f "openspec/changes/${CHANGE_ID}/tasks.md" ] && ! grep -qE '^\s*-\s*\[\s\]' "openspec/changes/${CHANGE_ID}/tasks.md"; then
-    echo "SUCCESS: all tasks closed, tests and gates passed on iteration $i."
-    exit 0
+  if [ -n "${TYPECHECK_CMD:-}" ]; then
+    bash -c "$TYPECHECK_CMD" || { echo "TYPECHECK_CMD failed."; GATES_OK=0; }
   fi
 
-  echo "Tasks incomplete or tests failed — details in test-trace.jsonl, continuing to next iteration."
+  TESTS_RAN=0
+  if [ "$GATES_OK" = 1 ]; then
+    TESTS_RAN=1
+    if node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs \
+       && ! grep -qE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' "openspec/changes/${CHANGE_ID}/tasks.md"; then
+      echo "SUCCESS: all targets touched, zero residuals, typecheck/tests/gates passed on iteration $i."
+      exit 0
+    fi
+  fi
+
+  if [ "$TESTS_RAN" = 1 ]; then
+    echo "Tasks incomplete or tests failed — details in test-trace.jsonl, continuing to next iteration."
+  else
+    echo "Gates failed (targets/residual/review/ast/typecheck) — tests were NOT run this iteration, continuing."
+  fi
 done
 
-echo "STOP: reached MAX_ITERS=$MAX_ITERS. Inspect test-trace.jsonl and tasks.md."
+echo "STOP: reached MAX_ITERS=$MAX_ITERS. Inspect .tmp/apply-iter-*.log, test-trace.jsonl and tasks.md."
 exit 1

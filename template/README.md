@@ -88,7 +88,7 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 
 ### YAML-значения с `: `
 
-В `openspec/config.yaml` скаляры с `: ` внутри значения взяты в кавычки (строки 14, 15, 22, 26, 27, 42, 45, 52): правила `parent_epic` и `Impact Map` для `proposal`, условность `design.md` и сверка с `Impact Map` для `design`, двусторонний аудит и неучтённые потребители для `review`, Circuit Breaker и Self-Debug для `apply`, archive-навыки для `archive` (счёт проверяется так: `grep -cE '^\s*-\s*"[^"]*: ' openspec/config.yaml` даёт 7 — строка 27 с экранированными `\"` в шаблон не попадает). Без кавычек YAML читает `: ` внутри значения как ключ, и `openspec update` игнорирует правило и всю `guidance`. Тот же вариант приведён в [руководстве](../GUIDE.md) (Шаг 3) — расхождения между файлом и гайдом нет.
+В `openspec/config.yaml` скаляры с `: ` внутри значения взяты в кавычки (строки 14, 15, 22, 26, 27, 42, 45, 52): правила `parent_epic` и `Impact Map` для `proposal`, условность `design.md` и сверка с `Impact Map` для `design`, двусторонний аудит и неучтённые потребители для `review`, Circuit Breaker и Self-Debug для `apply`, archive-навыки для `archive` (счёт проверяется так: `grep -cE '^\s*-\s*"[^"]*: ' openspec/config.yaml` даёт 7 — строка 27 с экранированными `\"` в шаблон не попадает). Без кавычек YAML читает `: ` внутри значения как ключ, и `openspec update` игнорирует правило и всю `guidance`. Тот же вариант приведён в [руководстве](../guide/03-vnedrenie.md) (Шаг 3) — расхождения между файлом и гайдом нет.
 
 ## Соглашение об именах
 

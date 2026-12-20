@@ -41,13 +41,14 @@ cd "$(git rev-parse --show-toplevel)/template" 2>/dev/null || cd "$(git rev-pars
 | ast-grep | `ast-grep --version \| head -1` | печатает версию. На Linux **не** полагаться на `sg` — имя занято `shadow-utils` |
 | libxml2 | `xmllint --version 2>&1 \| head -1` | `using libxml version …` |
 
-Если чего-то нет — команды установки в README (раздел «Требования») и в `GUIDE.md`, Шаг 1.
+Если чего-то нет — команды установки в README (раздел «Требования») и в `guide/03-vnedrenie.md`, Шаг 1.
 
 ## 2. Целостность файлов каркаса
 
 ```bash
 for p in AGENTS.md QWEN.md THREAT-MODEL.md .gitignore \
-         openspec/config.yaml openspec/schemas/intent-driven/schema.yaml \
+         openspec/config.yaml openspec/project-checks.env.example \
+         openspec/schemas/intent-driven/schema.yaml \
          openspec/schemas/quick-fix/schema.yaml \
          openspec/schemas/intent-driven/templates/review.xml \
          scripts/ovd/hooks/pre-commit scripts/ovd/hooks/ovd-review.xsd \
@@ -56,6 +57,7 @@ for p in AGENTS.md QWEN.md THREAT-MODEL.md .gitignore \
 done
 ```
 
+- [ ] `openspec/project-checks.env` создан из `.example` (`cp openspec/project-checks.env.example openspec/project-checks.env`) и заполнен: `TYPECHECK_CMD` и `TEST_CMD` обязательны (в CI их отсутствие = FAIL), `BASE_REF` обязателен в CI.
 - [ ] `QWEN.md` — **симлинк** на `AGENTS.md` (`ls -l QWEN.md`), а не копия: один источник правил.
 - [ ] `.gitignore` содержит `.tmp/`, `test-trace*.jsonl`, `junit.xml`, `baseline.json` и корневые страховочные паттерны отчётов `security-audit` (`/findings.json`, `/review-result.json`, `/review.sarif`, `/audit.sarif` и др. — см. Шаг 8 руководства).
 - [ ] `openspec/changes/` и `openspec/specs/` существуют (могут быть пустыми, только `README.md`).
@@ -183,7 +185,7 @@ rm -rf openspec/changes/smoke-check .tmp/fixtures
 ## 11. Синхронизация документации
 
 - [ ] `template/README.md` → «Состояние настройки» соответствует фактическому выводу §1–§9.
-- [ ] `GUIDE.md` (Шаг 3) и `openspec/config.yaml` идентичны по содержимому правил (в т.ч. кавычки в §3).
+- [ ] `guide/03-vnedrenie.md` (Шаг 3) и `openspec/config.yaml` идентичны по содержимому правил (в т.ч. кавычки в §3).
 - [ ] Числа файлов внешних навыков в `docs/third-party-skills.md` совпадают с `find … | wc -l`.
 
 ## База: результат прогона на этой машине (2026-12-16)

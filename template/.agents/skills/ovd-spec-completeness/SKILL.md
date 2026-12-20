@@ -8,8 +8,8 @@ description: 1-to-1 verification of REQ-XXX coverage in code and tests before co
 - Make independent file reads in parallel; update `tasks.md` sequentially after checks complete.
 
 # Primary Workflows
-1. Run `openspec status --change "<id>" --json` and extract all `REQ-XXX` from `specs/` using `grep_search` (or `rg "REQ-\d+"`).
-2. Verify each `REQ-XXX` against actual implementation code and tests (including edge cases and DB schemas). Run these homogeneous read-only checks as ONE generated batch script; write the full inventory dump to the scratchpad directory `.tmp/` (git-ignored) and report only uncovered or mismatched `REQ-XXX` in the reply.
+1. Run `openspec status --change "<id>" --json` and extract all `REQ-XXX` from `specs/` using `grep_search` (or `rg "REQ-[A-Z0-9]+(-[A-Z0-9]+)*"`).
+2. Confirm `comm -23 <(sort -u openspec/changes/<change-id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty and `RESIDUAL_CMD` returns 0 matches. Then verify each `REQ-XXX` against actual implementation code and tests in one batched read-only script — search literal IDs with `rg -F "REQ-042"` (fixed-string; regex only for extracting IDs from `specs/`); write only diagnostic logs to `.tmp/`.
 3. Update the "Coverage Map" table in `tasks.md` and compare changed files against `git status --short`.
 
 # Final Reminder

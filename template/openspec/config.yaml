@@ -6,14 +6,18 @@ context: |
   1. Before editing code, use LSP (Go to Definition, Find All References, Diagnostics).
   2. Every requirement in specs/ MUST have a unique ID such as REQ-001, REQ-002.
   3. Do NOT modify or weaken existing test assertions without explicit justification in proposal.md.
-  4. Use `rg` (`grep_search`) for REQ-ID text search and `ast-grep` for structural code search.
+  4. Use `rg` (`grep_search`) for REQ-ID text search — `-F` for literal IDs (`rg -F "REQ-042"`), the regex `REQ-[A-Z0-9]+(-[A-Z0-9]+)*` only for extraction from `specs/`; use `ast-grep` for structural code search.
   5. Self-Debug Rule: when a test fails or a compiler/LSP error occurs, first explain in writing what the code currently does and why the external signal (`test-trace.jsonl`, compiler error, or LSP diagnostic) indicates a mismatch. Never retry blindly without a new external signal.
+  6. Keep `.gitignore` committed: it excludes `test-trace*.jsonl`, `junit.xml`, `.tmp/` — and NEVER `openspec/changes/*/targets.txt` (the commit gate cross-checks it via git; apply-loop fails on an ignored targets file).
 
 rules:
   proposal:
     - "Specify `parent_epic: <id|null>` at the top of the document."
-    - "Build the `Impact Map` table via exhaustive 3-layer repo search: (1) LSP (`Find All References`, `Implementations`, `Type Hierarchy`), (2) transitive DTO/model/fixture consumers, and (3) batched `rg`/`ast-grep` for string keys, routes, events, DI tokens, SQL, and configs."
-    - "Record EVERY consumer of every changed symbol/contract in `Impact Map` with an explicit action (`update`, `migrate`, or `unchanged` with concrete rationale)."
+    - "NEVER store impact scans only in `.tmp/` (git-ignored and lost across fresh sessions / worktrees). Write the exact file list (1 path per line) to git-tracked `openspec/changes/<id>/targets.txt` via `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`)."
+    - "Never estimate counts like `~200 places in 128 files` without enumerating every file in `targets.txt`."
+    - "If `wc -l targets.txt` is `> 10`, apply `ast-grep --rewrite` first instead of editing 100+ files one by one."
+    - "Format Impact Map strictly as 5 columns: Symbol | File | Role | Action (create/update/migrate/unchanged) | Rationale."
+    - "The Impact Map table MUST NOT be empty: at least one row with Action create/update/migrate and a concrete file path — the commit gate rejects empty or placeholder-only tables, quick-fix included."
   specs:
     - Write verifiable requirements with REQ-XXX identifiers.
     - When designing auth, crypto, SQL/DB, user input, file handling, APIs, or IaC, check the matching domain rules in `.agents/skills/codeguard/` before finalizing specs.
@@ -23,23 +27,26 @@ rules:
     - "Reconcile design decisions against the full `Impact Map` from proposal.md; if repo-wide dependency discovery reveals broader coupling than assumed, update design.md to cover all affected boundaries."
     - Record decisions with rationale and alternatives; for trust-boundary decisions (auth, crypto, SQL/DB, input, files, API, IaC) cite the matching `.agents/skills/codeguard/` rule.
   review:
-    - "Perform a two-way audit: (1) Spec-to-Code (verify every REQ-XXX against code/LSP) and (2) Code-to-Spec Audit (for every changed symbol/contract in proposal.md, independently run LSP references + batched rg/ast-grep across the entire repo to verify every consumer is accounted for in specs/ and Impact Map)."
-    - "If ANY consumer of a changed contract exists in the repo and is missing from specs/ and Impact Map (or marked `unchanged` without valid proof), emit `<finding severity=\"CRITICAL\">Unaccounted consumer: <file>:<symbol></finding>` and set `verdict=NEEDS_REVISION`."
+    - "Verify `openspec/changes/<id>/targets.txt` exists in git (not `.tmp/`), is non-empty, and matches a fresh `rg -l` / `TYPECHECK_CMD` check across the repo."
+    - "Perform a two-way audit: (1) Spec-to-Code (verify every REQ-XXX against code/LSP) and (2) Code-to-Spec Audit (for every changed symbol/contract in proposal.md, verify every consumer appears in `targets.txt` and `specs/`)."
+    - "If ANY consumer of a changed contract exists in the repo and is missing from specs/ and Impact Map (or marked `unchanged` without valid proof), emit ONE top-level `<finding severity=\"CRITICAL\">Unaccounted consumers: <file>:<symbol>; ...</finding>` listing every missing consumer, and set `verdict=NEEDS_REVISION`."
     - Cover every REQ-XXX from specs/ with a corresponding <requirement> element.
     - For REMOVED/RENAMED delta requirements (no implementation obligation) use covered='n/a'; unlike covered='false' it never blocks verdict=READY.
-    - Record defects not tied to a single requirement (design-vs-specs conflicts, missing consumers, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict>.
+    - Record defects not tied to a single requirement (design-vs-specs conflicts, missing consumers, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict> — at most 2 top-level findings (XSD maxOccurs="2"); group related defects into one. Findings nested in <requirement> are uncapped.
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
-    - "Break work into tasks sized at one module/contract boundary (not one import, not several modules); every task must be verifiable by tests and LSP diagnostics."
-    - "Ensure every `update` and `migrate` row from proposal.md `Impact Map` is explicitly mapped to a task and a row in the Coverage Map."
+    - "Generate `tasks.md` strictly AFTER `targets.txt` is complete and `review.xml` reaches `verdict=READY`."
+    - "If `wc -l targets.txt > 10`, Task 1.1 MUST run `ast-grep --rewrite` first; remaining files from `comm -23` are batched by module/directory."
+    - "For medium and large tasks, append a Coverage Map table (REQ-XXX -> Code File -> Test) at the end."
     - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
-    - For medium and large tasks, append a "Coverage Map" table (REQ-XXX -> Code File -> Test) at the end.
 
 operations:
   apply:
     guidance:
-      - Before implementation, verify that review.xml exists and has verdict=READY (skip for quick-fix).
-      - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file, consumer, or contract dependency that must be changed but is NOT listed in `specs/` and `tasks.md` (`Impact Map`), STOP `apply` immediately. Do NOT expand the plan mid-apply or edit unlisted files; return to `/openspec-update-change` + `/ovd-goldfish-review` to re-run full impact analysis."
+      - Before implementation, verify `openspec/changes/<id>/targets.txt` exists and `review.xml` has `verdict=READY` (skip `review.xml` only for `quick-fix`).
+      - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file that must be changed but is NOT listed in `targets.txt`, STOP `apply` immediately and update `targets.txt` + `proposal.md` before editing."
+      - "If `wc -l targets.txt > 10`, apply `ast-grep --rewrite` first; NEVER manually edit 100+ files one by one in chat turns."
+      - "Before declaring apply complete, check `comm -23 <(sort -u openspec/changes/<id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty, run `RESIDUAL_CMD` (0 matches), `TYPECHECK_CMD`, and `TEST_CMD`."
       - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
       - "On any test failure or LSP diagnostic error, apply Self-Debug: (1) cite the external signal (`test-trace.jsonl` / LSP), (2) explain the current code behavior and root cause, (3) apply the minimal fix."

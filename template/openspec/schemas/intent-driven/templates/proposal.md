@@ -11,19 +11,19 @@ parent_epic: null
 - <Behavioral change 1>
 - <Behavioral change 2>
 
-## Impact Map (Contract Consumers & Call-Sites)
+## Impact Map (Source of Truth: `targets.txt`)
 
-<!-- Build via exhaustive 3-layer repo traversal:
-1) LSP: Find All References, Implementations, Type Hierarchy
-2) Transitive data flow: DTO/model fields, mappers, serializers, test fixtures
-3) Implicit/string links via batched rg / ast-grep: routes, events, DI tokens, SQL, configs
-Every consumer of every changed symbol/contract MUST appear below. -->
+<!-- DO NOT paste 100+ rows into Markdown and DO NOT save scans in `.tmp/`.
+Enumerate every file (1 path per line) in git-tracked `openspec/changes/<id>/targets.txt`
+using `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`). -->
 
-| Target Symbol / Contract | Consumer File / Location | Role (`def` / `call-site` / `impl` / `dto` / `schema` / `test` / `config`) | Action (`update` / `migrate` / `unchanged`) | Required Change or Rationale (if `unchanged`) |
+- **Targets file:** `openspec/changes/<id>/targets.txt` (`<exact line count via wc -l>`)
+- **Strategy:** `direct` (`<= 10 files`) | `ast-grep --rewrite + tail` (`> 10 files`)
+- **Residual check (`RESIDUAL_CMD`):** `<rg/grep command returning exit 1 when 0 matches remain (ast-grep run --json=compact natively returns 0/1/2; see pre-commit comment)>`
+
+| Target Symbol / Contract | Consumer File / Location | Role (`def`/`call-site`/`impl`/`dto`/`schema`/`test`/`config`) | Action (`create`/`update`/`migrate`/`unchanged`) | Rationale / Strategy |
 | :--- | :--- | :--- | :--- | :--- |
-| `<Module.method>` | `src/...` | `def` | `update` | <Exact signature or behavior change> |
-| `<Module.method>` | `src/...` | `call-site` | `update` | <How caller adapts> |
-| `<Module.method>` | `src/...` | `call-site` | `unchanged` | <Why existing call remains valid> |
+| `<Module.method>` | `src/...` | `def` | `update` | `<Exact change; use ast-grep --rewrite if >10 files>` |
 
 ## Out of Scope
 

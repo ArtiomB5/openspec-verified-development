@@ -32,8 +32,9 @@ function isNonCodeFile(filePath) {
     filePath.startsWith('.qwen/') ||
     filePath.startsWith('.claude/') ||
     filePath.startsWith('.cursor/') ||
-    filePath.startsWith('scripts/ovd/') ||
-    ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore'].includes(filePath)
+    filePath.startsWith('.github/') ||
+    filePath.startsWith('docs/') ||
+    ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore', 'README.md', 'THREAT-MODEL.md', 'LICENSE'].includes(filePath)
   );
 }
 
@@ -44,12 +45,6 @@ if (!fs.existsSync('openspec') && !fs.existsSync('.git')) {
 
 const changesDir = 'openspec/changes';
 if (!fs.existsSync(changesDir)) process.exit(0);
-
-const activeStatuses = getStatusAll();
-if (activeStatuses.length === 0) process.exit(0);
-
-const statusByName = new Map(activeStatuses.map(c => [c.changeName, c]));
-const activeChanges = [...statusByName.keys()];
 
 let stagedFiles;
 try {
@@ -62,6 +57,19 @@ try {
 }
 
 const hasStagedCode = stagedFiles.some(f => !isNonCodeFile(f));
+
+const activeStatuses = getStatusAll();
+if (activeStatuses.length === 0) {
+  // Fail-closed: код в индексе без активного change — незадекларированная правка
+  if (hasStagedCode) {
+    console.error('FAIL: staged code with no active OpenSpec change. Create a change (`openspec new change <id>`) or commit docs/artifacts separately.');
+    process.exit(1);
+  }
+  process.exit(0);
+}
+
+const statusByName = new Map(activeStatuses.map(c => [c.changeName, c]));
+const activeChanges = [...statusByName.keys()];
 
 const explicitChange = process.env.OPENSPEC_CHANGE;
 const stagedChanges = new Set(
@@ -112,38 +120,45 @@ for (const entry of targetChanges) {
   }
 
   // Verify Impact Map completeness and traceability (applies to all schemas, including quick-fix)
+  const osYamlPath = path.join(dir, '.openspec.yaml');
+  const skipSpecs = statusObj.schemaName !== 'quick-fix' && fs.existsSync(osYamlPath) &&
+    /^skip_specs:\s*true\s*$/m.test(fs.readFileSync(osYamlPath, 'utf8'));
   const tasksPath = path.join(dir, 'tasks.md');
-  if (fs.existsSync(propPath) && fs.existsSync(tasksPath)) {
+  if (fs.existsSync(propPath)) {
     const propText = fs.readFileSync(propPath, 'utf8');
     const impactSection = propText.match(/## Impact Map[^\n]*\n([\s\S]*?)(?:\n## |$)/)?.[1] || '';
     const requiredFiles = new Set();
 
     for (const line of impactSection.split('\n')) {
       if (!line.trim().startsWith('|') || line.includes(':---')) continue;
-      const cols = line.split('|').map(c => c.trim()).filter(Boolean);
-      // Columns: [Target Symbol, Consumer File/Location, Role, Action, Rationale]
-      if (cols.length >= 4 && /^(update|migrate)$/i.test(cols[3])) {
-        const fileRef = cols[1].replace(/^`|`$/g, '').split(':')[0].trim();
+      const trimmedRow = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+      const cols = trimmedRow.split(/(?<!\\)\|/).map(c => c.trim());
+      if (/^Target Symbol/i.test(cols[0] || '')) continue;
+      if (cols.length < 5) {
+        console.error(`FAIL [${entry}]: Impact Map row has ${cols.length} columns (expected 5: Symbol | File | Role | Action | Rationale)`);
+        process.exit(1);
+      }
+      const action = cols[3].replace(/^`|`$/g, '').trim();
+      if (/^(create|add|update|migrate)$/i.test(action)) {
+        const fileRef = cols[1].replace(/^`|`$/g, '').replace(/:\d+(?:-\d+)?$/, '').trim();
         if (fileRef && !fileRef.startsWith('<')) requiredFiles.add(fileRef);
       }
     }
 
-    // Changes with `skip_specs: true` (docs/tooling-only) are exempt from the non-empty-map
-    // requirement; for quick-fix a code change is mandatory, so the exemption never applies.
-    const osYamlPath = path.join(dir, '.openspec.yaml');
-    const skipSpecs = statusObj.schemaName !== 'quick-fix' && fs.existsSync(osYamlPath) &&
-      /^skip_specs:\s*true\s*$/m.test(fs.readFileSync(osYamlPath, 'utf8'));
-
     if (requiredFiles.size === 0 && !skipSpecs) {
-      console.error(`FAIL [${entry}]: Impact Map in proposal.md has no valid update/migrate targets`);
+      console.error(`FAIL [${entry}]: Impact Map in proposal.md has no valid create/update/migrate targets`);
       process.exit(1);
     }
 
-    const tasksText = fs.readFileSync(tasksPath, 'utf8');
-    for (const reqFile of requiredFiles) {
-      if (!tasksText.includes(reqFile)) {
-        console.error(`FAIL [${entry}]: Impact Map target "${reqFile}" (update/migrate) is missing from tasks.md`);
-        process.exit(1);
+    if (fs.existsSync(tasksPath)) {
+      const tasksText = fs.readFileSync(tasksPath, 'utf8');
+      for (const reqFile of requiredFiles) {
+        const escFile = reqFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const inTasks = new RegExp('(?:^|[\\s`(|])' + escFile + '(?:$|[\\s`)|,;:])', 'm').test(tasksText);
+        if (!inTasks) {
+          console.error(`FAIL [${entry}]: Impact Map target "${reqFile}" (create/update/migrate) is missing from tasks.md`);
+          process.exit(1);
+        }
       }
     }
   }
@@ -151,7 +166,8 @@ for (const entry of targetChanges) {
   if (statusObj.schemaName === 'quick-fix') continue;
 
   const tasksArt = (statusObj.artifacts || []).find(a => a.id === 'tasks');
-  const hasTasks = tasksArt ? tasksArt.status === 'done' : fs.existsSync(path.join(dir, 'tasks.md'));
+  // Наличие файла первично: статус артефакта может быть blocked при существующем tasks.md
+  const hasTasks = fs.existsSync(path.join(dir, 'tasks.md')) || tasksArt?.status === 'done';
   const reviewPath = path.join(dir, 'review.xml');
 
   if ((hasTasks || hasStagedCode) && !fs.existsSync(reviewPath)) {
@@ -190,26 +206,65 @@ for (const entry of targetChanges) {
   }
 
   const reqTags = [...cleanXml.matchAll(/<requirement\b([^>]*)>/g)].map(m => m[1]);
+  // Пустой review.xml — покрытие «пустотой истинно», гейт не должен пропускать такой READY
+  if (verdict === 'READY' && reqTags.length === 0 && !skipSpecs) {
+    console.error(`FAIL [${entry}]: verdict=READY with zero <requirement> elements (vacuous coverage); changes without spec deltas must set skip_specs: true`);
+    process.exit(1);
+  }
+  // Defensive-дубликат XSD-капа (top-level finding maxOccurs=2): считаем findings вне <requirement>
+  {
+    const reqRe = /<requirement\b[^>]*\/>|<requirement\b[\s\S]*?<\/requirement>/g;
+    let reqEnd = 0, m;
+    while ((m = reqRe.exec(cleanXml)) !== null) reqEnd = m.index + m[0].length;
+    const verdictPos = cleanXml.indexOf('<verdict');
+    const tail = cleanXml.slice(reqEnd, verdictPos === -1 ? cleanXml.length : verdictPos);
+    const topLevelFindings = (tail.match(/<finding\b/g) || []).length;
+    if (topLevelFindings > 2) {
+      console.error(`FAIL [${entry}]: ${topLevelFindings} top-level <finding> elements (XSD maxOccurs=2) — group related defects into one finding`);
+      process.exit(1);
+    }
+  }
   if (verdict === 'READY' && reqTags.some(attrs => /\bcovered=["'](false|0)["']/.test(attrs))) {
     console.error(`FAIL [${entry}]: verdict=READY is invalid when uncovered requirements exist (covered="false")`);
     process.exit(1);
   }
 
+  // Грамматика REQ-ID каноническая и должна совпадать с ovd-review.xsd (REQ-[A-Z0-9]+(-[A-Z0-9]+)*)
+  const reqIdRe = /\b(REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b/g;
   const xmlReqIds = new Set(
-    reqTags.map(attrs => attrs.match(/\breq_id=["'](REQ-\d+)["']/)?.[1]).filter(Boolean)
+    reqTags.map(attrs => attrs.match(/\breq_id=["'](REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)["']/)?.[1]).filter(Boolean)
   );
 
   const specReqs = new Set();
+  const retiredReqs = new Set(); // REQ из дельта-секций REMOVED/RENAMED — только для них допустимо covered="n/a"
   const specsDir = path.join(dir, 'specs');
-  if (fs.existsSync(specsDir)) {
+  if (!fs.existsSync(specsDir)) {
+    if (!skipSpecs) {
+      console.error(`FAIL [${entry}]: specs/ directory is missing (intent-driven requires delta specs; set skip_specs: true in .openspec.yaml for doc/tooling changes)`);
+      process.exit(1);
+    }
+  } else {
     for (const f of listMarkdownFiles(specsDir)) {
-      for (const m of fs.readFileSync(f, 'utf8').matchAll(/\b(REQ-\d+)\b/g)) {
-        specReqs.add(m[1]);
-        if (!xmlReqIds.has(m[1])) {
-          console.error(`FAIL [${entry}]: ${m[1]} from specs/ is not covered by <requirement> in review.xml`);
-          process.exit(1);
+      const cleanSpec = fs.readFileSync(f, 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/```[\s\S]*?```/g, '');
+      let section = '';
+      for (const line of cleanSpec.split('\n')) {
+        const h = line.match(/^##\s+(.*)$/);
+        if (h) { section = h[1].trim().toUpperCase(); continue; }
+        for (const m of line.matchAll(reqIdRe)) {
+          specReqs.add(m[1]);
+          if (section.startsWith('REMOVED') || section.startsWith('RENAMED')) retiredReqs.add(m[1]);
+          if (!xmlReqIds.has(m[1])) {
+            console.error(`FAIL [${entry}]: ${m[1]} from specs/ is not covered by <requirement> in review.xml`);
+            process.exit(1);
+          }
         }
       }
+    }
+    if (specReqs.size === 0 && !skipSpecs) {
+      console.error(`FAIL [${entry}]: specs/ contains no REQ-XXX identifiers (set skip_specs: true if no deltas)`);
+      process.exit(1);
     }
   }
 
@@ -217,6 +272,17 @@ for (const entry of targetChanges) {
     if (!specReqs.has(id)) {
       console.error(`FAIL [${entry}]: stale req_id="${id}" in review.xml not found in specs/`);
       process.exit(1);
+    }
+  }
+
+  if (verdict === 'READY') {
+    for (const attrs of reqTags) {
+      const id = attrs.match(/\breq_id=["'](REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)["']/)?.[1];
+      const covered = attrs.match(/\bcovered=["']([^"']+)["']/)?.[1];
+      if (covered === 'n/a' && id && !retiredReqs.has(id)) {
+        console.error(`FAIL [${entry}]: covered="n/a" on ${id} is only valid for REMOVED/RENAMED delta requirements`);
+        process.exit(1);
+      }
     }
   }
 }

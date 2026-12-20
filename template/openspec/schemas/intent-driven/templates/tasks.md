@@ -1,13 +1,14 @@
 ## 1. Implementation
 
-- [ ] 1.1 <Implement one vertical slice at module/contract scope per `specs/` (single-file slice is fine); batch its read-only checks into one script.>
-- [ ] 1.2 <Add or extend tests covering the new behavior.>
+- [ ] 1.1 *(If `wc -l targets.txt > 10`)* Run `ast-grep run --pattern '<p>' --rewrite '<r>' -l <lang> -U` first (`-U`/`--update-all` — неинтерактивная in-place правка; `-i`/`--interactive` только в живой сессии — в headless-цикле он виснет/падает), then inspect remaining files with `comm -23`.
+- [ ] 1.2 <Edit remaining module/contract slice from `openspec/changes/<id>/targets.txt`.>
+- [ ] 1.3 <Add or extend tests covering the new behavior.>
 
-## 2. Verification
+## 2. Merge-Readiness Verification
 
-- [ ] 2.1 Verify LSP diagnostics are clean for every touched symbol.
-- [ ] 2.2 Run `scripts/ovd/hooks/ovd-run-tests-with-trace.mjs` and apply Self-Debug on any failure.
-- [ ] 2.3 Compare `git status --short` against the files listed here.
+- [ ] 2.1 Confirm `comm -23 <(sort -u openspec/changes/<id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty.
+- [ ] 2.2 Confirm `RESIDUAL_CMD` returns 0 remaining old occurrences.
+- [ ] 2.3 Run repository-wide `TYPECHECK_CMD` and `scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`.
 
 ## Coverage Map (REQ -> Code -> Test)
 

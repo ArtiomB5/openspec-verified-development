@@ -42,17 +42,23 @@
             <xs:attribute name="req_id" use="required">
               <xs:simpleType>
                 <xs:restriction base="xs:string">
-                  <xs:pattern value="REQ-[0-9]+"/>
+                  <xs:minLength value="1"/>
+                  <xs:pattern value="REQ-[A-Z0-9]+(-[A-Z0-9]+)*"/>
                 </xs:restriction>
               </xs:simpleType>
             </xs:attribute>
             <xs:attribute name="covered" type="CoveredType" use="required"/>
           </xs:complexType>
         </xs:element>
-        <xs:element name="finding" type="FindingType" minOccurs="0" maxOccurs="unbounded"/>
+        <!-- Кап для top-level findings: смежные дефекты группируются в один finding; вложенные в <requirement> не ограничены -->
+        <xs:element name="finding" type="FindingType" minOccurs="0" maxOccurs="2"/>
         <xs:element name="verdict" type="VerdictType"/>
       </xs:sequence>
       <xs:attribute name="status" type="VerdictType" use="required"/>
     </xs:complexType>
+    <xs:unique name="uniqueReqId">
+      <xs:selector xpath="requirement"/>
+      <xs:field xpath="@req_id"/>
+    </xs:unique>
   </xs:element>
 </xs:schema>
