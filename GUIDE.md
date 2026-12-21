@@ -12,7 +12,7 @@
 
 → [guide/01-instrumenty.md](guide/01-instrumenty.md)
 
-## 2. Матрица 18 проблем и решений
+## 2. Матрица 21 проблемы и решений
 
 → [guide/02-matrica-problem.md](guide/02-matrica-problem.md)
 
@@ -35,3 +35,7 @@
 ## 7. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
 
 → [guide/07-qa-check.md](guide/07-qa-check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: `breeze`/`flight`).
+
+## 8. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
+
+→ [guide/08-bezopasnost.md](guide/08-bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.

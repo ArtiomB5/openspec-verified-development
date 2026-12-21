@@ -1,0 +1,922 @@
+<!doctype html><html lang="en"><head><meta name="description" content="Comprehensive vulnerability database for your open source projects and dependencies."><meta name="viewport" content="width=device-width,initial-scale=1"><script>
+    
+    
+    
+    const theme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', theme);</script><link rel="icon" type="image/png" href="/static/img/favicon-32x32.png" sizes="32x32"><link rel="icon" type="image/png" href="/static/img/favicon-16x16.png" sizes="16x16"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="alternate" type="application/rss+xml" title="RSS Feed" href="/blog/index.xml"><link rel="preload" href="https://fonts.googleapis.com/css?family=Material+Icons&display=block" as="style" onload="this.onload=null;this.rel='stylesheet'"><link rel="preload" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;700&family=Overpass:ital,wght@0,400;0,700;1,400&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Material+Icons&display=block"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass+Mono:wght@400;700&family=Overpass:ital,wght@0,400;0,700;1,400&display=swap"></noscript><meta charset="utf-8"><title id="title">OSV - Open Source Vulnerabilities</title><script async src="https://www.googletagmanager.com/gtag/js?id=G-ZXG9G6HTBR"></script><script>window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+
+    gtag('config', 'G-ZXG9G6HTBR', { 'anonymize_ip': true });</script>
+<link rel="preload" fetchpriority="high" as="image" href="/static/img/background-1.webp" type="image/webp">
+<link rel="preload" fetchpriority="high" as="image" href="/static/img/background-2.webp" type="image/webp">
+<link rel="preload" fetchpriority="high" as="image" href="/static/img/external-link.svg" type="image/webp">
+
+<link rel="preload" fetchpriority="high" as="image" href="/static/img/footer-decoration.webp" type="image/webp"
+      media="(min-width: 768px)" onload="this.media='all'">
+<noscript>
+  <link rel="stylesheet" href="/static/img/footer-decoration.webp" type="image/webp">
+</noscript>
+<script defer="defer" src="/static/vendors.d361dd24d7b04d15ef39.js"></script><script defer="defer" src="/static/main.77a8a8d76cfd87248621.js"></script><link href="/static/main.c7eba390f7630c62e89f.css" rel="stylesheet"></head><body><div class="wrapper decorated"><header class="top-bar"><div class="logo"><a href="/" aria-label="Home page"><img alt="OSV logo" class="logo-img-light" src="/static/img/logo.png" srcset="/static/img/logo.png, /static/img/logo@4x.png 4x" width="54" height="20"> <img alt="OSV logo" class="logo-img-dark" src="/static/img/logo-dark.png" srcset="/static/img/logo-dark.png, /static/img/logo-dark@4x.png 4x" width="54" height="20"></a></div><input type="checkbox" id="hamburger-checkbox" aria-label="Hamburger Menu"> <label class="hamburger" for="hamburger-checkbox"><span></span> <span></span> <span></span></label><ul class="tabs"><li class=" page-link"><a href="/list">Vulnerability Database</a></li><li class=" page-link"><a href="/blog">Blog</a></li><li class=" page-link external-link"><a href="https://google.github.io/osv.dev/faq/" target="_blank">FAQ</a></li><li class=" page-link external-link"><a href="https://google.github.io/osv.dev/" target="_blank">Docs</a></li><ul class="push social-icons"><li class="search-container-nav"><div class="search-toggle-container"><form class="search-form search-suggestions-container" action="/list"><input name="q" class="search-input" placeholder="Search vulnerabilities..." maxlength="300" autocomplete="off"> <button type="submit" class="search-submit" aria-label="Search"><span class="material-icons">arrow_forward</span></button></form><button class="search-toggle" aria-label="Toggle search" aria-expanded="false"><span class="material-icons">search</span></button></div></li><li class="theme-toggle-container"><button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle theme"><span class="material-icons icon-light-mode">light_mode</span> <span class="material-icons icon-dark-mode">dark_mode</span></button></li><li class="github-container"><a class="logo-img" href="https://github.com/google/osv.dev" target="_blank" aria-label="Go to our github page"><img class="logo-link" src="/static/img/github-mark-white.svg" alt="Github Logo" width="24" height="24"></a></li></ul></ul></header> 
+<div class="mdc-layout-grid home-page">
+  <div class="mdc-layout-grid__inner">
+    <div class="mdc-layout-grid__cell--span-12 hero">
+      <h1 class="title">A distributed vulnerability database for Open Source</h1>
+      <div class="explainer">
+        <p>An open, precise, and distributed approach to producing and consuming vulnerability information for
+          open
+          source.
+        </p>
+      </div>
+      <div class="cta">
+        <a class="cta-primary link-button" href="/list">
+          <span class="material-icons" style="margin-right: 8px;">search</span>
+          Search Vulnerability Database
+        </a>
+        <a class="cta-primary link-button" href="#use-the-api">Use the API</a>
+      </div>
+      <div class="cta">
+        <a class="cta-primary link-button" href="#use-vulnerability-scanner">Vulnerability Scanner</a>
+        <a class="cta-primary link-button" href="#use-remediation-tools">Remediation Tools</a>
+        <a class="cta-primary link-button" href="#use-the-github-workflows">GitHub Workflows</a>
+      </div>
+    </div>
+    <div class="mdc-layout-grid__cell--span-12 ecosystems-section">
+      <h2 class="heading">Ecosystems</h2>
+      <div class="ecosystem-counts-wrapper">
+        <div class="ecosystems-line-mid"></div>
+        <div class="ecosystems-line-0"></div>
+        <div class="ecosystems-line-1"></div>
+        <div class="ecosystems-line-2"></div>
+        <div class="ecosystems-line-3"></div>
+        <dl class="ecosystem-counts">
+          
+          <dt class="ecosystem-name">AlmaLinux</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=AlmaLinux">
+              <span class="ecosystem-count" style="
+                      width: 59.516548198453px; height: 59.516548198453px; line-height: 59.516548198453px">
+                7119
+                <span class="tooltip" style="
+                       top: -34.7582740992265px;">
+                  View AlmaLinux vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Alpaquita</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Alpaquita">
+              <span class="ecosystem-count" style="
+                      width: 66.73128577456562px; height: 66.73128577456562px; line-height: 66.73128577456562px">
+                20865
+                <span class="tooltip" style="
+                       top: -38.36564288728281px;">
+                  View Alpaquita vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Alpine</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Alpine">
+              <span class="ecosystem-count" style="
+                      width: 63.11421318649171px; height: 63.11421318649171px; line-height: 63.11421318649171px">
+                12170
+                <span class="tooltip" style="
+                       top: -36.557106593245855px;">
+                  View Alpine vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Android</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Android">
+              <span class="ecosystem-count" style="
+                      width: 55.79472590520125px; height: 55.79472590520125px; line-height: 55.79472590520125px">
+                4088
+                <span class="tooltip" style="
+                       top: -32.89736295260062px;">
+                  View Android vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Azure Linux</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Azure%20Linux">
+              <span class="ecosystem-count" style="
+                      width: 67.55544115243588px; height: 67.55544115243588px; line-height: 67.55544115243588px">
+                23592
+                <span class="tooltip" style="
+                       top: -38.77772057621794px;">
+                  View Azure Linux vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">BellSoft Hardened Containers</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=BellSoft%20Hardened%20Containers">
+              <span class="ecosystem-count" style="
+                      width: 47.005165446847px; height: 47.005165446847px; line-height: 47.005165446847px">
+                1103
+                <span class="tooltip" style="
+                       top: -28.5025827234235px;">
+                  View BellSoft Hardened Containers vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Bitnami</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Bitnami">
+              <span class="ecosystem-count" style="
+                      width: 62.47555884719016px; height: 62.47555884719016px; line-height: 62.47555884719016px">
+                11065
+                <span class="tooltip" style="
+                       top: -36.23777942359508px;">
+                  View Bitnami vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Chainguard</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Chainguard">
+              <span class="ecosystem-count" style="
+                      width: 95.37445539777872px; height: 95.37445539777872px; line-height: 95.37445539777872px">
+                1490901
+                <span class="tooltip" style="
+                       top: -52.68722769888936px;">
+                  View Chainguard vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">CleanStart</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=CleanStart">
+              <span class="ecosystem-count" style="
+                      width: 67.26632640826902px; height: 67.26632640826902px; line-height: 67.26632640826902px">
+                22597
+                <span class="tooltip" style="
+                       top: -38.63316320413451px;">
+                  View CleanStart vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">crates.io</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=crates.io">
+              <span class="ecosystem-count" style="
+                      width: 54.176655142718076px; height: 54.176655142718076px; line-height: 54.176655142718076px">
+                3212
+                <span class="tooltip" style="
+                       top: -32.08832757135904px;">
+                  View crates.io vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Debian</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Debian">
+              <span class="ecosystem-count" style="
+                      width: 75.73062036199124px; height: 75.73062036199124px; line-height: 75.73062036199124px">
+                79787
+                <span class="tooltip" style="
+                       top: -42.86531018099562px;">
+                  View Debian vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Docker Hardened Images</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Docker%20Hardened%20Images">
+              <span class="ecosystem-count" style="
+                      width: 58.515183863208485px; height: 58.515183863208485px; line-height: 58.515183863208485px">
+                6132
+                <span class="tooltip" style="
+                       top: -34.25759193160424px;">
+                  View Docker Hardened Images vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Echo</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Echo">
+              <span class="ecosystem-count" style="
+                      width: 61.9050300611633px; height: 61.9050300611633px; line-height: 61.9050300611633px">
+                10163
+                <span class="tooltip" style="
+                       top: -35.95251503058165px;">
+                  View Echo vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">GIT</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=GIT">
+              <span class="ecosystem-count" style="
+                      width: 79.08839066392136px; height: 79.08839066392136px; line-height: 79.08839066392136px">
+                131606
+                <span class="tooltip" style="
+                       top: -44.54419533196068px;">
+                  View GIT vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">GitHub Actions</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=GitHub%20Actions">
+              <span class="ecosystem-count" style="
+                      width: 30px; height: 30px; line-height: 30px">
+                65
+                <span class="tooltip" style="
+                       top: -20px;">
+                  View GitHub Actions vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Go</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Go">
+              <span class="ecosystem-count" style="
+                      width: 61.8573274615431px; height: 61.8573274615431px; line-height: 61.8573274615431px">
+                10091
+                <span class="tooltip" style="
+                       top: -35.92866373077155px;">
+                  View Go vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Hackage</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Hackage">
+              <span class="ecosystem-count" style="
+                      width: 30px; height: 30px; line-height: 30px">
+                44
+                <span class="tooltip" style="
+                       top: -20px;">
+                  View Hackage vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Hex</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Hex">
+              <span class="ecosystem-count" style="
+                      width: 42.384857785394125px; height: 42.384857785394125px; line-height: 42.384857785394125px">
+                554
+                <span class="tooltip" style="
+                       top: -26.192428892697063px;">
+                  View Hex vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Julia</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Julia">
+              <span class="ecosystem-count" style="
+                      width: 53.296229078262044px; height: 53.296229078262044px; line-height: 53.296229078262044px">
+                2817
+                <span class="tooltip" style="
+                       top: -31.648114539131022px;">
+                  View Julia vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Linux</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Linux">
+              <span class="ecosystem-count" style="
+                      width: 70.04011620619168px; height: 70.04011620619168px; line-height: 70.04011620619168px">
+                34166
+                <span class="tooltip" style="
+                       top: -40.02005810309584px;">
+                  View Linux vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Mageia</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Mageia">
+              <span class="ecosystem-count" style="
+                      width: 58.92889086507418px; height: 58.92889086507418px; line-height: 58.92889086507418px">
+                6522
+                <span class="tooltip" style="
+                       top: -34.46444543253709px;">
+                  View Mageia vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Maven</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Maven">
+              <span class="ecosystem-count" style="
+                      width: 59.6305559464369px; height: 59.6305559464369px; line-height: 59.6305559464369px">
+                7241
+                <span class="tooltip" style="
+                       top: -34.81527797321845px;">
+                  View Maven vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">MinimOS</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=MinimOS">
+              <span class="ecosystem-count" style="
+                      width: 81.53818819038541px; height: 81.53818819038541px; line-height: 81.53818819038541px">
+                189604
+                <span class="tooltip" style="
+                       top: -45.769094095192706px;">
+                  View MinimOS vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">npm</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=npm">
+              <span class="ecosystem-count" style="
+                      width: 82.94731287555514px; height: 82.94731287555514px; line-height: 82.94731287555514px">
+                233915
+                <span class="tooltip" style="
+                       top: -46.47365643777757px;">
+                  View npm vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">NuGet</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=NuGet">
+              <span class="ecosystem-count" style="
+                      width: 50.98463173922725px; height: 50.98463173922725px; line-height: 50.98463173922725px">
+                1996
+                <span class="tooltip" style="
+                       top: -30.492315869613623px;">
+                  View NuGet vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">opam</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=opam">
+              <span class="ecosystem-count" style="
+                      width: 30px; height: 30px; line-height: 30px">
+                38
+                <span class="tooltip" style="
+                       top: -20px;">
+                  View opam vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">openEuler</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=openEuler">
+              <span class="ecosystem-count" style="
+                      width: 62.130929047346626px; height: 62.130929047346626px; line-height: 62.130929047346626px">
+                10511
+                <span class="tooltip" style="
+                       top: -36.06546452367331px;">
+                  View openEuler vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">openSUSE</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=openSUSE">
+              <span class="ecosystem-count" style="
+                      width: 65.10382456285039px; height: 65.10382456285039px; line-height: 65.10382456285039px">
+                16371
+                <span class="tooltip" style="
+                       top: -37.551912281425196px;">
+                  View openSUSE vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">OSS-Fuzz</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=OSS-Fuzz">
+              <span class="ecosystem-count" style="
+                      width: 55.78651457767888px; height: 55.78651457767888px; line-height: 55.78651457767888px">
+                4083
+                <span class="tooltip" style="
+                       top: -32.893257288839436px;">
+                  View OSS-Fuzz vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Packagist</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Packagist">
+              <span class="ecosystem-count" style="
+                      width: 59.860086632419474px; height: 59.860086632419474px; line-height: 59.860086632419474px">
+                7493
+                <span class="tooltip" style="
+                       top: -34.93004331620973px;">
+                  View Packagist vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">PyPI</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=PyPI">
+              <span class="ecosystem-count" style="
+                      width: 68.39582233984767px; height: 68.39582233984767px; line-height: 68.39582233984767px">
+                26740
+                <span class="tooltip" style="
+                       top: -39.197911169923835px;">
+                  View PyPI vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Red Hat</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Red%20Hat">
+              <span class="ecosystem-count" style="
+                      width: 68.38376758311291px; height: 68.38376758311291px; line-height: 68.38376758311291px">
+                26692
+                <span class="tooltip" style="
+                       top: -39.19188379155646px;">
+                  View Red Hat vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Red Hat Lightwell</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Red%20Hat%20Lightwell">
+              <span class="ecosystem-count" style="
+                      width: 41.31009584714087px; height: 41.31009584714087px; line-height: 41.31009584714087px">
+                472
+                <span class="tooltip" style="
+                       top: -25.655047923570436px;">
+                  View Red Hat Lightwell vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Rocky Linux</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Rocky%20Linux">
+              <span class="ecosystem-count" style="
+                      width: 57.68830374570334px; height: 57.68830374570334px; line-height: 57.68830374570334px">
+                5421
+                <span class="tooltip" style="
+                       top: -33.84415187285167px;">
+                  View Rocky Linux vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Root</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Root">
+              <span class="ecosystem-count" style="
+                      width: 66.78796289847347px; height: 66.78796289847347px; line-height: 66.78796289847347px">
+                21042
+                <span class="tooltip" style="
+                       top: -38.39398144923673px;">
+                  View Root vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">RubyGems</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=RubyGems">
+              <span class="ecosystem-count" style="
+                      width: 57.84730348203888px; height: 57.84730348203888px; line-height: 57.84730348203888px">
+                5551
+                <span class="tooltip" style="
+                       top: -33.92365174101944px;">
+                  View RubyGems vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">SUSE</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=SUSE">
+              <span class="ecosystem-count" style="
+                      width: 68.37118747127674px; height: 68.37118747127674px; line-height: 68.37118747127674px">
+                26642
+                <span class="tooltip" style="
+                       top: -39.18559373563837px;">
+                  View SUSE vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">SwiftURL</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=SwiftURL">
+              <span class="ecosystem-count" style="
+                      width: 30px; height: 30px; line-height: 30px">
+                65
+                <span class="tooltip" style="
+                       top: -20px;">
+                  View SwiftURL vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">TuxCare</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=TuxCare">
+              <span class="ecosystem-count" style="
+                      width: 69.33071454810002px; height: 69.33071454810002px; line-height: 69.33071454810002px">
+                30738
+                <span class="tooltip" style="
+                       top: -39.66535727405001px;">
+                  View TuxCare vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Ubuntu</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Ubuntu">
+              <span class="ecosystem-count" style="
+                      width: 75.54526679088886px; height: 75.54526679088886px; line-height: 75.54526679088886px">
+                77613
+                <span class="tooltip" style="
+                       top: -42.77263339544443px;">
+                  View Ubuntu vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">Wolfi</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=Wolfi">
+              <span class="ecosystem-count" style="
+                      width: 85.97562835097511px; height: 85.97562835097511px; line-height: 85.97562835097511px">
+                367347
+                <span class="tooltip" style="
+                       top: -47.98781417548756px;">
+                  View Wolfi vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+          <dt class="ecosystem-name">WordPress</dt>
+          <dd class="ecosystem-count-wrapper">
+            <a href="/list?ecosystem=WordPress">
+              <span class="ecosystem-count" style="
+                      width: 69.67988416921445px; height: 69.67988416921445px; line-height: 69.67988416921445px">
+                32380
+                <span class="tooltip" style="
+                       top: -39.83994208460722px;">
+                  View WordPress vulnerabilities
+                </span>
+              </span>
+            </a>
+          </dd>
+          
+        </dl>
+      </div>
+    </div>
+
+    <div class="mdc-layout-grid__cell--span-12 text-info">
+      <h2 class="heading">OSV schema</h2>
+      <p class="description">
+        All advisories in this database use the
+        <a href="https://ossf.github.io/osv-schema/">OpenSSF OSV format</a>, which
+        was developed in collaboration with open source communities.
+      </p>
+      <p class="description">
+        The OSV schema provides a human and machine readable data format to
+        describe vulnerabilities in a way that precisely maps to open source
+        package versions or commit hashes.
+      </p>
+      <div class="mdc-layout-grid__inner">
+        <div class="mdc-layout-grid__cell--span-12">
+          <pre class="big-code-block"><code>{
+  "schema_version": "1.7.4",
+  "id": "GHSA-c3g4-w6cv-6v7h",
+  "modified": "2022-04-01T13:56:42Z",
+  "published": "2022-04-01T13:56:42Z",
+  "aliases": [ "CVE-2022-27651" ],
+  "summary": "Non-empty default inheritable capabilities for linux container in Buildah",
+  "details": "A bug was found in Buildah where containers were created ...",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Go",
+        "name": "github.com/containers/buildah"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "1.25.0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "WEB",
+      "url": "https://github.com/containers/buildah/commit/..."
+    },
+    {
+      "type": "PACKAGE",
+      "url": "https://github.com/containers/buildah"
+    }
+  ]
+}</code></pre>
+        </div>
+      </div>
+      <div class="cta">
+        <a class="cta-primary link-button" href="https://ossf.github.io/osv-schema/">OSV Schema</a>
+        <a class="cta-primary link-button"
+           href="https://security.googleblog.com/2021/06/announcing-unified-vulnerability-schema.html">Blog
+          post</a>
+      </div>
+    </div>
+    <div class="mdc-layout-grid__cell--span-12 text-info data-sources">
+      <h2 class="heading">Data sources</h2>
+      <p class="description">
+        This infrastructure serves as an aggregator of vulnerability databases
+        that have adopted the <a href="https://ossf.github.io/osv-schema/">OSV schema</a>, including
+        <a href="https://github.com/github/advisory-database" rel="nofollow">GitHub Security Advisories</a>,
+        <a href="https://github.com/pypa/advisory-database" rel="nofollow">PyPA</a>,
+        <a href="https://github.com/RustSec/advisory-db" rel="nofollow">RustSec</a>, and
+        <a href="https://github.com/cloudsecurityalliance/gsd-database" rel="nofollow">Global Security Database</a>, and
+        more.
+      </p>
+      <div class="cta">
+        <a class="cta-primary link-button" href="https://google.github.io/osv.dev/data/#current-data-sources"
+           aria-label="Learn more about our data sources">Learn more</a>
+      </div>
+    </div>
+    <div id="use-the-api" class="mdc-layout-grid__cell--span-12 usage-examples">
+      <h2 class="heading">Use the API</h2>
+      <p class="description">
+        An easy-to-use API is available to query for all known vulnerabilities
+        by either a commit hash, or a package version.
+      </p>
+      <div class="code-card-container mdc-layout-grid__inner">
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Query by commit hash</h3>
+          <pre class="code-card-content" id="example-commit-hash">curl -d \
+  '{"commit": "6879efc2c1596d11a6a6ad296f80063b558d5e0f"}' \
+  "https://api.osv.dev/v1/query"</pre>
+          <clipboard-copy class="code-card-copy" for="example-commit-hash">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Query by version number</h3>
+          <pre class="code-card-content" id="example-version-number">curl -d \
+  '{"version": "2.4.1",
+    "package": {"name": "jinja2", "ecosystem": "PyPI"}}' \
+  "https://api.osv.dev/v1/query"</pre>
+          <clipboard-copy class="code-card-copy" for="example-version-number">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+      </div>
+      <div class="mdc-layout-grid__cell--span-12">
+        <div class="cta">
+          <a class="cta-primary link-button" href="https://google.github.io/osv.dev/api/">API
+            Documentation</a>
+        </div>
+      </div>
+    </div>
+    <div id="use-vulnerability-scanner" class="mdc-layout-grid__cell--span-12 usage-examples">
+      
+      <h2 class="heading">Vulnerability Scanner</h2>
+      <div class="code-card-container mdc-layout-grid__inner">
+        <div class="mobile-spacer mdc-layout-grid__cell--span-3"></div>
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Install OSV&#8209;Scanner</h3>
+          <pre class="code-card-content" id="example-scanner-install">
+go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2
+          </pre>
+          <clipboard-copy class="code-card-copy" for="example-scanner-install">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+        <div class="mobile-spacer mdc-layout-grid__cell--span-3"></div>
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Scan SBOM or Lockfiles</h3>
+          <pre class="code-card-content" id="example-sbom-scan">
+osv-scanner --sbom=cycloned-or-spdx-sbom.json
+osv-scanner --lockfile=package-lock.json
+          </pre>
+          <clipboard-copy class="code-card-copy" for="example-sbom-scan">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Scan directory recursively</h3>
+          <pre class="code-card-content" id="example-dir-scan">
+osv-scanner -r path/to/your/project
+          </pre>
+          <clipboard-copy class="code-card-copy" for="example-dir-scan">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+      </div>
+      <div class="mdc-layout-grid__cell--span-12">
+        <div class="cta">
+          <a class="cta-primary link-button" href="https://google.github.io/osv-scanner/">More details</a>
+        </div>
+      </div>
+    </div>
+    <div id="use-remediation-tools" class="mdc-layout-grid__cell--span-12 usage-examples">
+      
+      <h2 class="heading">Remediation Tools</h2>
+      <div class="code-card-container mdc-layout-grid__inner">
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Guided Remediation (basic)</h3>
+          <pre class="code-card-content" id="example-guided-remediation-basic">
+osv-scanner fix --non-interactive --strategy=in-place -L path/to/package-lock.json
+osv-scanner fix --non-interactive --strategy=relock -M path/to/package.json -L path/to/package-lock.json
+          </pre>
+          <clipboard-copy class="code-card-copy" for="example-guided-remediation-basic">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Guided Remediation (interactive)</h3>
+          <pre class="code-card-content" id="example-guided-remediation-advanced">
+osv-scanner fix -M path/to/package.json -L path/to/package-lock.json
+          </pre>
+          <clipboard-copy class="code-card-copy" for="example-guided-remediation-advanced">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+
+
+      </div>
+      <div class="mdc-layout-grid__cell--span-12">
+        <div class="cta">
+          <a class="cta-primary link-button"
+             href="https://google.github.io/osv-scanner/experimental/guided-remediation/">More details</a>
+        </div>
+      </div>
+    </div>
+    <div id="use-container-scanning" class="mdc-layout-grid__cell--span-12 usage-examples">
+      <h2 class="heading">Container Image Scanning</h2>
+      <p class="description">
+        You can use
+        <a href="https://github.com/google/osv-scanner" target="_blank" rel="noopener">OSV-Scanner</a>
+        to scan your container images for known vulnerabilities.
+      </p>
+
+      
+      <div class="code-card-container mdc-layout-grid__inner">
+        <div class="mobile-spacer mdc-layout-grid__cell--span-3"></div>
+        <div class="code-card mdc-layout-grid__cell--span-6 mdc-layout-grid__cell--span-12-tablet">
+          <h3 class="code-card-title">Scan container image</h3>
+          <pre class="code-card-content" id="example-container-scan-serve">
+osv-scanner scan image --serve alpine:3.12
+          </pre>
+          <clipboard-copy class="code-card-copy" for="example-container-scan-serve">
+            <md-icon-button class="icon">
+              <md-icon>content_copy</md-icon>
+            </md-icon-button>
+          </clipboard-copy>
+        </div>
+        <div class="mobile-spacer mdc-layout-grid__cell--span-3"></div>
+      </div>
+
+      
+      <div class="image-container" style="margin-top: 16px;">
+        <img
+            src="/static/img/container-scan-html.png"
+            alt="Screenshot of container scan HTML output"
+            loading="lazy"
+            style="
+            max-width: 1000px;
+            width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            border: none;
+            /* crop 2px from the TOP only */
+            clip-path: inset(2px 0 0 0);
+          "
+        >
+      </div>
+
+
+      <div id="use-the-github-workflows"
+           class="mdc-layout-grid__cell--span-12 github-action">
+        <h2 class="heading">GitHub Workflows</h2>
+        <p class="description"> OSV-Scanner also provides reusable GitHub workflows that can be easily
+          integrated into CI/CD pipelines to provide continuous vulnerability scanning coverage. This can scan
+          newly added dependencies in pull requests for introduced vulnerabilities, as well as perform regular
+          vulnerability scans for the entire project.</p>
+        <div class="image-container"><img src="/static/img/github-action-scan-output.webp"
+                                          alt="Screenshot of OSV-Scanner GitHub Action" loading="lazy"></div>
+        <div class="cta"><a class="cta-primary link-button"
+                            href="https://google.github.io/osv-scanner/github-action/"
+                            aria-label="Learn more about osv scanner github action">Learn more</a></div>
+      </div>
+
+      <div class="mdc-layout-grid__cell--span-12 open-source-banner">
+        <h2 class="heading">Open source</h2>
+        <p class="description"> This project is <a href="https://github.com/google/osv.dev">open source</a>. If you
+          have any ideas or questions, please feel free to reach out by <a
+              href="https://github.com/google/osv.dev/issues/new/choose">creating an issue</a>! </p>
+
+        <div class="cta">
+          <a class="cta-primary link-button" href="https://google.github.io/osv.dev/faq/"
+             aria-label="Learn more on our FAQ">Learn more</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+  </footer>
+</div>
+</div></body></html>

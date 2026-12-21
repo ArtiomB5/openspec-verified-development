@@ -1,14 +1,14 @@
 # Источники руководства (локальные копии)
 
-Офлайн-копии всех 103 источников из раздела 6 [руководства](../guide/06-istochniki.md).
+Офлайн-копии всех 115 источников из раздела 6 [руководства](../guide/06-istochniki.md).
 
-Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20; догрузка источников 81–82 и 96–120 — 2026-12-21).
+Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20; догрузка источников 81–82 и 96–120 — 2026-12-21; догрузка источников 121–132 — 2026-12-21).
 
 ```
 sources/
-├── repositories.md # 8 git-репозиториев: ссылки на апстримы (локальные копии в репу не коммитятся)
+├── repositories.md # 11 git-репозиториев: ссылки на апстримы (локальные копии в репу не коммитятся)
 ├── papers/         # 49 PDF (46 arXiv + 100 Satisfice + 119 ACL + 120 Zenodo)
-└── pages/          # 53 файла: 52 страницы источников (HTML; 19 и 53 — Markdown; источник 75 — 4 копии weekly-updates; 99 — 2 копии) + 1 устаревшая копия без номера
+└── pages/          # 65 файлов: 64 страницы источников (HTML; 19 и 53 — Markdown; источник 75 — 4 копии weekly-updates; 99 — 2 копии) + 1 устаревшая копия без номера
 ```
 
 ## Репозитории
@@ -121,6 +121,18 @@ sources/
 | 97 | Qwen Code — Skills | `pages/097_qwen-skills.html` |
 | 98 | Playwright CLI — Coding agents | `pages/098_playwright-cli-coding-agents.html` |
 | 99 | Playwright CLI — Introduction / Command Reference | `pages/099_playwright-cli-introduction.html`, `pages/099_playwright-cli-configuration.html` |
+| 121 | SafeSkill.io — Home | `pages/121_safeskill-home.html` |
+| 122 | SafeSkill.io — API Docs | `pages/122_safeskill-api-docs.html` |
+| 123 | SafeSkill.io — CLI Docs (`@safeskill/cli`) | `pages/123_safeskill-cli-docs.html` |
+| 124 | ThreatBook — SafeSkill | `pages/124_threatbook-safeskill.html` |
+| 125 | Semgrep — CLI reference | `pages/125_semgrep-cli-reference.html` |
+| 126 | Semgrep Rules License v. 1.0 | `pages/126_semgrep-rules-license.html` |
+| 127 | OSV-Scanner — Usage | `pages/127_osv-scanner-usage.html` |
+| 128 | OSV-Scanner — Configuration | `pages/128_osv-scanner-configuration.html` |
+| 129 | OSV-Scanner — Offline Mode | `pages/129_osv-scanner-offline-mode.html` |
+| 130 | OSV-Scanner — Output | `pages/130_osv-scanner-output.html` |
+| 131 | Semgrep — Supported languages | `pages/131_semgrep-supported-languages.html` |
+| 132 | OSV.dev | `pages/132_osv-dev.html` |
 
 ## Примечания
 
@@ -129,6 +141,9 @@ sources/
 - **Источник 38** сохранён дважды: PDF (основной) и HTML-версия arXiv.
 - **Источник 100** скачан через страницу Satisfice (`https://www.satisfice.com/download/session-based-test-management`, прямой `articles/sbtm.pdf` отдаёт 404); **119** — PDF ACL Anthology (`2026.emnlp-main.1370.pdf`); **120** — PDF Zenodo (DOI `10.5281/zenodo.22904595`, опциональный источник, не входит в 24 обязательных).
 - **Источник 99** сохранён двумя копиями: introduction и configuration/command reference.
+- **Источники 121–124** — страницы SafeSkill.io и ThreatBook; заявления о возможностях, времени проверки (<30 секунд), метриках и кампании «ClawHavoc» являются вендорскими и помечены в `guide/08-bezopasnost.md` как Инж. (заявлено вендором). Платформа проприетарная/облачная; `@safeskill/cli` — MIT (проверено по npm `0.3.2`).
+- **Источники 125–126, 131** — документация Semgrep CLI, лицензия правил и список поддерживаемых языков (35+); CLI — LGPL-2.1-only (проверено по `LICENSE` репозитория `semgrep/semgrep`), правила из реестра — Semgrep Rules License v1.0 (не OSI).
+- **Источники 127–130, 132** — документация OSV-Scanner V2 и OSV.dev; CLI — Apache-2.0 (проверено по `LICENSE` репозитория `google/osv-scanner`). Офлайн-база и коды возврата проверены в spike 2026-12-21 (см. `BACKLOG.md`).
 - **Источник 106** — arXiv v5 (PDF `106_confirmation-bias_2603.18740.pdf`, DOI/страница v5); **82** — arXiv `2612.19763v1`.
 - Дубли из исходного списка не заводились: OpenSpec Lifecycle Actions = `[6]`, OpenSpec `config.yaml` = `[5]`, TDD-Bench Verified = `[30]`; Playwright CLI заменяет Playwright MCP (строка 85 BACKLOG удалена).
 - Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами, сверка версии/коммита, дословная перепроверка цифр и обновление даты выгрузки здесь.

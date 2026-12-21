@@ -183,3 +183,31 @@
 119. <a id="src-119"></a>*Don't Guess, Ask Wisely: Benchmarking and Training Proactive Elicitation in Open-Domain LLM Conversations* (EMNLP 2026 oral; arXiv:2611.01878v1, PDF ACL Anthology, класс **A**) — https://arxiv.org/abs/2611.01878
 
 120. <a id="src-120"></a>*Plan Once, Ground Locally: Plan-and-Execute Web Agents Match ReAct Accuracy at One-Sixth of the Token Cost* (Zenodo, DOI 10.5281/zenodo.22904595, 2026-09-23; −83,6% input tokens, −67,3% LLM calls, −80,4% стоимости при −3,2 п.п. accuracy; опциональный источник, класс **C**) — https://zenodo.org/records/22904595
+
+### Источники Раздела 8 (Безопасность)
+
+Номера 83–95 остаются зарезервированными в `BACKLOG.md` под логи и нормативную рамку и в раздел 8 не переносились.
+
+121. <a id="src-121"></a>SafeSkill.io — Home (Skill Scan: `.zip`/URL/имя, заявленные <30 секунд, вердикты Safe/Suspicious/Malicious, Skill Hub; источник вендорский, класс **Инж.**) — https://safeskill.io/
+
+122. <a id="src-122"></a>SafeSkill.io — API Docs (`POST /api/v1/scan`, `GET /api/v1/report`, `response_code`, `threat_level`, `trust_score`, `multi_verdict`, `risk_indicators`; источник вендорский, класс **Инж.**) — https://safeskill.io/docs
+
+123. <a id="src-123"></a>SafeSkill.io — CLI Docs (`@safeskill/cli`, Node.js ≥ 18, команды `add/list/find/check/update/remove/init`, агенты включая `qwen-code`; класс **Инж.**) — https://safeskill.io/cli-docs
+
+124. <a id="src-124"></a>ThreatBook — SafeSkill (вендорская страница: семиэтапный конвейер, связка с ThreatBook TI/Cloud Sandbox/OpenClaw Security, заявленные метрики; класс **Инж. (заявлено вендором)**) — https://threatbook.io/product/threatbook-safeskill
+
+125. <a id="src-125"></a>Semgrep — CLI reference (команды `scan`/`ci`, `--error`, `--metrics=off`, `--baseline-commit`, `--json`/`--sarif`, коды возврата; класс **Инж.**) — https://docs.semgrep.dev/cli-reference
+
+126. <a id="src-126"></a>Semgrep Rules License v. 1.0 (внутреннее использование, запрет распространения правил; не OSI; класс **Инж.**) — https://semgrep.dev/legal/rules-license/
+
+127. <a id="src-127"></a>OSV-Scanner — Usage (V2: `scan source`, `scan image`, `fix`, форматы вывода, pre-commit-интеграция; класс **Инж.**) — https://google.github.io/osv-scanner/usage/
+
+128. <a id="src-128"></a>OSV-Scanner — Configuration (`osv-scanner.toml`: `IgnoredVulns`, `PackageOverrides`, `--config`; класс **Инж.**) — https://google.github.io/osv-scanner/configuration/
+
+129. <a id="src-129"></a>OSV-Scanner — Offline Mode (`OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY`, `--offline`, `--offline-vulnerabilities`, `--download-offline-databases`, ограничения; класс **Инж.**) — https://google.github.io/osv-scanner/usage/offline-mode/
+
+130. <a id="src-130"></a>OSV-Scanner — Output (форматы table/JSON/SARIF/SPDX/CycloneDX, коды возврата 0/1/127/128; класс **Инж.**) — https://google.github.io/osv-scanner/output/
+
+131. <a id="src-131"></a>Semgrep — Supported languages (Semgrep Code поддерживает 35+ языков; класс **Инж.**) — https://docs.semgrep.dev/supported-languages
+
+132. <a id="src-132"></a>OSV.dev (открытая база уязвимостей и API; класс **Инж.**) — https://osv.dev/

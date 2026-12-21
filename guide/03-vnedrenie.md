@@ -80,6 +80,16 @@ playwright-cli --version
 > ```
 > Для первого `flight` нужна сеть (Lake скачивает зависимости); `breeze` офлайн после установки Lean. Навыки `qa-check`, `playwright-cli` и `code-proof` ставятся на Шаге 5.
 
+> **SAST/SCA и входной контроль навыков (Раздел 8).** Проверено 2026-12-21: `semgrep 1.190.0` (LGPL-2.1-only), `osv-scanner 2.8.0` (Apache-2.0). Установка:
+> ```bash
+> # macOS
+> brew install semgrep osv-scanner
+> # Linux/Windows: pipx install semgrep; для OSV — бинарник из GitHub Releases или
+> # go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
+> semgrep --version && osv-scanner --version
+> ```
+> Semgrep запускается **только по локальным YAML-правилам** (`--config openspec/semgrep-rules/`, `--metrics=off`, `--disable-version-check`); правила из реестра не вендорятся (Semgrep Rules License v1.0, [126](06-istochniki.md#src-126)). OSV-Scanner для приватных проектов — с офлайн-базой (`--offline`, `--download-offline-databases`) или осознанным egress. `@safeskill/cli` — опциональный внешний инструмент (не навык проекта, не в `template/`), только для публичных/некорпоративных навыков; для приватного кода — локальный протокол допуска (Шаг 5, Раздел 8).
+
 > **Официальные способы установки OpenSpec** \[[54]\]: помимо npm есть standalone-бинарник без Node.js (`curl -fsSL https://openspec.dev/cli/install.sh | sh` на macOS/Linux, `irm https://openspec.dev/cli/install.ps1 | iex` на Windows), Homebrew (`brew install openspec`) и Nix (`nix profile add github:Fission-AI/OpenSpec`). В гайде фиксируем npm-версию `2.4.1` ради воспроизводимости. `openspec update` проверяет новую версию CLI и обновляет установленные навыки (навыки сами по себе не обновляются); для standalone также есть `openspec install` — перевод с npm на standalone без переинициализации проектов.
 
 2. Установите **`ripgrep`**, **`xmllint`**, **`ast-grep`** и **`jq`** (jq нужен `code-proof`):
@@ -724,9 +734,22 @@ openspec update
 
 ```
 
+#### Допуск сторонних навыков и SafeSkill (опционально, Раздел 8)
+
+Любой новый сторонний навык перед добавлением в `.agents/skills/` проходит допуск (подробно — [8.2](08-bezopasnost.md#82-входной-контроль-навыков-safeskillio)):
+
+1. Зафиксировать происхождение: репозиторий/источник, коммит или версию, дату, SHA-256; запись — в `docs/third-party-skills.md`.
+2. Прочитать `SKILL.md` и **все** файлы навыка: скрипты, бинарники, referenced-документы, манифесты.
+3. Проверить сетевые вызовы (`curl`/`wget`/fetch), чтение `.env`, `~/.ssh`, `~/.aws`, переменных окружения, `eval`/shell/`child_process`, установку пакетов.
+4. Для **публичных/некорпоративных** навыков — опционально прогнать через SafeSkill.io (веб/API или `npx safeskill` вне репозитория) и приложить `sha256`/`permalink`/вердикт; для **приватного кода** загрузка в облако запрещена. SafeSkill.io — единственное явное исключение из принципа 1 (раздел 8).
+5. При обновлении — сравнить diff с допущенной версией и проверить новые файлы/сетевые адреса.
+6. Записать решение о допуске; **никакой автоустановки** по ссылке или имени пакета — только фиксированный коммит/версия после проверки.
+
+Semgrep и OSV-Scanner — **не навыки**, а локальные CLI-инструменты из Шага 1: Semgrep-правила проекта рекомендуется держать в `openspec/semgrep-rules/` (собственные YAML), а `osv-scanner.toml` — рядом с lock-файлом или в `--config`. `@safeskill/cli` не становится навыком проекта и в `template/` не входит.
+
 ### Шаг 5а. Офлайн-копии источников (`sources/`)
 
-В репозитории руководства офлайн-копии всех источников Раздела 6 лежат в `sources/` (сводка — `sources/README.md`) и не входят в каркас `template/`. При добавлении нового раздела (как Раздел 7 `/qa-check`) порядок такой:
+В репозитории руководства офлайн-копии всех источников Раздела 6 лежат в `sources/` (сводка — `sources/README.md`) и не входят в каркас `template/`. При добавлении нового раздела (как Разделы 7–8) порядок такой:
 
 1. Скачайте новые PDF в `sources/papers/` и веб-страницы в `sources/pages/` (имена — `<номер>_<слаг>.<ext>`; для источник 99 — две копии: introduction и configuration/command-reference).
 2. Добавьте строки в таблицы `sources/README.md` и `sources/repositories.md` (для скиллов — репозиторий, зафиксированный коммит), обновите дату догрузки и счётчики.
@@ -759,7 +782,7 @@ ln -s AGENTS.md QWEN.md
 4. **Context Isolation (Goldfish Gate):** After `/ovd-clarify` and `verdict=READY` in `review.xml`, start the `apply` phase in a fresh session (or isolated subagent) reading only `specs/`, `tasks.md`, and target code files. In the autonomous pipeline (`/openspec-feature`, guide §5) every stage agent starts with a clean context via workflow `agent()` — the rule is satisfied mechanically. For 1–2-file changes (guide §4.1) the fresh session may be skipped: the author fills `review.xml` with `verdict=READY`, while the mechanical gate (`xmllint` + `ovd-validate-review.mjs`) stays mandatory.
 5. **Targets & Merge Gate:** After each task block and before commit, confirm `comm -23 <(sort -u openspec/changes/<id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty, `RESIDUAL_CMD` returns 0 matches, and `TYPECHECK_CMD` + `TEST_CMD` pass.
 6. **Test Integrity:** Never rewrite existing assertions to pass broken code; if behavior intentionally changes, update `proposal.md` and `specs/` first.
-7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching reference file(s) (1-3, not the whole skill) in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode.
+7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching reference file(s) (1-3, not the whole skill) in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode. Use local Semgrep/OSV-Scanner results as deterministic signals (guide §8) and route findings to `/ovd-fix-findings`. Before adding any third-party skill to `.agents/skills/`, admit it: pin the commit/version, read `SKILL.md` and every script, check network/secret access and the diff, record provenance in `docs/third-party-skills.md`; no auto-install and no cloud upload of private code.
 8. **Batched Read-Only Execution:** Run homogeneous read-only checks (REQ tracing, file inventory, spec-vs-code diff) as one generated script over CLI utilities; write transient logs to `.tmp/` (git-ignored) and target file lists ONLY to `openspec/changes/<id>/targets.txt`; print only discrepancies (target: 20 lines or fewer). Mutating and externally visible operations go through direct, individually confirmed calls — never inside a generated script loop.
 9. **Tool Output Contracts:** Parse tool and gate-script output strictly by the documented contracts (guide Step 8, "Output contracts" block); never guess field names, and never interpolate raw external text (tickets, logs, user input) into generated code — pass it via files or quoted argv.
 10. **Circuit Breaker on Unaccounted Scope:** During `apply`, if you discover ANY file or contract consumer requiring changes that is NOT listed in `openspec/changes/<id>/targets.txt`, STOP `apply` immediately without editing unlisted files and escalate to `/openspec-update-change` + `/ovd-goldfish-review`.
@@ -775,6 +798,8 @@ ln -s AGENTS.md QWEN.md
 * Перенести редкие инструкции (деплой, специфические миграции) в отдельные навыки `.agents/skills/<name>/SKILL.md`.
 
 ### Шаг 7. Настройка структурных AST-привязок (`ast-grep`)
+
+> **Граница с Semgrep (Раздел 8).** `openspec/ast-rules/*.yml` — это привязки **спек-код**: позитивные/негативные проверки существования символов и дрейфа `REQ-XXX` (обрабатываются `ovd-check-ast-rules.mjs`). `openspec/semgrep-rules/*.yml` — **безопасностные паттерны** Semgrep (taint/sink, запрещённые API, секреты), запускаемые отдельно (`semgrep scan --config openspec/semgrep-rules/ --error`). Не смешивайте каталоги и не заменяйте ast-привязки Semgrep-правилами: у них разные контракты и коды возврата.
 
 1. Создайте шаблон правила `openspec/ast-rules/auth-service.yml.example` *(создавайте под реальные критичные символы проекта; обязательно указывайте `files:` и `severity: hint`)*:
 
@@ -1707,6 +1732,8 @@ fi
 | `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs` | `exit 0`, stdout пустой (context-rot может печатать `WARN`-строки) | `exit 1`; в stdout/stderr строки формата `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot — только `WARN [context-rot]: missing path "<путь>"` |
 | `ovd-run-tests-with-trace.mjs` | `exit 0`; `test-trace.jsonl` удалён | провал — ненулевой код выхода тестовой команды (скрипт пробрасывает его; `1`, если записи junit есть, но команда завершилась с `0`), `124` (таймаут), `130`/`143` (SIGINT/SIGTERM). Провал фиксируется в `test-trace.jsonl` (см. ниже) |
 | Cloudflare `security-audit` (`diff-review`, гейт `gate.cjs`) | `exit 0`; артефакты в переданном `OUT` (конвенция каркаса — `.tmp/security-audit/`): `review-result.json` с полями `findings[].severity` ∈ `critical|high|medium|low`, `confidence` ∈ `high|medium|low`, `change` ∈ `introduced|reopened|exposed`; `review-comment.md`, SARIF | `1` — есть блокирующие находки; `2` — ревью **не выполнено** (отсутствует/битый вывод ревьюера — не путать с «чисто»); `3` — блокирующие находки ни одна не имеет `confidence: high` (нужен verdict-check: `confirmed|refuted|unclear`); `4` — diff-бюджет покрыт не полностью |
+| Semgrep (`semgrep scan --config openspec/semgrep-rules/ --metrics=off --disable-version-check --error --json`, вывод в `.tmp/semgrep/`) | `exit 0` — чисто; JSON `results[]` с `check_id`, `path`, `start.line`, `extra.message`, `extra.severity`, `extra.fingerprint`; SARIF 2.1.0 | `exit 1` — находки при `--error`; `2` — фатальная ошибка (наблюдалось: несуществующий target); `3` — синтаксис при `--strict`; `4/5/7/8` — правило/конфиг/язык (наблюдалось `7` для битого/отсутствующего YAML); `13` — API key; любой другой ненулевой — **fail-closed**, не «чисто» |
+| OSV-Scanner (`osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json`) | `exit 0` — чисто; JSON `results[].source.{path,type}`, `packages[].package.{name,version,ecosystem,purl}`, `packages[].groups[].{ids,aliases,max_severity}`; SARIF/SPDX/CycloneDX | `exit 1` — уязвимости; `127` — общая ошибка (наблюдалось: офлайн-база отсутствует); `128` — пакеты не найдены (fail-closed по умолчанию; `--allow-no-lockfiles` делает fail-open); `129–255` — зарезервированы; любой другой ненулевой — **fail-closed** |
 | `openspec status --all --json` | JSON вида `{ "changes": [ { "changeName": "<id>", ... }, ... ] }` — корневое поле `changes`, элемент идентифицируется по `changeName` (см. `getStatusAll` в `ovd-validate-review.mjs`) | `ENOENT` → CLI отсутствует; ненулевой `exit` при валидном stdout → load-invalid change: элемент `{ "changeName", "status": [diagnostics] }` без массива `artifacts`, конверт полный, sweep продолжается, exit 1 (agent-contract §4.4) — валидатор печатает `WARN: N change(s) failed to load …` и пропускает такие changes |
 | `review.xml` | строгий формат `ovd-review.xsd`: корень `<review status="READY|NEEDS_REVISION">`, `<requirement req_id="REQ-XXX" covered="true|false|n/a">` (`n/a` — только для REMOVED/RENAMED-дельт, READY не блокирует), `<finding severity="CRITICAL|MAJOR|MINOR">` вложенно в `<requirement>` (без лимита) или top-level после всех `<requirement>` и перед `<verdict>` (для конфликтов вне конкретного REQ; **не более 2 top-level** — XSD `maxOccurs="2"`, смежные дефекты группируются в один finding; валидатор дублирует кап и запрещает `READY` с нулём `<requirement>` вне `skip_specs`), `<verdict>` | `xmllint`/`ovd-validate-review.mjs` блокируют: `verdict=READY` при `CRITICAL` (в любой позиции)/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-секций, рассинхрон `status`≠`<verdict>`, лишние/отсутствующие `REQ-XXX`, отсутствие `specs/` у change без `skip_specs: true` |
 
@@ -1723,6 +1750,21 @@ fi
 ```
 
 > Правила для генерируемых агентом скриптов: не читать поля, которых нет в контракте; молчаливый `exit 0` считать успехом без дополнительного «чтения глазами»; при `exit 1` разбирать только префиксы `FAIL `/`DRIFT `/`WARN `. Оценки объёма (`test-trace.jsonl` — единицы–десятки записей; `openspec status --all --json` — десятки изменений) служат сигналом: большой вывод фильтруется в скрипте, а не переносится в чат.
+
+10. **Опциональные SAST/SCA-проверки (кандидаты в жёсткий гейт, Раздел 8).** В `template/` пока не встроены; при подключении в проекте используйте fail-closed обёртки и вывод только в `.tmp/semgrep/` и `.tmp/osv/` (каталог `.tmp/` уже игнорируется):
+
+```bash
+# Semgrep: локальные правила, staged/diff или весь проект; --error обязателен
+semgrep scan --config openspec/semgrep-rules/ --metrics=off --disable-version-check \
+  --json --output .tmp/semgrep/report.json --error .
+rc=$?; [ "$rc" -eq 0 ] || { echo "Semgrep: exit $rc (1 = findings, other = scanner failure)"; exit "$rc"; }
+
+# OSV-Scanner: отдельный CI-job после установки зависимостей
+osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json
+rc=$?; [ "$rc" -eq 0 ] || { echo "OSV-Scanner: exit $rc (1 = findings, !=0/1 = scanner failure)"; exit "$rc"; }
+```
+
+Находки (`exit 1`) разбираются через `/ovd-fix-findings` как внешний сигнал Self-Debug; любой другой ненулевой код — ошибка сканера (блокировка и исправление команды/окружения), а не «чисто». Для приватных проектов OSV запускается с офлайн-базой (`--offline`, `--download-offline-databases`) или через документированный egress; подробности и ограничения — [8.3–8.4](08-bezopasnost.md#83-локальный-sast-semgrep) и [8.8](08-bezopasnost.md#88-стыковка-с-openspec-и-гейтами).
 
 ### Шаг 9. Smoke-test перед первым коммитом
 
