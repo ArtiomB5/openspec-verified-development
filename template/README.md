@@ -1,10 +1,10 @@
 # OpenSpec Intent-Driven LSP Workflow
 
-Рабочий каркас для разработки с агентами на базе **OpenSpec 2.4.1**, LSP, локальных навыков `.agents/skills/` и детерминированных Git-гейтов. Однородные read-only проверки агент выполняет пакетным скриптом (контур Code Mode, раздел 5.6 [руководства](docs/openspec_intent_driven_lsp_guide.md)); полные дампы пишутся в git-игнорируемый scratchpad-каталог `.tmp/`, правила 8–9 в `AGENTS.md`.
+Рабочий каркас для разработки с агентами на базе **OpenSpec 2.4.1**, LSP, локальных навыков `.agents/skills/` и детерминированных Git-гейтов. Однородные read-only проверки агент выполняет пакетным скриптом (контур Code Mode — раздел 5.6 [руководства](../guide/05-orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)); полные дампы пишутся в git-игнорируемый scratchpad-каталог `.tmp/`, правила 8–9 в `AGENTS.md`.
 
 Стек полностью открытый: `OpenSpec`, `Qwen Code`, `Gemini CLI`, `OpenCode`, `ripgrep`, `ast-grep`, `libxml2`, `CodeGuard`, `open-code-review`, `security-audit`.
 
-- [Полное руководство](docs/openspec_intent_driven_lsp_guide.md)
+- [Руководство](../guide/README.md) (указатель из каркаса — [docs/openspec_intent_driven_lsp_guide.md](docs/openspec_intent_driven_lsp_guide.md))
 - [Правила для агентов](AGENTS.md)
 - [Модель угроз](THREAT-MODEL.md)
 
@@ -18,17 +18,16 @@
 | `.agents/skills/` | Локальные навыки: `ovd-clarify`, `ovd-goldfish-review`, `ovd-spec-completeness`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-route-task` + внешние `codeguard`, `security-audit`, `open-code-review-delegate` |
 | `.qwen/agents/` | Именованный read-only субагент `goldfish-reviewer` |
 | `.qwen/fork-profiles/` | Профиль `ro-research` для Fork-субагентов |
-| `.qwen/workflows/` | Сохранённые Dynamic Workflows (project-level) |
+| `.qwen/workflows/` | `openspec-feature.js` — автономный конвейер review-gate → apply → verify → code-review → commit (останавливается перед архивацией); запуск `/openspec-feature <change-id>`, включение — см. README каталога |
 | `.claude/skills/` | Симлинки `openspec-*` для Claude Code (создаются `openspec update`) |
-| `docs/` | Полное руководство и происхождение внешних навыков |
+| `docs/` | Указатель на руководство в `../guide/` и происхождение внешних навыков |
 | `openspec/config.yaml` | Схема по умолчанию, `context`, `rules`, `operations`, `lifecycle.actions` |
 | `openspec/schemas/intent-driven/` | Схема фич: `proposal` → `specs` → `design` (условно) → `review.xml` → `tasks` |
-| `openspec/schemas/quick-fix/` | Облегчённая схема багфиксов: `proposal` → `tasks` |
 | `openspec/ast-rules/` | Структурные AST-привязки `REQ-XXX` к коду |
 | `openspec/specs/` | Спецификации системы (после `openspec archive`) |
 | `openspec/changes/` | Активные изменения |
-| `scripts/ovd/hooks/` | XSD-схема, валидаторы и Git `pre-commit` |
-| `scripts/ovd/ovd-run-*.sh` | Целевой цикл (`ovd-run-apply-loop.sh`) |
+| `scripts/ovd/hooks/` | XSD-схема, валидаторы, Git `pre-commit` и Stop-хук `ovd-stop-gate.sh` |
+| `scripts/ovd/ovd-run-*.sh` | Fallback-цикл apply для клиентов без Workflow tool (`ovd-run-apply-loop.sh`) |
 | `CHECKLIST.md` | Чеклист проверки установленных инструментов и настройки гейтов |
 
 ## Требования
@@ -62,7 +61,7 @@ npm i -g @ast-grep/cli
 | `openspec init --scope project` | выполнен для `qwen,gemini,opencode,claude,codex`; 9 навыков `openspec-*` в `.agents/skills/`, симлинки в `.qwen/skills/` и `.claude/skills/` |
 | `openspec config profile` | глобальный профиль `custom` содержит `verify` и `bulk-archive` |
 | `openspec update` | выполнен (v2.4.1), предупреждений о YAML нет |
-| `openspec schema validate intent-driven` / `quick-fix` | обе схемы валидны, резолвятся из проекта |
+| `openspec schema validate intent-driven` | схема валидна, резолвится из проекта |
 | `openspec validate --all` | `config/lifecycle` — passed |
 | `pre-commit` | файл хука — `scripts/ovd/hooks/pre-commit`; подключение — `git config core.hooksPath scripts/ovd/hooks` **в целевом проекте** (в этом репозитории каркаса параметр не выставлен — намеренно, см. CHECKLIST §8) |
 | Внешние навыки | скачаны: `codeguard` (24 файла), `security-audit` (81), `open-code-review-delegate` (1) |
@@ -79,7 +78,6 @@ ln -sf AGENTS.md QWEN.md
 openspec init --scope project --tools qwen,gemini,opencode,claude,codex
 openspec update
 openspec schema validate intent-driven
-openspec schema validate quick-fix
 git config core.hooksPath scripts/ovd/hooks   # или ln -sf ../../scripts/ovd/hooks/pre-commit .git/hooks/pre-commit
 chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 ```
@@ -88,7 +86,7 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 
 ### YAML-значения с `: `
 
-В `openspec/config.yaml` скаляры с `: ` внутри значения взяты в кавычки (строки 14, 15, 22, 26, 27, 42, 45, 52): правила `parent_epic` и `Impact Map` для `proposal`, условность `design.md` и сверка с `Impact Map` для `design`, двусторонний аудит и неучтённые потребители для `review`, Circuit Breaker и Self-Debug для `apply`, archive-навыки для `archive` (счёт проверяется так: `grep -cE '^\s*-\s*"[^"]*: ' openspec/config.yaml` даёт 7 — строка 27 с экранированными `\"` в шаблон не попадает). Без кавычек YAML читает `: ` внутри значения как ключ, и `openspec update` игнорирует правило и всю `guidance`. Тот же вариант приведён в [руководстве](../guide/03-vnedrenie.md) (Шаг 3) — расхождения между файлом и гайдом нет.
+В `openspec/config.yaml` скаляры с `: ` внутри значения взяты в кавычки: правила `parent_epic` и `Impact Map` для `proposal`, условность `design.md` и сверка с `Impact Map` для `design`, двусторонний аудит и неучтённые потребители для `review`, Circuit Breaker и Self-Debug для `apply`, archive-навыки для `archive`. Счёт не хардкодим — источник истины сама команда: `grep -nE '^\s*-\s*"[^"]*: ' openspec/config.yaml` (сейчас 8 совпадений; строка с `: ` после экранированных `\"` в шаблон не попадает и проверяется отдельно). Без кавычек YAML читает `: ` внутри значения как ключ, и `openspec update` игнорирует правило и всю `guidance`. Тот же вариант приведён в [руководстве](../guide/03-vnedrenie.md) (Шаг 3) — расхождения между файлом и гайдом нет.
 
 ## Соглашение об именах
 
@@ -96,7 +94,7 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 
 - навыки: `ovd-clarify`, `ovd-goldfish-review`, `ovd-spec-completeness`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-route-task`;
 - скрипты: `scripts/ovd/ovd-run-apply-loop.sh`;
-- хуки и валидаторы: `scripts/ovd/hooks/ovd-review.xsd`, `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs`, `ovd-run-tests-with-trace.mjs`, `pre-commit`.
+- хуки и валидаторы: `scripts/ovd/hooks/ovd-review.xsd`, `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs`, `ovd-run-tests-with-trace.mjs`, `ovd-stop-gate.sh`, `pre-commit`.
 
 Сторонние артефакты сохраняют имена апстримов: `openspec-*`, `codeguard`, `security-audit`, `open-code-review-delegate`.
 
@@ -104,13 +102,15 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 
 ## Ежедневный цикл
 
+Ежедневный маршрут — slash-команды в чате (CLI-команды навыков пользователь не запускает): `/openspec-propose <id>` → `/ovd-goldfish-review` (для 1–2 файлов — автор заполняет `review.xml`) → `/openspec-apply-change` в новой сессии → `/openspec-verify-change` → коммит → `/openspec-archive-change`. Исправление бага идёт тем же маршрутом по размеру; первым таском apply — падающий fail-to-pass регресс.
+
+Для средних и крупных задач (3+ модуля) после `/openspec-propose` передайте работу автономному конвейеру Qwen Code — `/openspec-feature <id>`: review-gate → apply → verify → code review → commit, остановка перед архивацией (раздел 5 руководства; включение `QWEN_CODE_ENABLE_WORKFLOWS=1`, см. `.qwen/workflows/README.md`). Архивация — всегда вручную после осмотра коммита.
+
 ```bash
-# Небольшая фича / багфикс
-openspec new change fix-token-bug --schema quick-fix  # CLI сам пишет skip_specs: true в .openspec.yaml
+# Коммит — терминал (гейты pre-commit)
 OPENSPEC_CHANGE=fix-token-bug TEST_CMD="npm test" git commit -m "fix(auth): handle expired token"
 
-# Средняя / крупная задача
-openspec new change add-oauth2   # артефакты: proposal → specs → design(условно) → review.xml → tasks
+# Fallback-цикл apply для клиентов без Workflow tool — техтерминал (внутренне использует CLI)
 TEST_CMD="npm test" TEST_JUNIT_XML="junit.xml" MAX_ITERS=5 ./scripts/ovd/ovd-run-apply-loop.sh add-oauth2
 ```
 
@@ -132,10 +132,12 @@ node --check scripts/ovd/hooks/ovd-validate-review.mjs
 node --check scripts/ovd/hooks/ovd-check-ast-rules.mjs
 node --check scripts/ovd/hooks/ovd-run-tests-with-trace.mjs
 node --check scripts/ovd/hooks/ovd-check-context-rot.mjs
-bash -n scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-apply-loop.sh
+bash -n scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-apply-loop.sh scripts/ovd/hooks/ovd-stop-gate.sh
 xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd openspec/schemas/intent-driven/templates/review.xml
+# workflow-скрипт исполняется как тело async-функции — проверка синтаксиса без клиента:
+node -e "const fs=require('fs');const src=fs.readFileSync('.qwen/workflows/openspec-feature.js','utf8').replace(/^export /m,'');const AF=Object.getPrototypeOf(async function(){}).constructor;new AF('args','agent','parallel','pipeline','phase','workflow','assert','text',src);console.log('SYNTAX_OK')"
 ```
 
 ## Источники
 
-См. раздел 6 [руководства](docs/openspec_intent_driven_lsp_guide.md#6-список-используемых-источников).
+См. раздел 6 [руководства](../guide/06-istochniki.md) (локальные копии — [../sources/README.md](../sources/README.md)).

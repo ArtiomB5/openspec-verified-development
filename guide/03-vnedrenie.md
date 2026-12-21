@@ -13,7 +13,7 @@
 ├── docs/                            # Полное руководство и происхождение внешних навыков
 ├── .gitignore                       # Исключение test-trace*.jsonl, junit.xml, baseline.json, .tmp/ (НЕ для targets.txt!)
 ├── .agents/skills/
-│   ├── .openspec-target            # Маркер скоупа навыков (создаёт openspec; не редактировать)
+│   ├── .openspec-target            # Список настроенных инструментов-таргетов (создаёт openspec; не редактировать)
 │   ├── ovd-clarify/                 # Навык уточнения требований
 │   ├── ovd-goldfish-review/         # Навык изолированного ревью
 │   ├── ovd-spec-completeness/       # Навык сверки покрытия REQ-XXX
@@ -22,13 +22,13 @@
 │   ├── codeguard/                   # Правила безопасного кода (CoSAI)
 │   ├── security-audit/              # Аудит безопасности (Cloudflare)
 │   ├── open-code-review-delegate/   # Навык построчного ревью (ocr)
-│   ├── ovd-route-task/              # Автовыбор сценария (Раздел 5.5)
+│   ├── ovd-route-task/              # Автовыбор сценария (Шаг 5, п.6)
 │   └── openspec*/                   # Генерируемые навыки OpenSpec: entry openspec + 8 openspec-* (openspec update)
-├── .qwen/                           # (опц., Раздел 5: Qwen Code оркестрация)
+├── .qwen/                           # (Раздел 5: автономная реализация в Qwen Code)
 │   ├── agents/goldfish-reviewer.md  # Read-only субагент для ревью спеков
 │   ├── fork-profiles/ro-research.md # Read-only профиль для fork-исследований
 │   ├── skills/                      # Симлинки openspec*/ (openspec update)
-│   └── workflows/                   # Сохранённые Dynamic Workflows (<name>.js; пусто до первого сохранения, README.md — инструкция)
+│   └── workflows/                   # Dynamic Workflows: openspec-feature.js — автономный конвейер (Раздел 5.3), README.md — включение
 ├── .claude/skills/                  # Симлинки openspec*/ (openspec update)
 ├── openspec/
 │   ├── config.yaml                  # Конфиг, rules и lifecycle.actions
@@ -36,18 +36,18 @@
 │   ├── ast-rules/                   # Структурные AST-правила (+ негативные правила миграций)
 │   │   # В каждом change: openspec/changes/<id>/targets.txt (список файлов, 1 строка = 1 путь)
 │   ├── schemas/intent-driven/       # Схема фич + templates/ (proposal, spec, design, review.xml, tasks)
-│   ├── schemas/quick-fix/           # Схема багфиксов + templates/
 │   ├── specs/                       # Спецификации системы (после archive)
 │   ├── changes/                     # Активные изменения (changes)
 │   └── changes/archive/             # Архив завершённых изменений
 └── scripts/ovd/
-    ├── ovd-run-apply-loop.sh             # Целевой цикл apply (Раздел 5)
+    ├── ovd-run-apply-loop.sh             # Fallback-цикл apply для клиентов без Workflow tool (Раздел 5.4)
     └── hooks/
         ├── ovd-review.xsd                # XSD-схема для review.xml
         ├── ovd-validate-review.mjs       # Проверка review.xml и REQ-XXX
         ├── ovd-check-ast-rules.mjs       # Проверка AST-правил и негативных правил (конвенция forbid-*.yml / # max_matches: 0)
         ├── ovd-check-context-rot.mjs     # Аудит путей в AGENTS/CLAUDE/QWEN.md
         ├── ovd-run-tests-with-trace.mjs  # Запуск тестов с таймаутом и трассой
+        ├── ovd-stop-gate.sh              # Stop-хук Qwen Code: не отпускает агента, пока гейты не зелёные (Раздел 5.4)
         └── pre-commit                    # Git-хук (имя задано Git)
 
 ```
@@ -107,14 +107,13 @@ openspec config profile
 
 ```
 
-`openspec init` \[[55]\] создаёт `openspec/` (`config.yaml`, `specs/`, `changes/archive/`) и устанавливает навыки. С 2.1 по умолчанию используется **глобальный** scope (навыки в `~/.agents/skills/` на всю машину), поэтому `--scope project` здесь сознательный: навыки коммитятся в репозиторий рядом с кодом (маркер скоупа `.agents/skills/.openspec-target` \[[54]\], запись `skillsScope: project` в `config.yaml` \[[5]\]); альтернативы — флаг `--scope global` и переменная `OPENSPEC_SKILLS_SCOPE`. Флаг `--tools <id,…>` пропускает интерактивный выбор клиентов (список id — на странице Supported Tools \[[3]\]); `--profile core|custom` переопределяет глобальный профиль для этого запуска.
+`openspec init` \[[55]\] создаёт `openspec/` (`config.yaml`, `specs/`, `changes/archive/`) и устанавливает навыки. С 2.1 по умолчанию используется **глобальный** scope (навыки в `~/.agents/skills/` на всю машину), поэтому `--scope project` здесь сознательный: навыки коммитятся в репозиторий рядом с кодом (`.agents/skills/.openspec-target` — маркер списка настроенных инструментов-таргетов, id по строке на каждый, а не маркер скоупа \[[3]\]; сам скоуп фиксирует запись `skillsScope: project` в `config.yaml` \[[5]\]); альтернативы — флаг `--scope global` и переменная `OPENSPEC_SKILLS_SCOPE`. Флаг `--tools <id,…>` пропускает интерактивный выбор клиентов (список id — на странице Supported Tools \[[3]\]); `--profile core|custom` переопределяет глобальный профиль для этого запуска.
 
 В интерактивном меню `openspec config profile` \[[8]\] показаны все **12 workflow**: 6 встроенных по умолчанию (`explore`, `propose`, `apply`, `update`, `sync`, `archive`) и 6 опциональных (`new`, `continue`, `ff`, `verify`, `bulk-archive`, `onboard`); роутер-навык `openspec` ставится с любым профилем. **Включите** `verify` (`openspec-verify-change`) и `bulk-archive` (`openspec-bulk-archive-change`) — в гайде они участвуют в пайплайне, но в core не входят. Невзаимодействующие формы: `openspec config profile core` (сброс к базовым шести; аргументом этой команды может быть только `core`) и `openspec config set profile custom` (возврат к сохранённому не-core набору, настроенному интерактивно). Затем синхронизируйте навыки и создайте схемы:
 
 ```bash
 openspec update
 openspec schema fork spec-driven intent-driven
-openspec schema init quick-fix --description "Fast bugfix workflow with regression test and LSP checks" --artifacts proposal,tasks
 
 ```
 
@@ -124,17 +123,16 @@ openspec schema init quick-fix --description "Fast bugfix workflow with regressi
 
 2. Включите `verify` и `bulk-archive` через `openspec config profile` и выполните `openspec update`.
 
-3. Создайте форк базовой схемы и схему `quick-fix`:
+3. Создайте форк базовой схемы:
 
 ```bash
 openspec schema fork spec-driven intent-driven
-openspec schema init quick-fix --description "Fast bugfix workflow with regression test and LSP checks" --artifacts proposal,tasks
 
 ```
 
 > **Важно:** `openspec schema fork` **не обновляет** `openspec/config.yaml` автоматически — схему по умолчанию мы пропишем вручную на следующем шаге.
 
-> **Перенос сетапа между проектами:** каталоги `openspec/schemas/` с готовыми `intent-driven` / `quick-fix` можно публиковать как **preset-коллекцию** (репозиторий с `schemas/` и `presets/`, подключение `openspec preset` и полем `presets:` в `config.yaml`) \[[9]\] — тогда новые проекты получают тот же набор схем и артефактов одной ссылкой вместо ручного копирования каркаса.
+> **Перенос сетапа между проектами:** каталоги `openspec/schemas/` с готовым `intent-driven` можно публиковать как **preset-коллекцию** (репозиторий с `schemas/` и `presets/`, подключение `openspec preset` и полем `presets:` в `config.yaml`) \[[9]\] — тогда новые проекты получают тот же набор схем и артефактов одной ссылкой вместо ручного копирования каркаса.
 
 ### Шаг 3. Настройка `openspec/config.yaml`
 
@@ -158,9 +156,9 @@ rules:
     - "Specify `parent_epic: <id|null>` at the top of the document."
     - "NEVER store impact scans only in `.tmp/` (git-ignored and lost across fresh sessions / worktrees). Write the exact file list (1 path per line) to git-tracked `openspec/changes/<id>/targets.txt` via `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`)."
     - "Never estimate counts like `~200 places in 128 files` without enumerating every file in `targets.txt`."
-    - "If `wc -l targets.txt` is `> 10`, apply `ast-grep --rewrite` first instead of editing 100+ files one by one."
+    - "If `wc -l targets.txt` is `> 10`, apply `ast-grep --rewrite` first instead of editing 100+ files one by one; pilot the pattern on 3–5 files (including one negative must-not-match control) before the mass rewrite, and run `TYPECHECK_CMD` + `TEST_CMD` after it."
     - "Format Impact Map strictly as 5 columns: Symbol | File | Role | Action (create/update/migrate/unchanged) | Rationale."
-    - "The Impact Map table MUST NOT be empty: at least one row with Action create/update/migrate and a concrete file path — the commit gate rejects empty or placeholder-only tables, quick-fix included."
+    - "The Impact Map table MUST NOT be empty: at least one row with Action create/update/migrate and a concrete file path — the commit gate rejects empty or placeholder-only tables (bugfixes included)."
   specs:
     - Write verifiable requirements with REQ-XXX identifiers.
     - When designing auth, crypto, SQL/DB, user input, file handling, APIs, or IaC, check the matching domain rules in `.agents/skills/codeguard/` before finalizing specs.
@@ -179,16 +177,17 @@ rules:
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
     - "Generate `tasks.md` strictly AFTER `targets.txt` is complete and `review.xml` reaches `verdict=READY`."
-    - "If `wc -l targets.txt > 10`, Task 1.1 MUST run `ast-grep --rewrite` first; remaining files from `comm -23` are batched by module/directory."
+    - "If `wc -l targets.txt > 10`, Task 1.1 MUST pilot the `ast-grep` pattern on 3–5 files (one negative must-not-match control), then run `ast-grep --rewrite`; remaining files from `comm -23` are batched by module/directory."
     - "For medium and large tasks, append a Coverage Map table (REQ-XXX -> Code File -> Test) at the end."
     - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
 
 operations:
   apply:
     guidance:
-      - Before implementation, verify `openspec/changes/<id>/targets.txt` exists and `review.xml` has `verdict=READY` (skip `review.xml` only for `quick-fix`).
+      - Before implementation, verify `openspec/changes/<id>/targets.txt` exists and `review.xml` has `verdict=READY`.
+      - "When the change fixes a bug, the first task must be a failing fail-to-pass regression test captured in `test-trace.jsonl` before the minimal fix; NEVER weaken existing assertions."
       - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file that must be changed but is NOT listed in `targets.txt`, STOP `apply` immediately and update `targets.txt` + `proposal.md` before editing."
-      - "If `wc -l targets.txt > 10`, apply `ast-grep --rewrite` first; NEVER manually edit 100+ files one by one in chat turns."
+      - "If `wc -l targets.txt > 10`, pilot the `ast-grep` pattern (3–5 files + one negative must-not-match control), then apply `ast-grep --rewrite`; NEVER manually edit 100+ files one by one in chat turns."
       - "Before declaring apply complete, check `comm -23 <(sort -u openspec/changes/<id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty, run `RESIDUAL_CMD` (0 matches), `TYPECHECK_CMD`, and `TEST_CMD`."
       - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
@@ -199,7 +198,7 @@ operations:
   archive:
     guidance:
       - Use `/openspec-bulk-archive-change` for epics with child changes.
-      - "Prefer the archive skills: they sync delta specs into `openspec/specs/` first (the CLI's deterministic merge is in maintenance mode). For a change without spec deltas (quick-fix, refactor, tooling, docs) set `skip_specs: true` in `openspec/changes/<id>/.openspec.yaml` before archiving (for `quick-fix` created via `openspec new change` the CLI writes it automatically); never set it while files exist under the change's `specs/`."
+      - "Prefer the archive skills: they sync delta specs into `openspec/specs/` first (the CLI's deterministic merge is in maintenance mode). For a change without spec deltas (refactor, tooling, docs) set `skip_specs: true` in `openspec/changes/<id>/.openspec.yaml` before archiving (when the change was scaffolded by the workflow skills — the skill runs `openspec new change` internally, which writes it automatically for spec-less schemas); never set it while files exist under the change's `specs/`."
 
 lifecycle:
   actions:
@@ -207,12 +206,12 @@ lifecycle:
       title: Verify review.xml is READY before apply
       instructions: |
         Confirm that review.xml exists for the active change and has verdict=READY
-        (skip this check for the quick-fix schema). If verdict=NEEDS_REVISION, stop and report.
+        If verdict=NEEDS_REVISION, stop and report.
     check-untracked-edits:
       title: Compare modified files before archive
       instructions: |
         Run `git status --short` and verify all modified files match tasks.md.
-        If the change has no spec deltas (empty specs/, quick-fix, tooling), set
+        If the change has no spec deltas (empty specs/, tooling/docs), set
         `skip_specs: true` in its `.openspec.yaml` before archiving. If specs/ uses
         free-form REQ-XXX without delta Scenarios, warn that the CLI fallback
         `--skip-specs --no-validate` applies only in that case.
@@ -227,7 +226,7 @@ lifecycle:
 
 > **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal` и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и `openspec update` молча проигнорирует правило `proposal` и всю `guidance` для `apply`.
 
-### Шаг 4. Настройка схем `intent-driven`, `quick-fix` и шаблонов
+### Шаг 4. Настройка схемы `intent-driven` и шаблонов
 
 Схемы и артефакты настраиваются штатными средствами кастомизации OpenSpec \[[4]\].
 
@@ -291,7 +290,7 @@ apply:
 **Важное различие для `specs/`** \[[56](06-istochniki.md#src-56)\): навык `/openspec-archive-change` перед переносом в архив сначала синхронизирует дельта-спецификации в `openspec/specs/` (через `/openspec-sync-specs`; CLI-мердж `openspec archive` — maintenance mode). Отсюда три маршрута архивации:
 
 * **Дельта-формат** (`## ADDED/MODIFIED/REMOVED/RENAMED Requirements`, `### Requirement:`, `#### Scenario:`) — штатный путь: `/openspec-archive-change` валидирует и смержит дельты в `openspec/specs/<capability>/spec.md`.
-* **Change без дельт вовсе** (рефакторинг, tooling, docs, `quick-fix`) — задайте **`skip_specs: true`** в `openspec/changes/<id>/.openspec.yaml` (для `quick-fix`, созданного через `openspec new change`, CLI проставляет поле сам): `openspec validate` принимает ноль дельт, а артефакты, генерирующие `specs/`, считаются выполненными (в `openspec status`/`view` артефакт помечается `skipped`). Поле нельзя задавать, если файлы в `specs/` уже есть — это ошибка валидации.
+* **Change без дельт вовсе** (рефакторинг, tooling, docs) — задайте **`skip_specs: true`** в `openspec/changes/<id>/.openspec.yaml`: `openspec validate` принимает ноль дельт, а артефакты, генерирующие `specs/`, считаются выполненными (в `openspec status`/`view` артефакт помечается `skipped`). Поле нельзя задавать, если файлы в `specs/` уже есть — это ошибка валидации.
 * **Свободные REQ-XXX без `#### Scenario:`** в существующих `specs/` (наследие до дельта-формата) — `skip_specs` недоступен (файлы есть), поэтому остаётся CLI-обход `openspec archive <id> --skip-specs --no-validate` (`--no-validate` помечен в CLI-справке как «not recommended, requires confirmation»); надёжнее мигрировать такие файлы в дельта-формат.
 
 Если REMOVED-дельта опустошает capability, удаление главного спека при архивации требует `retire_capabilities: true` в том же `.openspec.yaml` (удаление восстанавливаемо только из git — это осознано оставлено автору change).
@@ -346,7 +345,7 @@ using `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`). -->
 
 #### 4.3. Шаблон `openspec/schemas/intent-driven/templates/spec.md`
 
-Дельта-спецификация с `REQ-XXX` и `#### Scenario:` — навык `/openspec-archive-change` смержит её в `openspec/specs/<capability>/spec.md` (CLI-мердж — maintenance mode, см. примечание к Шагу 4.1 и `openspec archive --help`).
+Дельта-спецификация с `REQ-XXX` и `#### Scenario:` — навык `/openspec-archive-change` смержит её в `openspec/specs/<capability>/spec.md` (CLI-мердж — maintenance mode, см. примечание к Шагу 4.1; формулировка — в help-тексте исходников CLI, issue #2033). Перед `openspec validate` удалите неиспользуемые секции-примеры `## MODIFIED/MOVED/REMOVED Requirements`: CLI парсит заголовки даже внутри HTML-комментариев.
 
 ```markdown
 # Spec: <capability>
@@ -374,15 +373,19 @@ The system SHALL <verifiable behavior>.
 ## MODIFIED Requirements
 
 <!--
-### Requirement: REQ-00N <short title>
-<Full updated requirement text.>
+Delete this section if unused. When a requirement changes, add here a real
+heading: three hashes, then "Requirement: REQ-00N <short title>", then the
+full updated requirement text with its scenarios.
+Do NOT leave commented-out headings as examples: openspec validate parses
+headings even inside HTML comments.
 -->
 
 ## REMOVED Requirements
 
 <!--
-### Requirement: REQ-00N <short title>
-**Reason**: <why it is removed>
+Delete this section if unused. When a requirement is removed, add here a real
+heading: three hashes, then "Requirement: REQ-00N <short title>", then a
+"Reason: <why it is removed>" line.
 -->
 
 ```
@@ -454,7 +457,7 @@ or the task breakdown, resolve it with the user now. Omit this section if none. 
 ```markdown
 ## 1. Implementation
 
-- [ ] 1.1 *(If `wc -l targets.txt > 10`)* Run `ast-grep run --pattern '<p>' --rewrite '<r>' -l <lang> -U` first (`-U`/`--update-all` — неинтерактивная in-place правка; `-i`/`--interactive` только в живой сессии — в headless-цикле он виснет/падает), then inspect remaining files with `comm -23`.
+- [ ] 1.1 *(If `wc -l targets.txt > 10`)* Pilot `ast-grep run --pattern '<p>' -l <lang>` on 3–5 representative files including one negative control (a file that must NOT match) and inspect the hits; then run `ast-grep run --pattern '<p>' --rewrite '<r>' -l <lang> -U` (`-U`/`--update-all` — неинтерактивная in-place правка; `-i`/`--interactive` только в живой сессии — в headless-цикле он виснет/падает), re-run `TYPECHECK_CMD` + tests, then inspect remaining files with `comm -23`.
 - [ ] 1.2 <Edit remaining module/contract slice from `openspec/changes/<id>/targets.txt`.>
 - [ ] 1.3 <Add or extend tests covering the new behavior.>
 
@@ -472,93 +475,6 @@ or the task breakdown, resolve it with the user now. Omit this section if none. 
 
 ```
 
-#### 4.7. Схема и шаблоны для `quick-fix`
-
-Схема сознательно не содержит артефакта `specs` — `openspec new change <id> --schema quick-fix` автоматически пишет поле **`skip_specs: true`** в `openspec/changes/<id>/.openspec.yaml` \[[56]\], чтобы `openspec validate` и архивация проходили без дельт (детали — примечание к Шагу 4.1 и раздел 4.1Б); при создании change вручную проверьте наличие поля.
-
-1. Замените сгенерированный `openspec/schemas/quick-fix/schema.yaml` целиком: у `tasks` появляется зависимость `requires: [proposal]`, а описания артефактов отражают цикл багфикса.
-
-```yaml
-name: quick-fix
-version: 1
-description: Fast bugfix workflow with regression test and LSP checks
-
-artifacts:
-  - id: proposal
-    generates: proposal.md
-    description: Symptom, external signal, affected symbol, root cause, and Impact Map
-    template: proposal.md
-    requires: []
-
-  - id: tasks
-    generates: tasks.md
-    description: Fail-to-pass regression test, Self-Debug, and minimal fix
-    template: tasks.md
-    requires: [proposal]
-
-apply:
-  requires: [tasks]
-  tracks: tasks.md
-
-```
-
-2. Замените содержимое обоих файлов в `openspec/schemas/quick-fix/templates/` целиком:
-
-* `openspec/schemas/quick-fix/templates/proposal.md`:
-
-```markdown
-parent_epic: null
-
-# Bugfix: <short title>
-
-## Why
-
-<Why this bug matters: user/system impact in one or two sentences.>
-
-## What Changes
-
-- <Behavioral fix summary>
-
-<!-- Every Impact Map row with Action create/update/migrate must correspond to a declared change here.
-     If an enumerated file turns out NOT to need editing, set its row to Action `unchanged` with proof in
-     Rationale — the commit gate blocks silently untouched targets. -->
-
-## Symptom & External Signal
-Describe the observed behavior, expected behavior, and exact external signal (test trace, compiler error, or LSP diagnostic).
-
-## Affected Symbol & Root Cause
-- Target symbol (via LSP): `<Module.method / functionName>`
-- Root cause (Self-Debug): <what the current code does and why the external signal indicates a bug>
-
-## Impact Map (Source of Truth: `targets.txt`)
-
-<!-- DO NOT paste 100+ rows into Markdown and DO NOT save scans in `.tmp/`.
-Enumerate every file (1 path per line) in git-tracked `openspec/changes/<id>/targets.txt`
-using `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`). -->
-
-- **Targets file:** `openspec/changes/<id>/targets.txt` (`<exact line count via wc -l>`)
-- **Strategy:** `direct` (`<= 10 files`) | `ast-grep --rewrite + tail` (`> 10 files`)
-- **Residual check (`RESIDUAL_CMD`):** `<rg/grep command returning exit 1 when 0 matches remain (ast-grep run --json=compact natively returns 0/1/2; see pre-commit comment)>`
-
-| Target Symbol / Contract | Consumer File / Location | Role (`def`/`call-site`/`impl`/`dto`/`schema`/`test`/`config`) | Action (`create`/`update`/`migrate`/`unchanged`) | Rationale / Strategy |
-| :--- | :--- | :--- | :--- | :--- |
-| `<Module.method>` | `src/...` | `def` | `update` | `<Exact change; use ast-grep --rewrite if >10 files>` |
-```
-
-* `openspec/schemas/quick-fix/templates/tasks.md`:
-
-```markdown
-## Targets (must match Impact Map paths in proposal.md — the commit gate cross-checks them)
-
-- `src/...`
-
-## Tasks
-
-- [ ] 1. Add a failing regression test (`fail-to-pass`) reproducing the bug (do NOT modify existing assertions) and capture the external failure signal.
-- [ ] 2. Self-Debug: explain in writing what the target code does and why the external signal (`test-trace.jsonl` / LSP diagnostic) diverges from expectations, then apply the minimal fix.
-- [ ] 3. Check all symbol references via LSP, verify zero diagnostics, and run the test suite.
-
-```
 
 #### 4.8. Проверка схем
 
@@ -566,13 +482,12 @@ using `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`). -->
 
 ```bash
 openspec schema validate intent-driven
-openspec schema validate quick-fix
 
 ```
 
 ### Шаг 5. Установка локальных навыков в `.agents/skills/`
 
-Создайте 5 базовых локальных навыков проекта в `.agents/skills/<имя-навыка>/SKILL.md` (читаются Qwen Code, Gemini CLI, OpenCode, Claude Code и Codex) \[[2]\]. Ещё один — `ovd-route-task` (Раздел 5.5) — добавим ниже. Собственные навыки проекта используют префикс `ovd-` (openspec-verified development — имя руководства) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`). Навыки ссылаются на скрипты из `scripts/ovd/hooks/` — эти файлы появятся на Шаге 8; порядок шагов менять не нужно.
+Создайте 6 базовых локальных навыков проекта в `.agents/skills/<имя-навыка>/SKILL.md` (читаются Qwen Code, Gemini CLI, OpenCode, Claude Code и Codex) \[[2]\]. Собственные навыки проекта используют префикс `ovd-` (openspec-verified development — имя руководства) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`). Навыки ссылаются на скрипты из `scripts/ovd/hooks/` — эти файлы появятся на Шаге 8; порядок шагов менять не нужно.
 
 1. **`.agents/skills/ovd-clarify/SKILL.md`**
 
@@ -589,7 +504,7 @@ description: Selective ambiguity resolution via LSP for medium and large tasks b
 - Tone: concise & direct, no conversational filler.
 
 # Primary Workflows
-1. Run an exhaustive repo-wide search in parallel using `rg -l` + `ast-grep` + LSP (and for typed languages, verify against `TYPECHECK_CMD` compiler errors). If `openspec/changes/<change-id>/` does not exist yet, create it first via `openspec new change <change-id>` (never mkdir by hand — `.openspec.yaml` must be generated by the CLI). Save the exact file list (1 path per line) to git-tracked `openspec/changes/<change-id>/targets.txt` (NEVER `.tmp/`). If `wc -l targets.txt > 10`, plan an `ast-grep --rewrite` pass before manual edits.
+1. Build the affected-file list via the three-layer search (AGENTS.md rule 1), parallelizing independent calls: (1) definitions of the changed symbols — `ast-grep` + LSP Go-to-Definition; (2) direct references/call sites — LSP Find-All-References + `rg -l`; (3) importers, inheritors, contract implementers — LSP type hierarchy + `rg -l` on import/inherit names; stay within 2 hops of the changed symbols and exclude stdlib/vendor/generated paths. For typed languages, verify against `TYPECHECK_CMD` compiler errors. If `openspec/changes/<change-id>/` does not exist yet, create it first by running `openspec new change <change-id>` yourself (this is an agent-internal CLI call; never ask the user to run it, and never mkdir by hand — `.openspec.yaml` must be generated by the CLI). Save the exact file list (1 path per line) to git-tracked `openspec/changes/<change-id>/targets.txt` (NEVER `.tmp/`). If `wc -l targets.txt > 10`, plan a piloted `ast-grep --rewrite` pass (pilot pattern on 3–5 files including one negative must-not-match control) before manual edits.
 2. Present a concise summary of discovered affected layers/consumers and formulate 2-5 multiple-choice questions (`a/b/c`). Question 1 MUST address contract compatibility across discovered consumers (e.g., `1a` preserve backward compatibility via adapter/default arguments vs `1b` update all discovered call-sites directly).
 3. Stop and wait for the user's compact reply (e.g., `1a 2c 3b`), then record the decisions in `proposal.md` (`Impact Map`) and `specs/`.
 
@@ -695,6 +610,31 @@ Confirm zero `[DEFERRED]` items were touched and all `[FIX_NOW]` items pass test
 
 ```
 
+6. **`.agents/skills/ovd-route-task/SKILL.md`** — роутер задачи по масштабу; для средних и крупных задач направляет в автономный конвейер `/openspec-feature` (Раздел 5), для 1–2 файлов — в ручной маршрут 4.1:
+
+```markdown
+---
+name: ovd-route-task
+description: Automatic routing to the right OpenSpec workflow by task scale (small, medium, or large).
+---
+# Core Mandates
+- Do NOT modify code during classification.
+- Make all independent read-only searches (LSP, `read_file`, `grep_search`, `glob`) in parallel.
+
+# Primary Workflows
+1. Assess task scale and route by size (bugfixes use the same routes; see notes below):
+   - Small (1-2 files, unambiguous) -> `/openspec-propose` (`intent-driven`, `design.md` skipped) -> `review.xml` (author-filled, verdict=READY; mechanical gate mandatory) -> `/openspec-apply-change` -> `/openspec-verify-change` (findings -> `/ovd-fix-findings`) -> `security-audit diff-review` when trust boundaries are touched -> `/openspec-archive-change`. Do NOT use the autonomous pipeline here (overhead without benefit).
+   - Medium (3+ modules or unclear contracts) -> `/openspec-explore` + `/ovd-clarify` (Fork `ro-research` for 3+ modules) -> `/openspec-propose` (with `design.md`) -> then hand off to the autonomous pipeline: `/openspec-feature <change-id>` (Qwen Code workflow, guide §5) runs goldfish review loop (`goldfish-reviewer`, NEEDS_REVISION -> `/openspec-update-change` until `READY`) -> fresh-context apply -> `/openspec-verify-change` + `/ovd-spec-completeness` (`/ovd-fix-findings` on gaps) -> `/open-code-review-delegate` + `security-audit diff-review --baseline` -> commit; it STOPS before archive. Without Qwen Code workflows, run the same chain manually: goldfish loop -> fresh session `/openspec-apply-change` -> verify -> code review -> commit. Finish manually: `/openspec-archive-change`.
+   - Large (epic) -> parent change (`intent-driven`, `design.md` mandatory) + child changes with `parent_epic` -> one git worktree per child -> each child through the medium route (nested `/openspec-feature` per child; alternatives: `/coordinate` Agent Team or Agent Board, both experimental) -> `security-audit unit-review` (`--baseline --stale-only`) on the epic branch -> `/openspec-bulk-archive-change`.
+2. Bugfix notes (no separate route): first task under `/openspec-apply-change` is a failing `fail-to-pass` regression test captured in `test-trace.jsonl`, then Self-Debug -> minimal fix; never weaken existing assertions. If the fix changes a public contract, treat it as an architectural decision: medium route with mandatory `design.md`.
+3. Autonomous pipeline escalations (`status: BLOCKED` from `/openspec-feature`): `SCOPE_DRIFT` -> `/openspec-update-change` + review gate, then restart; `SPEC_CONFLICT` -> human decision, `/openspec-update-change` + review gate, then restart. Never archive from inside the pipeline.
+4. Unsure about the route or the change state -> invoke the `/openspec` router skill and ask.
+
+# Final Reminder
+Never start editing code before completing the selected planning and review route.
+
+```
+
 #### Внешние открытые инструменты безопасности и ревью (`CodeGuard`, `ocr`, `security-audit`)
 
 Все команды ниже выполняйте **из корня проекта** (относительные пути `.agents/skills/...` иначе уйдут не туда); фиксированные пути `/tmp/<name>` — одноразовые копии, при параллельных установках на общей машине замените их на `mktemp -d`.
@@ -762,10 +702,10 @@ ln -s AGENTS.md QWEN.md
 ```markdown
 ## Engineering & OpenSpec Rules
 
-1. **Deterministic `targets.txt` First:** Before modifying code (ALL workflows, including 1–2 file features and `quick-fix`), collect every affected file via `rg -l` + `ast-grep` + compiler errors (`TYPECHECK_CMD`) into git-tracked `openspec/changes/<id>/targets.txt` (1 path per line) — NEVER in `.tmp/`. If `wc -l targets.txt > 10`, run `ast-grep --rewrite` first instead of editing 100+ files manually.
+1. **Deterministic `targets.txt` First (three-layer search):** Before modifying code (ALL workflows, including 1–2 file features and bugfixes), collect every affected file into git-tracked `openspec/changes/<id>/targets.txt` (1 path per line) — NEVER in `.tmp/`. Search in three ordered layers: (1) definitions of the changed symbols (`ast-grep` patterns, LSP Go-to-Definition); (2) direct references and call sites (LSP Find-All-References + `rg -l`); (3) importers, inheritors and contract implementers (LSP type hierarchy + `rg -l` on import/inherit names). Stay within 2 hops of the changed symbols, exclude stdlib/vendor/generated paths, and finish with compiler errors (`TYPECHECK_CMD`). If `wc -l targets.txt > 10`, first pilot the `ast-grep` pattern without rewrite on 3–5 representative files including one negative control that must NOT match; inspect the pilot diff, then run `ast-grep --rewrite` on the full list, then `TYPECHECK_CMD` + `TEST_CMD` — an applicable rule is not yet a correct edit.
 2. **Search & AST:** Use `rg` (`grep_search`) for `REQ-XXX` and config lookups — `-F` for literal IDs (`rg -F "REQ-042"`); use `ast-grep` for structural code search.
 3. **Self-Debug on External Signals:** On any test failure or compiler/LSP error, first explain in writing what the code does and why the external signal (`test-trace.jsonl` / LSP) indicates a bug, then apply the minimal fix. Never retry blindly without a new external signal.
-4. **Context Isolation (Goldfish Gate):** After `/ovd-clarify` and `verdict=READY` in `review.xml`, start the `apply` phase in a fresh session (or isolated subagent) reading only `specs/`, `tasks.md`, and target code files. For 1–2-file changes (guide §4.1A) the fresh session may be skipped: the author fills `review.xml` with `verdict=READY`, while the mechanical gate (`xmllint` + `ovd-validate-review.mjs`) stays mandatory.
+4. **Context Isolation (Goldfish Gate):** After `/ovd-clarify` and `verdict=READY` in `review.xml`, start the `apply` phase in a fresh session (or isolated subagent) reading only `specs/`, `tasks.md`, and target code files. In the autonomous pipeline (`/openspec-feature`, guide §5) every stage agent starts with a clean context via workflow `agent()` — the rule is satisfied mechanically. For 1–2-file changes (guide §4.1) the fresh session may be skipped: the author fills `review.xml` with `verdict=READY`, while the mechanical gate (`xmllint` + `ovd-validate-review.mjs`) stays mandatory.
 5. **Targets & Merge Gate:** After each task block and before commit, confirm `comm -23 <(sort -u openspec/changes/<id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty, `RESIDUAL_CMD` returns 0 matches, and `TYPECHECK_CMD` + `TEST_CMD` pass.
 6. **Test Integrity:** Never rewrite existing assertions to pass broken code; if behavior intentionally changes, update `proposal.md` and `specs/` first.
 7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching reference file(s) (1-3, not the whole skill) in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode.
@@ -1015,17 +955,40 @@ function listMarkdownFiles(dir) {
   return out;
 }
 
+// По agent-contract (§4.4 --all, docs/agent-contract.md): load-invalid change contributes
+// { changeName, status:[diagnostics] } (no artifacts array), the sweep continues and exits 1
+// with a valid envelope on stdout. Ненулевой exit ≠ поломка CLI (кроме ENOENT).
 function getStatusAll() {
+  let raw;
   try {
-    const raw = execFileSync('openspec', ['status', '--all', '--json'], {
+    raw = execFileSync('openspec', ['status', '--all', '--json'], {
       encoding: 'utf8',
       shell: process.platform === 'win32'
     });
-    return JSON.parse(raw).changes || [];
   } catch (e) {
-    console.error(`FAIL: unable to run "openspec status --all --json": ${e.message}`);
+    if (e.code === 'ENOENT') {
+      console.error('FAIL: openspec CLI not found in PATH');
+      process.exit(1);
+    }
+    raw = e.stdout;
+    if (!raw) {
+      console.error(`FAIL: unable to run "openspec status --all --json": ${e.message}`);
+      process.exit(1);
+    }
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    console.error(`FAIL: unable to parse "openspec status --all --json" output: ${e.message}`);
     process.exit(1);
   }
+  const changes = parsed.changes || [];
+  const unreadable = changes.filter(c => !Array.isArray(c.artifacts));
+  if (unreadable.length) {
+    console.error(`WARN: ${unreadable.length} change(s) failed to load and are skipped: ${unreadable.map(c => c.changeName).join(', ')}`);
+  }
+  return changes.filter(c => Array.isArray(c.artifacts));
 }
 
 function isNonCodeFile(filePath) {
@@ -1065,7 +1028,7 @@ const activeStatuses = getStatusAll();
 if (activeStatuses.length === 0) {
   // Fail-closed: код в индексе без активного change — незадекларированная правка
   if (hasStagedCode) {
-    console.error('FAIL: staged code with no active OpenSpec change. Create a change (`openspec new change <id>`) or commit docs/artifacts separately.');
+    console.error('FAIL: staged code with no active OpenSpec change. Create one in chat (`/openspec-propose <id>`) or commit docs/artifacts separately.');
     process.exit(1);
   }
   process.exit(0);
@@ -1122,9 +1085,9 @@ for (const entry of targetChanges) {
     }
   }
 
-  // Verify Impact Map completeness and traceability (applies to all schemas, including quick-fix)
+  // Verify Impact Map completeness and traceability (applies to all schemas)
   const osYamlPath = path.join(dir, '.openspec.yaml');
-  const skipSpecs = statusObj.schemaName !== 'quick-fix' && fs.existsSync(osYamlPath) &&
+  const skipSpecs = fs.existsSync(osYamlPath) &&
     /^skip_specs:\s*true\s*$/m.test(fs.readFileSync(osYamlPath, 'utf8'));
   const tasksPath = path.join(dir, 'tasks.md');
   if (fs.existsSync(propPath)) {
@@ -1166,7 +1129,7 @@ for (const entry of targetChanges) {
     }
   }
 
-  if (statusObj.schemaName === 'quick-fix') continue;
+  if (skipSpecs) continue; // change без дельт (docs/tooling/refactor): exemption по skip_specs: true
 
   const tasksArt = (statusObj.artifacts || []).find(a => a.id === 'tasks');
   // Наличие файла первично: статус артефакта может быть blocked при существующем tasks.md
@@ -1359,7 +1322,22 @@ const timer = setTimeout(() => {
 
 const onSignal = sig => {
   killTree(child.pid);
-  process.exit(sig === 'SIGINT' ? 130 : 143);
+  // close-колбэк не отработает (process.exit останавливает событийный цикл) —
+  // запись провала по контракту guide/03 создаём здесь, exit_code всегда int
+  const exitCode = sig === 'SIGINT' ? 130 : 143;
+  try {
+    fs.appendFileSync(traceFile, JSON.stringify({
+      test_id: 'test-suite',
+      status: 'FAIL',
+      exit_code: exitCode,
+      signal: sig,
+      timed_out: false,
+      tail_stderr: stderr.trim().slice(-1500),
+      tail_stdout: stdout.trim().slice(-1500),
+      timestamp: new Date().toISOString()
+    }) + '\n');
+  } catch {}
+  process.exit(exitCode);
 };
 process.once('SIGINT', onSignal);
 process.once('SIGTERM', onSignal);
@@ -1426,7 +1404,8 @@ child.on('close', code => {
     records.push(JSON.stringify({
       test_id: 'test-suite',
       status: 'FAIL',
-      exit_code: code,
+      // killTree шлёт SIGKILL — close приходит с code=null; контракт обещает int
+      exit_code: code === null ? (timedOut ? 124 : 1) : code,
       timed_out: timedOut,
       tail_stderr: stderr.trim().slice(-1500),
       tail_stdout: stdout.trim().slice(-1500),
@@ -1569,8 +1548,14 @@ if [ -z "$ACTIVE_CHANGE" ] && command -v openspec >/dev/null 2>&1; then
   fi
 fi
 
-# 2) Проверка покрытия targets.txt — против индекса и коммитов ветки (не рабочего дерева)
-if [ -n "$ACTIVE_CHANGE" ] && [ -f "openspec/changes/${ACTIVE_CHANGE}/targets.txt" ]; then
+# 2) Проверка coverage targets.txt — против индекса и коммитов ветки (не рабочего дерева).
+#    Пропускается, если в индексе нет кода вне docs/агент-конфигов: план (targets.txt, артефакты
+#    change) коммитится раньше кода — см. guide/04 Шаг 4; тот же критерий, что hasStagedCode
+#    в ovd-validate-review.mjs. Покрытие всё равно проверится на коммите, который несёт код.
+has_staged_code() {
+  staged_files | grep -vqE '^(openspec/|\.agents/|\.qwen/|\.claude/|\.cursor/|\.github/|docs/|AGENTS\.md$|CLAUDE\.md$|QWEN\.md$|\.gitignore$|README\.md$|THREAT-MODEL\.md$|LICENSE$)'
+}
+if [ -n "$ACTIVE_CHANGE" ] && has_staged_code && [ -f "openspec/changes/${ACTIVE_CHANGE}/targets.txt" ]; then
   MISSING=$(comm -23 <(targets_list "openspec/changes/${ACTIVE_CHANGE}/targets.txt") <(covered_files))
   if [ -n "$MISSING" ]; then
     echo "FAIL [targets.txt]: targets not staged and not committed on this branch:"
@@ -1660,8 +1645,8 @@ fi
 | `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs` | `exit 0`, stdout пустой (context-rot может печатать `WARN`-строки) | `exit 1`; в stdout/stderr строки формата `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot — только `WARN [context-rot]: missing path "<путь>"` |
 | `ovd-run-tests-with-trace.mjs` | `exit 0`; `test-trace.jsonl` удалён | провал — ненулевой код выхода тестовой команды (скрипт пробрасывает его; `1`, если записи junit есть, но команда завершилась с `0`), `124` (таймаут), `130`/`143` (SIGINT/SIGTERM). Провал фиксируется в `test-trace.jsonl` (см. ниже) |
 | Cloudflare `security-audit` (`diff-review`, гейт `gate.cjs`) | `exit 0`; артефакты в переданном `OUT` (конвенция каркаса — `.tmp/security-audit/`): `review-result.json` с полями `findings[].severity` ∈ `critical|high|medium|low`, `confidence` ∈ `high|medium|low`, `change` ∈ `introduced|reopened|exposed`; `review-comment.md`, SARIF | `1` — есть блокирующие находки; `2` — ревью **не выполнено** (отсутствует/битый вывод ревьюера — не путать с «чисто»); `3` — блокирующие находки ни одна не имеет `confidence: high` (нужен verdict-check: `confirmed|refuted|unclear`); `4` — diff-бюджет покрыт не полностью |
-| `openspec status --all --json` | JSON вида `{ "changes": [ { "changeName": "<id>", ... }, ... ] }` — корневое поле `changes`, элемент идентифицируется по `changeName` (см. `getStatusAll` в `ovd-validate-review.mjs`) | ненулевой `exit` → отсутствие/поломка OpenSpec CLI |
-| `review.xml` | строгий формат `ovd-review.xsd`: корень `<review status="READY|NEEDS_REVISION">`, `<requirement req_id="REQ-XXX" covered="true|false|n/a">` (`n/a` — только для REMOVED/RENAMED-дельт, READY не блокирует), `<finding severity="CRITICAL|MAJOR|MINOR">` вложенно в `<requirement>` (без лимита) или top-level после всех `<requirement>` и перед `<verdict>` (для конфликтов вне конкретного REQ; **не более 2 top-level** — XSD `maxOccurs="2"`, смежные дефекты группируются в один finding; валидатор дублирует кап и запрещает `READY` с нулём `<requirement>` вне `skip_specs`), `<verdict>` | `xmllint`/`ovd-validate-review.mjs` блокируют: `verdict=READY` при `CRITICAL` (в любой позиции)/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-секций, рассинхрон `status`≠`<verdict>`, лишние/отсутствующие `REQ-XXX`, отсутствие `specs/` у не-quick-fix change без `skip_specs: true` |
+| `openspec status --all --json` | JSON вида `{ "changes": [ { "changeName": "<id>", ... }, ... ] }` — корневое поле `changes`, элемент идентифицируется по `changeName` (см. `getStatusAll` в `ovd-validate-review.mjs`) | `ENOENT` → CLI отсутствует; ненулевой `exit` при валидном stdout → load-invalid change: элемент `{ "changeName", "status": [diagnostics] }` без массива `artifacts`, конверт полный, sweep продолжается, exit 1 (agent-contract §4.4) — валидатор печатает `WARN: N change(s) failed to load …` и пропускает такие changes |
+| `review.xml` | строгий формат `ovd-review.xsd`: корень `<review status="READY|NEEDS_REVISION">`, `<requirement req_id="REQ-XXX" covered="true|false|n/a">` (`n/a` — только для REMOVED/RENAMED-дельт, READY не блокирует), `<finding severity="CRITICAL|MAJOR|MINOR">` вложенно в `<requirement>` (без лимита) или top-level после всех `<requirement>` и перед `<verdict>` (для конфликтов вне конкретного REQ; **не более 2 top-level** — XSD `maxOccurs="2"`, смежные дефекты группируются в один finding; валидатор дублирует кап и запрещает `READY` с нулём `<requirement>` вне `skip_specs`), `<verdict>` | `xmllint`/`ovd-validate-review.mjs` блокируют: `verdict=READY` при `CRITICAL` (в любой позиции)/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-секций, рассинхрон `status`≠`<verdict>`, лишние/отсутствующие `REQ-XXX`, отсутствие `specs/` у change без `skip_specs: true` |
 
    Схема **`test-trace.jsonl`** (JSONL, по одному объекту в строке; создаётся только при провале, максимальные объемы полей закреплены в скрипте):
 
@@ -1670,6 +1655,8 @@ fi
 { "test_id": "<classname>::<name>", "status": "FAIL", "observed": "<сообщение>", "stack": "<до 1500 символов>", "timestamp": "<ISO8601>" }
 // запись на провал без JUnit-детализации:
 { "test_id": "test-suite", "status": "FAIL", "exit_code": <int>, "timed_out": <bool>, "tail_stderr": "<до 1500 символов>", "tail_stdout": "<до 1500 символов>", "timestamp": "<ISO8601>" }
+// exit_code всегда int: 124 — таймаут (дочерний убит SIGKILL, close code null нормализован в 124);
+// 130/143 — прерывание по SIGINT/SIGTERM, тогда дополнительно поле "signal": "SIGINT"|"SIGTERM"
 
 ```
 
@@ -1719,7 +1706,7 @@ ast-grep --version
 
 ```
 
-Для проверки негативного сценария создайте временный `change` (`openspec new change smoke-test`), добавьте `specs/smoke/spec.md` (с `REQ-001`), `tasks.md`, копию `fixtures/review-bad.xml` как `review.xml` и `proposal.md` с заполненной таблицей `Impact Map` (строка `update` на файл, который упомянут в `tasks.md`, например `| Foo.bar | src/smoke.ts | def | update | Изменение сигнатуры |`), затем запустите `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` — скрипт должен завершиться с кодом `1`.
+Для проверки негативного сценария создайте временный `change` (`openspec new change smoke-test` — самопроверка гейтов, техтерминал вне чатового маршрута OpenSpec), добавьте `specs/smoke/spec.md` (с `REQ-001`), `tasks.md`, копию `fixtures/review-bad.xml` как `review.xml` и `proposal.md` с заполненной таблицей `Impact Map` (строка `update` на файл, который упомянут в `tasks.md`, например `| Foo.bar | src/smoke.ts | def | update | Изменение сигнатуры |`), затем запустите `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` — скрипт должен завершиться с кодом `1`.
 
 **Негативные тесты `Impact Map`** — в том же change замените `review.xml` на копию `fixtures/review.xml` (`verdict=READY`, чтобы блокировала только карта) и проверьте оба отказа:
 

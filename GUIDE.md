@@ -20,13 +20,13 @@
 
 → [guide/03-vnedrenie.md](guide/03-vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
 
-## 4. Практическое использование: фичи и багфиксы по масштабу задач
+## 4. Практическое использование: реализация фич по масштабу задач
 
 → [guide/04-praktika.md](guide/04-praktika.md) — [4.0](guide/04-praktika.md#40-как-наши-шаги-встраиваются-в-openspec), [4.1 (1–2 файла)](guide/04-praktika.md#41-реализация-небольшой-задачи-12-файла), [4.2 (3+ модуля)](guide/04-praktika.md#42-реализация-средней-задачи-3-модуля), [4.3 (эпик)](guide/04-praktika.md#43-реализация-крупной-задачи-эпик)
 
-## 5. Продвинутая оркестрация и инструменты Qwen Code
+## 5. Автономная реализация фичи: оркестрация Qwen Code
 
-→ [guide/05-orkestraciya.md](guide/05-orkestraciya.md) — [5.1](guide/05-orkestraciya.md#51-субагенты-и-fork-субагенты), [5.2](guide/05-orkestraciya.md#52-мультиагентная-координация-agent-team-vs-agent-swarm), [5.3](guide/05-orkestraciya.md#53-agent-board), [5.4](guide/05-orkestraciya.md#54-dynamic-workflows), [5.5](guide/05-orkestraciya.md#55-целевой-цикл-и-автовыбор-маршрута), [5.6](guide/05-orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
+→ [guide/05-orkestraciya.md](guide/05-orkestraciya.md) — [5.1](guide/05-orkestraciya.md#51-подготовка-субагенты-разрешения-workspace), [5.2](guide/05-orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли), [5.3](guide/05-orkestraciya.md#53-скрипт-workflow-и-его-запуск), [5.4](guide/05-orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci), [5.5](guide/05-orkestraciya.md#55-эпик-параллельные-автономные-дети), [5.6](guide/05-orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
 
 ## 6. Список используемых источников
 

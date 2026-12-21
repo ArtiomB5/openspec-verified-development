@@ -59,7 +59,16 @@ for i in $(seq 1 "$MAX_ITERS"); do
   TOTAL_COUNT=$(norm_lines < "$TARGETS_FILE" | wc -l | tr -d ' ')
   echo "STATE: remaining=${REM_COUNT}/${TOTAL_COUNT} next=[${REMAINING}]"
 
-  PROMPT="CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, run ast-grep run --rewrite with -U (non-interactive) first. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
+  # Base-check в начале итерации (harness-паттерн Anthropic [65]: базовый e2e-прогон
+  # до новой фичи): новая задача выдаётся агенту только на зелёной базе; иначе
+  # итерация начинается с Self-Debug по текущему падению, а не с новой задачи.
+  BASE_HINT=""
+  if [ -n "${TYPECHECK_CMD:-}" ] && ! bash -c "$TYPECHECK_CMD" >/dev/null 2>&1; then
+    BASE_HINT="BASE IS BROKEN: TYPECHECK_CMD currently fails. First restore a green base via Self-Debug (AGENTS.md rule 3), then continue with tasks. "
+    echo "WARN: TYPECHECK_CMD fails at iteration start — agent instructed to fix the base first."
+  fi
+
+  PROMPT="${BASE_HINT}CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run ast-grep run --rewrite with -U (non-interactive) and re-run typecheck+tests. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. In tasks.md change ONLY checkbox states and Coverage Map statuses; never delete tests and never weaken existing assertions. CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
 
   set +e
   "${AGENT_ARGV[@]}" "$PROMPT" >"$ITER_LOG" 2>&1

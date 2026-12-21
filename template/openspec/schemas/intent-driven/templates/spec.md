@@ -23,13 +23,17 @@ The system SHALL <verifiable behavior>.
 ## MODIFIED Requirements
 
 <!--
-### Requirement: REQ-00N <short title>
-<Full updated requirement text.>
+Delete this section if unused. When a requirement changes, add here a real
+heading: three hashes, then "Requirement: REQ-00N <short title>", then the
+full updated requirement text with its scenarios.
+Do NOT leave commented-out headings as examples: openspec validate parses
+headings even inside HTML comments.
 -->
 
 ## REMOVED Requirements
 
 <!--
-### Requirement: REQ-00N <short title>
-**Reason**: <why it is removed>
+Delete this section if unused. When a requirement is removed, add here a real
+heading: three hashes, then "Requirement: REQ-00N <short title>", then a
+"Reason: <why it is removed>" line.
 -->

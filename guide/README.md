@@ -24,7 +24,7 @@
 
 * [3. Пошаговое внедрение в проект](03-vnedrenie.md) (Шаги 1–9)
 
-* [4. Практическое использование: фичи и багфиксы по масштабу задач](04-praktika.md)
+* [4. Практическое использование: реализация фич по масштабу задач](04-praktika.md)
 
   * [4.0. Как наши шаги встраиваются в OpenSpec](04-praktika.md#40-как-наши-шаги-встраиваются-в-openspec)
 
@@ -34,17 +34,17 @@
 
   * [4.3. Реализация крупной задачи (эпик)](04-praktika.md#43-реализация-крупной-задачи-эпик)
 
-* [5. Продвинутая оркестрация и инструменты Qwen Code](05-orkestraciya.md)
+* [5. Автономная реализация фичи: оркестрация Qwen Code](05-orkestraciya.md)
 
-  * [5.1. Субагенты и Fork-субагенты](05-orkestraciya.md#51-субагенты-и-fork-субагенты)
+  * [5.1. Подготовка: субагенты, разрешения, workspace](05-orkestraciya.md#51-подготовка-субагенты-разрешения-workspace)
 
-  * [5.2. Мультиагентная координация: Agent Team vs Agent Swarm](05-orkestraciya.md#52-мультиагентная-координация-agent-team-vs-agent-swarm)
+  * [5.2. Конвейер `openspec-feature`: стадии, чистые контексты, петли](05-orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли)
 
-  * [5.3. Agent Board](05-orkestraciya.md#53-agent-board)
+  * [5.3. Скрипт workflow и его запуск](05-orkestraciya.md#53-скрипт-workflow-и-его-запуск)
 
-  * [5.4. Dynamic Workflows](05-orkestraciya.md#54-dynamic-workflows)
+  * [5.4. Фолбэк-контур: `/goal`, Stop-хук, headless CI](05-orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci)
 
-  * [5.5. Целевой цикл и автовыбор маршрута](05-orkestraciya.md#55-целевой-цикл-и-автовыбор-маршрута)
+  * [5.5. Эпик: параллельные автономные дети](05-orkestraciya.md#55-эпик-параллельные-автономные-дети)
 
   * [5.6. Пакетное исполнение инструментов (Code Mode)](05-orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
 
@@ -56,6 +56,6 @@
 
 | Уровень | Механизмы | Что гарантирует | Ограничения | 
 | ----- | ----- | ----- | ----- | 
-| **Нативно в OpenSpec** | `schema.yaml`, `config.yaml`, `.openspec.yaml` (метаданные change: `schema`, `skip_specs`, `retire_capabilities`, `x-*` ключи) \[[56]\], `openspec config profile`, `openspec update`, `openspec validate` (`--all` проверяет и блок `lifecycle:`), `openspec archive`, `openspec instructions`, `openspec lifecycle actions`, `openspec view` / `list` / `show` | Структурированное хранение артефактов по графу `requires` и генерация инструкций для агента, слияние дельт в `openspec/specs/` (CLI-мердж в 2.4.1 — maintenance mode: рекомендация использовать навык архивации — в `openspec archive --help` и документации, рантайм её не печатает) | `requires` проверяет только **наличие файла**, но не его содержимое (например, не читает `verdict` в `review.xml`); условные артефакты (например `design.md`) статус CLI не вычисляет — их пропускает агент по полю `instruction` | 
+| **Нативно в OpenSpec** | `schema.yaml`, `config.yaml`, `.openspec.yaml` (метаданные change: `schema`, `skip_specs`, `retire_capabilities`, `x-*` ключи) \[[56]\], `openspec config profile`, `openspec update`, `openspec validate` (`--all` проверяет и блок `lifecycle:`), `openspec archive`, `openspec instructions`, `openspec lifecycle actions`, `openspec view` / `list` / `show` | Структурированное хранение артефактов по графу `requires` и генерация инструкций для агента, слияние дельт в `openspec/specs/` (CLI-мердж в 2.4.1 — maintenance mode: рекомендация использовать навык архивации зафиксирована в help-тексте исходников CLI (`src/cli/index.ts`, issue #2033); в `docs/` 2.4.1 и в `--help` установленной сборки её нет, рантайм не печатает) | `requires` проверяет только **наличие файла**, но не его содержимое (например, не читает `verdict` в `review.xml`); условные артефакты (например `design.md`) статус CLI не вычисляет — их пропускает агент по полю `instruction` | 
 | **Advisory для агента** | Цепочка `requires`, `operations.<phase>.guidance` (только `apply` / `archive`), `lifecycle.actions` + `triggers` с `mode` (`auto` / `suggest`) на 6 встроенных хуков (`change.create/apply/archive.before/completed`) и кастомные `custom.*` \[[6]\] | Передаёт агенту подсказки, чек-листы и действия: `openspec instructions … --json` возвращает блок `lifecycle` для skills; `openspec lifecycle actions` — инспекция без исполнения | Не блокирует выполнение; прямые CLI-команды (`openspec new change`, `openspec archive`) **не запускают** `lifecycle.actions`; невалидный блок `lifecycle:` не загружает ни одного действия (строго валидируется) | 
-| **Жёсткий гейт (`pre-commit` и CI)** | `pre-commit` (покрытие `targets.txt` против индекса git + коммитов ветки относительно `BASE_REF` (обязателен в CI) + `RESIDUAL_CMD` + `TYPECHECK_CMD` + `TEST_CMD`), `ovd-validate-review.mjs` + `ovd-review.xsd`, `ovd-check-ast-rules.mjs` (вкл. негативные правила — конвенция `forbid-*.yml` / комментарий `# max_matches: 0`), `ovd-run-tests-with-trace.mjs`, `ovd-check-context-rot.mjs` | Блокирует коммит/мердж при нетронутых файлах из `targets.txt` (не застейджены и не закоммичены в ветке), остаточных старых вызовах, ошибках типов/компиляции, падении тестов, `verdict != READY`, непокрытых `REQ-XXX`, `covered="n/a"` на ADDED/MODIFIED-требованиях, отсутствии `specs/` у intent-driven и поломке AST-привязок | Локальный `pre-commit` можно обойти флагом `--no-verify` — для командной работы те же скрипты обязательно запускаются в CI. Следствия: гейт требует `openspec` и `git` в PATH и при их отсутствии уходит fail-closed (`exit 1`) даже на docs-only коммите; в CI при пустом индексе `ovd-validate-review.mjs` проверяет **все** активные changes — для параллельных changes экспортируйте `OPENSPEC_CHANGE=<id>` в соответствующем job, иначе один `NEEDS_REVISION` блокирует CI несвязанных коммитов. Валидатор считает не-кодом `docs/`, `README.md`, `THREAT-MODEL.md`, `LICENSE`, `.github/` и каталоги агент-конфигураций (docs-only коммит не требует `review.xml`, но staged-код без активного change блокируется); сами гейт-файлы (`scripts/ovd/`, `openspec/project-checks.env`, `.gitignore`, `AGENTS.md`) трактуются как код — дополнительно защитите их `CODEOWNERS` | 
+| **Жёсткий гейт (`pre-commit` и CI)** | `pre-commit` (покрытие `targets.txt` против индекса git + коммитов ветки относительно `BASE_REF` (обязателен в CI) + `RESIDUAL_CMD` + `TYPECHECK_CMD` + `TEST_CMD`), `ovd-validate-review.mjs` + `ovd-review.xsd`, `ovd-check-ast-rules.mjs` (вкл. негативные правила — конвенция `forbid-*.yml` / комментарий `# max_matches: 0`), `ovd-run-tests-with-trace.mjs`, `ovd-check-context-rot.mjs` | Блокирует коммит/мердж при нетронутых файлах из `targets.txt` (не застейджены и не закоммичены в ветке), остаточных старых вызовах, ошибках типов/компиляции, падении тестов, `verdict != READY`, непокрытых `REQ-XXX`, `covered="n/a"` на ADDED/MODIFIED-требованиях, отсутствии `specs/` у intent-driven и поломке AST-привязок | Локальный `pre-commit` можно обойти флагом `--no-verify` — для командной работы те же скрипты обязательно запускаются в CI. Следствия: гейт требует `openspec` и `git` в PATH и при их отсутствии уходит fail-closed (`exit 1`) даже на docs-only коммите; в CI при пустом индексе `ovd-validate-review.mjs` проверяет **все** активные changes — для параллельных changes экспортируйте `OPENSPEC_CHANGE=<id>` в соответствующем job, иначе один `NEEDS_REVISION` блокирует CI несвязанных коммитов. Валидатор считает не-кодом `docs/`, `README.md`, `THREAT-MODEL.md`, `LICENSE`, `.github/` и каталоги агент-конфигураций (docs-only коммит не требует `review.xml`, но staged-код без активного change блокируется); код для гейта — прежде всего `scripts/ovd/`; `AGENTS.md`, `.gitignore`, `openspec/**` (включая `project-checks.env`) по `isNonCodeFile` валидатора — не-код: docs-only правка, отключающая `TEST_CMD`/`TYPECHECK_CMD`, не требует `review.xml`, поэтому эти пути защищайте `CODEOWNERS` и ревью в CI | 

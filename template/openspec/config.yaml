@@ -15,9 +15,9 @@ rules:
     - "Specify `parent_epic: <id|null>` at the top of the document."
     - "NEVER store impact scans only in `.tmp/` (git-ignored and lost across fresh sessions / worktrees). Write the exact file list (1 path per line) to git-tracked `openspec/changes/<id>/targets.txt` via `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`)."
     - "Never estimate counts like `~200 places in 128 files` without enumerating every file in `targets.txt`."
-    - "If `wc -l targets.txt` is `> 10`, apply `ast-grep --rewrite` first instead of editing 100+ files one by one."
+    - "If `wc -l targets.txt` is `> 10`, apply `ast-grep --rewrite` first instead of editing 100+ files one by one; pilot the pattern on 3–5 files (including one negative must-not-match control) before the mass rewrite, and run `TYPECHECK_CMD` + `TEST_CMD` after it."
     - "Format Impact Map strictly as 5 columns: Symbol | File | Role | Action (create/update/migrate/unchanged) | Rationale."
-    - "The Impact Map table MUST NOT be empty: at least one row with Action create/update/migrate and a concrete file path — the commit gate rejects empty or placeholder-only tables, quick-fix included."
+    - "The Impact Map table MUST NOT be empty: at least one row with Action create/update/migrate and a concrete file path — the commit gate rejects empty or placeholder-only tables (bugfixes included)."
   specs:
     - Write verifiable requirements with REQ-XXX identifiers.
     - When designing auth, crypto, SQL/DB, user input, file handling, APIs, or IaC, check the matching domain rules in `.agents/skills/codeguard/` before finalizing specs.
@@ -36,16 +36,17 @@ rules:
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
     - "Generate `tasks.md` strictly AFTER `targets.txt` is complete and `review.xml` reaches `verdict=READY`."
-    - "If `wc -l targets.txt > 10`, Task 1.1 MUST run `ast-grep --rewrite` first; remaining files from `comm -23` are batched by module/directory."
+    - "If `wc -l targets.txt > 10`, Task 1.1 MUST pilot the `ast-grep` pattern on 3–5 files (one negative must-not-match control), then run `ast-grep --rewrite`; remaining files from `comm -23` are batched by module/directory."
     - "For medium and large tasks, append a Coverage Map table (REQ-XXX -> Code File -> Test) at the end."
     - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
 
 operations:
   apply:
     guidance:
-      - Before implementation, verify `openspec/changes/<id>/targets.txt` exists and `review.xml` has `verdict=READY` (skip `review.xml` only for `quick-fix`).
+      - Before implementation, verify `openspec/changes/<id>/targets.txt` exists and `review.xml` has `verdict=READY`.
+      - "When the change fixes a bug, the first task must be a failing fail-to-pass regression test captured in `test-trace.jsonl` before the minimal fix; NEVER weaken existing assertions."
       - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file that must be changed but is NOT listed in `targets.txt`, STOP `apply` immediately and update `targets.txt` + `proposal.md` before editing."
-      - "If `wc -l targets.txt > 10`, apply `ast-grep --rewrite` first; NEVER manually edit 100+ files one by one in chat turns."
+      - "If `wc -l targets.txt > 10`, pilot the `ast-grep` pattern (3–5 files + one negative must-not-match control), then apply `ast-grep --rewrite`; NEVER manually edit 100+ files one by one in chat turns."
       - "Before declaring apply complete, check `comm -23 <(sort -u openspec/changes/<id>/targets.txt) <({ git diff --name-only <base>; git ls-files --others --exclude-standard; } | sort -u)` is empty, run `RESIDUAL_CMD` (0 matches), `TYPECHECK_CMD`, and `TEST_CMD`."
       - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
@@ -56,7 +57,7 @@ operations:
   archive:
     guidance:
       - Use `/openspec-bulk-archive-change` for epics with child changes.
-      - "Prefer the archive skills: they sync delta specs into `openspec/specs/` first (the CLI's deterministic merge is in maintenance mode). For a change without spec deltas (quick-fix, refactor, tooling, docs) set `skip_specs: true` in `openspec/changes/<id>/.openspec.yaml` before archiving (for `quick-fix` created via `openspec new change` the CLI writes it automatically); never set it while files exist under the change's `specs/`."
+      - "Prefer the archive skills: they sync delta specs into `openspec/specs/` first (the CLI's deterministic merge is in maintenance mode). For a change without spec deltas (refactor, tooling, docs) set `skip_specs: true` in `openspec/changes/<id>/.openspec.yaml` before archiving (when the change was scaffolded by the workflow skills — the skill runs `openspec new change` internally, which writes it automatically for spec-less schemas); never set it while files exist under the change's `specs/`."
 
 lifecycle:
   actions:
@@ -64,12 +65,12 @@ lifecycle:
       title: Verify review.xml is READY before apply
       instructions: |
         Confirm that review.xml exists for the active change and has verdict=READY
-        (skip this check for the quick-fix schema). If verdict=NEEDS_REVISION, stop and report.
+        If verdict=NEEDS_REVISION, stop and report.
     check-untracked-edits:
       title: Compare modified files before archive
       instructions: |
         Run `git status --short` and verify all modified files match tasks.md.
-        If the change has no spec deltas (empty specs/, quick-fix, tooling), set
+        If the change has no spec deltas (empty specs/, tooling/docs), set
         `skip_specs: true` in its `.openspec.yaml` before archiving. If specs/ uses
         free-form REQ-XXX without delta Scenarios, warn that the CLI fallback
         `--skip-specs --no-validate` applies only in that case.

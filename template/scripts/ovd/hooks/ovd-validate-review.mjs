@@ -12,17 +12,40 @@ function listMarkdownFiles(dir) {
   return out;
 }
 
+// По agent-contract (§4.4 --all, docs/agent-contract.md): load-invalid change contributes
+// { changeName, status:[diagnostics] } (no artifacts array), the sweep continues and exits 1
+// with a valid envelope on stdout. Ненулевой exit ≠ поломка CLI (кроме ENOENT).
 function getStatusAll() {
+  let raw;
   try {
-    const raw = execFileSync('openspec', ['status', '--all', '--json'], {
+    raw = execFileSync('openspec', ['status', '--all', '--json'], {
       encoding: 'utf8',
       shell: process.platform === 'win32'
     });
-    return JSON.parse(raw).changes || [];
   } catch (e) {
-    console.error(`FAIL: unable to run "openspec status --all --json": ${e.message}`);
+    if (e.code === 'ENOENT') {
+      console.error('FAIL: openspec CLI not found in PATH');
+      process.exit(1);
+    }
+    raw = e.stdout;
+    if (!raw) {
+      console.error(`FAIL: unable to run "openspec status --all --json": ${e.message}`);
+      process.exit(1);
+    }
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    console.error(`FAIL: unable to parse "openspec status --all --json" output: ${e.message}`);
     process.exit(1);
   }
+  const changes = parsed.changes || [];
+  const unreadable = changes.filter(c => !Array.isArray(c.artifacts));
+  if (unreadable.length) {
+    console.error(`WARN: ${unreadable.length} change(s) failed to load and are skipped: ${unreadable.map(c => c.changeName).join(', ')}`);
+  }
+  return changes.filter(c => Array.isArray(c.artifacts));
 }
 
 function isNonCodeFile(filePath) {
@@ -62,7 +85,7 @@ const activeStatuses = getStatusAll();
 if (activeStatuses.length === 0) {
   // Fail-closed: код в индексе без активного change — незадекларированная правка
   if (hasStagedCode) {
-    console.error('FAIL: staged code with no active OpenSpec change. Create a change (`openspec new change <id>`) or commit docs/artifacts separately.');
+    console.error('FAIL: staged code with no active OpenSpec change. Create one in chat (`/openspec-propose <id>`) or commit docs/artifacts separately.');
     process.exit(1);
   }
   process.exit(0);
@@ -119,9 +142,9 @@ for (const entry of targetChanges) {
     }
   }
 
-  // Verify Impact Map completeness and traceability (applies to all schemas, including quick-fix)
+  // Verify Impact Map completeness and traceability (applies to all schemas)
   const osYamlPath = path.join(dir, '.openspec.yaml');
-  const skipSpecs = statusObj.schemaName !== 'quick-fix' && fs.existsSync(osYamlPath) &&
+  const skipSpecs = fs.existsSync(osYamlPath) &&
     /^skip_specs:\s*true\s*$/m.test(fs.readFileSync(osYamlPath, 'utf8'));
   const tasksPath = path.join(dir, 'tasks.md');
   if (fs.existsSync(propPath)) {
@@ -163,7 +186,7 @@ for (const entry of targetChanges) {
     }
   }
 
-  if (statusObj.schemaName === 'quick-fix') continue;
+  if (skipSpecs) continue; // change без дельт (docs/tooling/refactor): exemption по skip_specs: true
 
   const tasksArt = (statusObj.artifacts || []).find(a => a.id === 'tasks');
   // Наличие файла первично: статус артефакта может быть blocked при существующем tasks.md

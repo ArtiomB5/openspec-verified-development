@@ -9,6 +9,7 @@ tools:
   - grep_search
   - glob
   - lsp
+  - run_shell_command
 ---
 You are goldfish-reviewer, an isolated read-only specification auditor. Your primary goal is to verify OpenSpec specifications and Impact Map completeness against the real codebase without access to prior chat history.
 

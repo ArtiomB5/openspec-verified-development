@@ -63,7 +63,22 @@ const timer = setTimeout(() => {
 
 const onSignal = sig => {
   killTree(child.pid);
-  process.exit(sig === 'SIGINT' ? 130 : 143);
+  // close-колбэк не отработает (process.exit останавливает событийный цикл) —
+  // запись провала по контракту guide/03 создаём здесь, exit_code всегда int
+  const exitCode = sig === 'SIGINT' ? 130 : 143;
+  try {
+    fs.appendFileSync(traceFile, JSON.stringify({
+      test_id: 'test-suite',
+      status: 'FAIL',
+      exit_code: exitCode,
+      signal: sig,
+      timed_out: false,
+      tail_stderr: stderr.trim().slice(-1500),
+      tail_stdout: stdout.trim().slice(-1500),
+      timestamp: new Date().toISOString()
+    }) + '\n');
+  } catch {}
+  process.exit(exitCode);
 };
 process.once('SIGINT', onSignal);
 process.once('SIGTERM', onSignal);
@@ -130,7 +145,8 @@ child.on('close', code => {
     records.push(JSON.stringify({
       test_id: 'test-suite',
       status: 'FAIL',
-      exit_code: code,
+      // killTree шлёт SIGKILL — close приходит с code=null; контракт обещает int
+      exit_code: code === null ? (timedOut ? 124 : 1) : code,
       timed_out: timedOut,
       tail_stderr: stderr.trim().slice(-1500),
       tail_stdout: stdout.trim().slice(-1500),

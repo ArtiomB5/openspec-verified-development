@@ -1,14 +1,14 @@
 # Источники руководства (локальные копии)
 
-Офлайн-копии всех 57 источников из раздела 6 [руководства](../guide/06-istochniki.md).
+Офлайн-копии всех 76 источников из раздела 6 [руководства](../guide/06-istochniki.md).
 
-Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16).
+Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20).
 
 ```
 sources/
 ├── repositories.md # 6 git-репозиториев: ссылки на апстримы (локальные копии в репу не коммитятся)
-├── papers/         # 17 PDF arXiv
-└── pages/          # 35 веб-страниц (HTML; 19 и 53 — Markdown) + 1 устаревшая копия без номера
+├── papers/         # 27 PDF arXiv
+└── pages/          # 47 веб-страниц (HTML; 19 и 53 — Markdown; источник 75 — 4 копии weekly-updates) + 1 устаревшая копия без номера
 ```
 
 ## Репозитории
@@ -36,6 +36,16 @@ sources/
 | 39 | *TrajAudit* | `papers/39_trajaudit_2605.26563.pdf` |
 | 50 | *I-PTC: Interactive Programmatic Tool Calling for Stateful Tool-Augmented Agents* | `papers/50_iptc_2611.01446.pdf` |
 | 51 | *Executable Code Actions Elicit Better LLM Agents* (CodeAct, ICML 2024) | `papers/51_codeact_2402.01030.pdf` |
+| 58 | *LocAgent: Graph-Guided LLM Agents for Code Localization* (ACL 2025) | `papers/58_locagent_2503.09089.pdf` |
+| 59 | *RepoGraph: Enhancing AI Software Engineering with Repository-level Code Graph* (ICLR 2025) | `papers/59_repograph_2410.14684.pdf` |
+| 60 | *RefactorBench: Evaluating Stateful Reasoning in Language Agents Through Code* (ICLR 2025) | `papers/60_refactorbench_2503.07832.pdf` |
+| 61 | *Do Code LLMs Do Static Analysis?* | `papers/61_do-code-llms-static-analysis_2505.12118.pdf` |
+| 62 | *Code Transformation Rule Synthesis using LLMs: Potential and Limits* | `papers/62_rule-synthesis_2609.03592.pdf` |
+| 63 | *Beyond Text Editing: Algebraic Manipulation of Source Code* | `papers/63_algebraic-manipulation_2607.18742.pdf` |
+| 64 | *Automating Low-Risk Code Review at Meta* (RADAR) | `papers/64_radar-meta-low-risk-review_2605.30208.pdf` |
+| 67 | *Rethinking Retrieval for Agentic Search via Direct Corpus Interaction* (DCI) | `papers/67_dci-direct-corpus-interaction_2605.05242.pdf` |
+| 68 | *An Empirical Study of Harness Design for Coding Agents* | `papers/68_harness-design-empirical_2609.20804.pdf` |
+| 69 | *HarnessTax: How Much Does the Harness Matter for Coding Agents?* | `papers/69_harnesstax_2612.05657.pdf` |
 
 ## Веб-страницы
 
@@ -76,6 +86,15 @@ sources/
 | 55 | OpenSpec Set up your project | `pages/55_openspec-setup.html` |
 | 56 | OpenSpec Change metadata (`.openspec.yaml`) | `pages/56_openspec-change-metadata.html` |
 | 57 | OpenSpec Schema `spec-driven` | `pages/57_openspec-spec-driven.html` |
+| 65 | Anthropic Engineering: Effective harnesses for long-running agents | `pages/65_anthropic-effective-harnesses.html` |
+| 66 | Anthropic Engineering: Building effective agents | `pages/66_anthropic-building-effective-agents.html` |
+| 70 | Qwen Code — Goals (`/goal`, headless, бюджеты) | `pages/70_qwen-goals.html` |
+| 71 | Qwen Code — Hooks (`Stop`/`SubagentStop`, block-cap) | `pages/71_qwen-hooks.html` |
+| 72 | Qwen Code — Auto Mode | `pages/72_qwen-auto-mode.html` |
+| 73 | Qwen Code — Structured Output (`--json-schema`) | `pages/73_qwen-structured-output.html` |
+| 74 | Qwen Code — LSP | `pages/74_qwen-lsp.html` |
+| 75 | Qwen Code — Weekly updates по Workflow tool (4 заметки) | `pages/75_qwen-weekly-2026-06-11.html` … `pages/75_qwen-weekly-2026-11-26.html` |
+| 76 | Qwen Code — Approval Mode | `pages/76_qwen-approval-mode.html` |
 
 ## Примечания
 

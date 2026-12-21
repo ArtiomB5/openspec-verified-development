@@ -62,8 +62,14 @@ if [ -z "$ACTIVE_CHANGE" ] && command -v openspec >/dev/null 2>&1; then
   fi
 fi
 
-# 2) Проверка покрытия targets.txt — против индекса и коммитов ветки (не рабочего дерева)
-if [ -n "$ACTIVE_CHANGE" ] && [ -f "openspec/changes/${ACTIVE_CHANGE}/targets.txt" ]; then
+# 2) Проверка coverage targets.txt — против индекса и коммитов ветки (не рабочего дерева).
+#    Пропускается, если в индексе нет кода вне docs/агент-конфигов: план (targets.txt, артефакты
+#    change) коммитится раньше кода — см. guide/04 Шаг 4; тот же критерий, что hasStagedCode
+#    в ovd-validate-review.mjs. Покрытие всё равно проверится на коммите, который несёт код.
+has_staged_code() {
+  staged_files | grep -vqE '^(openspec/|\.agents/|\.qwen/|\.claude/|\.cursor/|\.github/|docs/|AGENTS\.md$|CLAUDE\.md$|QWEN\.md$|\.gitignore$|README\.md$|THREAT-MODEL\.md$|LICENSE$)'
+}
+if [ -n "$ACTIVE_CHANGE" ] && has_staged_code && [ -f "openspec/changes/${ACTIVE_CHANGE}/targets.txt" ]; then
   MISSING=$(comm -23 <(targets_list "openspec/changes/${ACTIVE_CHANGE}/targets.txt") <(covered_files))
   if [ -n "$MISSING" ]; then
     echo "FAIL [targets.txt]: targets not staged and not committed on this branch:"

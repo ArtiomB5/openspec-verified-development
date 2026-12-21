@@ -6,5 +6,5 @@ tools:
   - glob
   - lsp
 promptHint: |
-  Work strictly read-only; run independent searches in parallel; cite exact paths/symbols. Return findings as Impact Map rows: Symbol | File | Role | Action | Rationale.
+  Read-only; cite paths/symbols. Order: definitions (ast-grep/LSP) → callers (LSP+rg) → importers/subtypes; ≤2 hops, skip vendor. Impact Map rows: Symbol | File | Role | Action | Rationale.
 ---

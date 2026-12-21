@@ -95,13 +95,13 @@
 50. <a id="src-50"></a>*I-PTC: Interactive Programmatic Tool Calling for Stateful Tool-Augmented Agents* (arXiv:2611.01446, ноябрь 2026, класс **C** — препринт) — https://arxiv.org/abs/2611.01446
 51. <a id="src-51"></a>*Executable Code Actions Elicit Better LLM Agents* (CodeAct; ICML 2024, класс **A**) — https://arxiv.org/abs/2402.01030
 52. <a id="src-52"></a>Qwen Code — Configuration/Settings: `tools.codeModeOnly`, `tools.mode: "repl"` (класс **Инж.**, официальная документация) — https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
-53. <a id="src-53"></a>Qwen Code — дизайн-док *Lazy Code Mode* (`tool_search`, отложенная загрузка схем инструментов; класс **Инж.**) — https://github.com/QwenLM/qwen-code/blob/main/docs/design/lazy-code-mode.md
+53. <a id="src-53"></a>Qwen Code — дизайн-док *Discovering tools inside Code Mode* (каталог `ALL_TOOLS` + `text()` внутри `exec` для отложенных схем инструментов; заменил top-level `tool_search` из *Lazy Code Mode*; класс **Инж.**) — https://github.com/QwenLM/qwen-code/blob/main/docs/design/code-mode-tool-catalog.md
 54. <a id="src-54"></a>OpenSpec Installation (standalone/npm/Homebrew/Nix, `openspec update`, `.openspec-target`) — https://openspec.dev/docs/installation
 55. <a id="src-55"></a>OpenSpec Set up your project (`openspec init`, scope global/project, состав `openspec/` и навыков) — https://openspec.dev/docs/setup
 56. <a id="src-56"></a>OpenSpec Change metadata (`.openspec.yaml`: `schema`, `skip_specs`, `retire_capabilities`, `x-*`) — https://openspec.dev/docs/configuration/change-metadata
 57. <a id="src-57"></a>OpenSpec Schema `spec-driven` (artifacts `proposal → specs → design → tasks`, условность `design.md`) — https://openspec.dev/docs/schemas/spec-driven
 
-### Дополнительные источники (для углублённого изучения; в основном тексте не цитируются, кроме `[60]` и `[69]`)
+### Дополнительные источники (для углублённого изучения; в основном тексте цитируются все, кроме `[64]` и `[68]`)
 
 58. <a id="src-58"></a>*LocAgent: Graph-Guided LLM Agents for Code Localization* (ACL 2025, класс **A**) — https://arxiv.org/abs/2503.09089
 59. <a id="src-59"></a>*RepoGraph: Enhancing AI Software Engineering with Repository-level Code Graph* (ICLR 2025, класс **A**) — https://arxiv.org/abs/2410.14684 (слайды доклада: https://iclr.cc/media/iclr-2025/Slides/28957.pdf)
@@ -115,3 +115,13 @@
 67. <a id="src-67"></a>*Rethinking Retrieval for Agentic Search via Direct Corpus Interaction* (`DCI`, arXiv:2605.05242v1, класс **C**) — https://arxiv.org/html/2605.05242v1
 68. <a id="src-68"></a>*An Empirical Study of Harness Design for Coding Agents* (arXiv:2609.20804v1, класс **C**) — https://arxiv.org/html/2609.20804v1
 69. <a id="src-69"></a>*HarnessTax: How Much Does the Harness Matter for Coding Agents?* (arXiv:2612.05657v1, класс **C**) — https://arxiv.org/html/2612.05657v1
+
+### Источники Раздела 5 (Qwen Code: автономная реализация)
+
+70. <a id="src-70"></a>Qwen Code — Goals (`/goal`, верификатор по tool-результатам транскрипта, headless `/goal`, бюджеты `model.goalMaxTurns` / `goalMaxActiveMinutes` / `goalTokenBudget`) — https://qwenlm.github.io/qwen-code-docs/en/users/features/goals/
+71. <a id="src-71"></a>Qwen Code — Hooks (события `Stop` / `SubagentStop`: block через `exit 2` и `decision`, blocking cap 8 и `QWEN_CODE_STOP_HOOK_BLOCK_CAP`, одобрение проектных хуков) — https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/
+72. <a id="src-72"></a>Qwen Code — Auto Mode (LLM-классификатор, детерминированные гарды деструктивных git-команд, вырезание чрезмерно широких allow-правил, `permissions.autoMode.hints`) — https://qwenlm.github.io/qwen-code-docs/en/users/features/auto-mode/
+73. <a id="src-73"></a>Qwen Code — Structured Output (`--json-schema`: Ajv-валидация терминального ответа, только headless и только основной ход — внутри субагентов не регистрируется) — https://qwenlm.github.io/qwen-code-docs/en/users/features/structured-output/
+74. <a id="src-74"></a>Qwen Code — LSP (единый инструмент `lsp`; включение `tools.lspEnabled` user/system scope или `QWEN_CODE_ENABLE_LSP=1`, экспериментально) — https://qwenlm.github.io/qwen-code-docs/en/users/features/lsp/
+75. <a id="src-75"></a>Qwen Code — Weekly updates по Workflow tool: P1 — JS-скрипты в `node:vm`-песочнице (2026-06-11, PR #4732) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-11/; P2 `parallel()`/`pipeline()` (#4947), P3 `schema`/`agentType`/`model`/`isolation` (#5034), P4 `meta` + `/workflows` + phase-tree (#5094) (2026-06-18) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-18/; Dynamic Workflows: сохранение по `s`, `resumeFromRunId`, stall-watchdog, вложенные `workflow()` (#5600) (2026-06-25) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-25/; список фаз заранее (#17782) (2026-11-26) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-11-26/
+76. <a id="src-76"></a>Qwen Code — Approval Mode (режимы `plan` / `default` / `auto-edit` / `auto` / `yolo`; `--yolo` не включает песочницу) — https://qwenlm.github.io/qwen-code-docs/en/users/features/approval-mode/

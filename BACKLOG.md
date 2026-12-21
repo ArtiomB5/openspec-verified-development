@@ -111,7 +111,7 @@
 * **B-6.** Nuclei: фиксированный набор тегов/сьют для staging-скана, подавление шума, SARIF-обёртка в гейт. *Done when:* проход < N минут, стабильный вывод при зафиксированной версии шаблонов.
 * **B-7.** ocr: усилить блок delegate mode в Шаге 5 (подписки Claude Code, отсутствие отдельного ключа, минимум 1.9.0 для `--format json`). *Done when:* правка `guide/03-vnedrenie.md` + синхрон `template/.agents/skills/open-code-review-delegate/SKILL.md`.
 * **B-8.** CodeGuard: перенос `LICENSE.md` (CC-BY-4.0 атрибуция) в инструкцию Шага 5 и в `template/`. *Done when:* файл в репозитории-каркасе.
-* **B-9.** Перенос прошедших кандидатов в `guide/`: строка в таблицу инструментов (Раздел 1), строка в матрицу проблем (Раздел 2), команды установки (Шаг 1), настройка (Шаг 5/8), вывод в `.tmp/`-scratchpad и правила `.gitignore`, источники с №58+ в Разделе 6 и `sources/repositories.md` со shallow-клоном и зафиксированным коммитом. *Done when:* нумерация `[n](#src-n)` не нарушена, README-структура обновлена.
+* **B-9.** Перенос прошедших кандидатов в `guide/`: строка в таблицу инструментов (Раздел 1), строка в матрицу проблем (Раздел 2), команды установки (Шаг 1), настройка (Шаг 5/8), вывод в `.tmp/`-scratchpad и правила `.gitignore`, источники с №77+ в Разделе 6 и `sources/repositories.md` со shallow-клоном и зафиксированным коммитом. *Done when:* нумерация `[n](#src-n)` не нарушена, README-структура обновлена.
 
 ## 6. Артефакты и гигиена (согласовано с текущими правилами)
 
@@ -210,7 +210,7 @@
 
 ### 8.4 Интеграция: 4 точки правки и два конфликта с гейтами
 
-Точки правки: `AGENTS.md` (новое правило — **добавляется в конец**, нумерацию 1–9 менять нельзя: на номера ссылается гайд) · `openspec/config.yaml` (`rules.specs` + `operations.apply.guidance`) · `scripts/ovd/ovd-check-code-proof.mjs` · `.agents/skills/ovd-fix-findings/SKILL.md` (расширенный список входных отчётов).
+Точки правки: `AGENTS.md` (новое правило — **добавляется в конец**, нумерацию 1–10 менять нельзя: на номера ссылается гайд) · `openspec/config.yaml` (`rules.specs` + `operations.apply.guidance`) · `scripts/ovd/ovd-check-code-proof.mjs` · `.agents/skills/ovd-fix-findings/SKILL.md` (расширенный список входных отчётов).
 
 **Конфликт 1 — формат требований.** Разметка ставится в заголовок требования дельта-формата: `### Requirement: REQ-014 [FORMAL_VERIFY] Расчёт прогрессивной комиссии`. Проверено по гейту: `ovd-validate-review.mjs` извлекает требования регуляркой по `REQ-\d+` из файлов `specs/`, тег в заголовке её не ломает. Вариант `- [ ] **REQ-014**: ...` относится к `tasks.md`, а в `spec.md` разрушит дельта-merge при архивации (`/openspec-sync-specs`).
 
@@ -263,20 +263,22 @@
 * **S-4.** Метрики по DORA: дефектность, время ревью, доля откатов, процент прохождения гейтов с первого раза — из наших же артефактов (`review.xml`, `test-trace.jsonl`, `git log`). *Done when:* короткий набор метрик с источником данных.
 * **S-5.** Проверить открытость загрузки каждого документа перед `sources/`: SWEBOK v4.0a, OWASP, NIST, MITRE, DORA — открытые; IEEE 7000 — платные, в список зависимостей не попадают. *Done when:* URL и дата обращения зафиксированы в `sources/pages/` и `sources/repositories.md`.
 
-## 10. Источники (для переноса в `guide/06-istochniki.md`, продолжение нумерации с 58)
+## 10. Источники (для переноса в `guide/06-istochniki.md`, продолжение нумерации с 77)
+
+> `[58]`–`[76]` уже заняты в `guide/06-istochniki.md` перенесёнными источниками (papers LocAgent…HarnessTax, страницы Anthropic и Qwen Code docs), поэтому планируемые документы получают номера начиная с 77.
 
 | № | Источник | Лицензия / открытость | Shallow-клон или что зафиксировать |
 | :--- | :--- | :--- | :--- |
-| 58 | [trufflesecurity/trufflehog](https://github.com/trufflesecurity/trufflehog) | AGPL-3.0 | `git clone --depth 1 https://github.com/trufflesecurity/trufflehog.git` |
-| 59 | [OWASP/cve-lite-cli](https://github.com/OWASP/cve-lite-cli) | MIT | `git clone --depth 1 https://github.com/OWASP/cve-lite-cli.git` |
-| 60 | [usestrix/strix](https://github.com/usestrix/strix) | Apache-2.0 | `git clone --depth 1 https://github.com/usestrix/strix.git` |
-| 61 | [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | MIT | `git clone --depth 1 https://github.com/projectdiscovery/nuclei.git` |
-| 62 | [facebookresearch/code-proof](https://github.com/facebookresearch/code-proof) | уточнить (декларируется Apache-2.0 + LGPL 2.1+ на части CompCert и оговорка о запрете использования для обучения/оценки моделей) | `git clone --depth 1 https://github.com/facebookresearch/code-proof.git` — проверить в P-1 |
-| 63 | Leanified Hoare Logic (техрепорт к `code-proof`) | **arXiv `2612.19763` — номер не подтверждён** | URL и identifier зафиксировать в P-1 |
-| 64 | VictoriaLogs | уточнить | репозиторий, версия контейнера, дефолты из 7.8 — L-1 |
-| 65 | `mcp-victorialogs` | уточнить | репозиторий/пакет + фактические имена инструментов — L-1 |
-| 66 | Playwright MCP | уточнить (апстрим — Microsoft) | репозиторий, флаг `--browser`, состав инструментов консоли/сети — L-1 |
-| 67–76 | NIST SP 800-218A · NIST AI RMF 1.0 + GenAI Profile · SEI AIEBoK · SEI AI-Augmented SE · IEEE SWEBOK v4.0a · ACM USTPC Principles · OWASP LLM Top 10 · OWASP AISVS · MITRE ATLAS · MITRE CWE View 1446 · DORA State of AI-assisted SD | открытые загрузки (IEEE 7000 — платные, не берём) | URL и дату обращения зафиксировать в S-5, по одному № на документ |
+| 77 | [trufflesecurity/trufflehog](https://github.com/trufflesecurity/trufflehog) | AGPL-3.0 | `git clone --depth 1 https://github.com/trufflesecurity/trufflehog.git` |
+| 78 | [OWASP/cve-lite-cli](https://github.com/OWASP/cve-lite-cli) | MIT | `git clone --depth 1 https://github.com/OWASP/cve-lite-cli.git` |
+| 79 | [usestrix/strix](https://github.com/usestrix/strix) | Apache-2.0 | `git clone --depth 1 https://github.com/usestrix/strix.git` |
+| 80 | [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | MIT | `git clone --depth 1 https://github.com/projectdiscovery/nuclei.git` |
+| 81 | [facebookresearch/code-proof](https://github.com/facebookresearch/code-proof) | уточнить (декларируется Apache-2.0 + LGPL 2.1+ на части CompCert и оговорка о запрете использования для обучения/оценки моделей) | `git clone --depth 1 https://github.com/facebookresearch/code-proof.git` — проверить в P-1 |
+| 82 | Leanified Hoare Logic (техрепорт к `code-proof`) | **arXiv `2612.19763` — номер не подтверждён** | URL и identifier зафиксировать в P-1 |
+| 83 | VictoriaLogs | уточнить | репозиторий, версия контейнера, дефолты из 7.8 — L-1 |
+| 84 | `mcp-victorialogs` | уточнить | репозиторий/пакет + фактические имена инструментов — L-1 |
+| 85 | Playwright MCP | уточнить (апстрим — Microsoft) | репозиторий, флаг `--browser`, состав инструментов консоли/сети — L-1 |
+| 86–95 | NIST SP 800-218A · NIST AI RMF 1.0 + GenAI Profile · SEI AIEBoK · SEI AI-Augmented SE · IEEE SWEBOK v4.0a · ACM USTPC Principles · OWASP LLM Top 10 · OWASP AISVS · MITRE ATLAS · MITRE CWE View 1446 · DORA State of AI-assisted SD | открытые загрузки (IEEE 7000 — платные, не берём) | URL и дату обращения зафиксировать в S-5, по одному № на документ |
 | — | [Bearer/bearer](https://github.com/Bearer/bearer) | **Elastic License 2.0 — исключён** | — |
 | — | [peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP](https://huggingface.co/peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP) | уточнить | модель для Strix (B-5) |
 | 17 | [cosai-oasis/project-codeguard](https://github.com/cosai-oasis/project-codeguard) | CC-BY-4.0 | в гайде |

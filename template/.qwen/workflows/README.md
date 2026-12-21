@@ -1,23 +1,34 @@
 # Dynamic Workflows
 
-Каталог для project-level workflows Qwen Code (`.qwen/workflows/<name>.js`).
+Каталог project-level workflows Qwen Code (`.qwen/workflows/<name>.js`). Сохранённый workflow вызывается как slash-команда `/<name>`.
 
-## Как сохранить
+## Что здесь
 
-1. Провести типовой сценарий в Qwen Code (например, среднюю фичу по Разделу 4.2 руководства).
-2. Сразу после завершения нажать **`s`**, выбрать область видимости project-level и сохранить как `/openspec-feature`.
-3. Повторить для багфикса (`quick-fix`) — сохранить как `/openspec-bugfix`.
-
-## Рекомендуемые workflow
-
-| Имя | Цепочка |
+| Файл | Назначение |
 | :--- | :--- |
-| `openspec-feature` | `/ovd-clarify` → `/openspec-propose` → `goldfish-reviewer` → `/openspec-apply-change` → `/openspec-verify-change` → `/ovd-fix-findings` → `ocr` |
-| `openspec-bugfix` | `quick-fix` change → `fail-to-pass` тест → Self-Debug → фикс → `ocr` → архив |
-| `verify-and-fix` | `/openspec-verify-change` → `/ovd-fix-findings` → `ovd-run-tests-with-trace.mjs`, вызывается вложенно как `workflow('verify-and-fix')` |
+| `openspec-feature.js` | Автономный конвейер (Раздел 5 руководства): review-gate → apply → verify → code review → commit; **останавливается перед архивацией**. Запуск: `/openspec-feature <change-id>` после того, как вы вручную прошли explore/clarify/propose (маршрут 4.2, шаги 1–3). |
+
+## Включение (обязательно прочитайте)
+
+Обе настройки — **user/system scope**; workspace-значения (`.qwen/settings.json` проекта) игнорируются клиентом намеренно, поэтому в каркасе их нет:
+
+```bash
+# вариант A — переменные окружения перед запуском qwen
+export QWEN_CODE_ENABLE_WORKFLOWS=1   # Workflow tool, панель /workflows, команда /openspec-feature
+export QWEN_CODE_ENABLE_LSP=1         # инструмент lsp для субагента goldfish-reviewer (экспериментальный)
+```
+
+```jsonc
+// вариант B — ~/.qwen/settings.json (нужен перезапуск)
+{ "tools": { "workflowsEnabled": true, "lspEnabled": true } }
+```
 
 ## Устойчивость длинных прогонов
 
-- **Agent stall watchdog** — автоперезапуск зависших субагентов до 3 раз.
-- **Вложенные вызовы** — `workflow('<name>')`.
-- **Восстановление** — `resumeFromRunId` продолжает с точки расхождения по JSONL-логам `<projectDir>/workflows/<runId>.json`; история доступна в панели `/workflows`.
+- **Stall-watchdog** — автоперезапуск зависшего субагента до 3 раз.
+- **Восстановление** — `resumeFromRunId` продолжает с точки расхождения по JSONL-логам `<projectDir>/workflows/<runId>.json`; история в панели `/workflows` (кооперативные pause/resume).
+- **Вложенные вызовы** — `workflow('openspec-feature')` (используется для эпиков, Раздел 5.5).
+
+## Свои workflow
+
+После успешного ручного прогона сценария нажмите **`s`** и сохраните скрипт как project-level команду; сигнатуры API (`agent()`, `pipeline()`, `parallel()`, `meta.phases`) сверяйте с вашей сборкой — детальная документация API публикуется в weekly-updates Qwen Code.
