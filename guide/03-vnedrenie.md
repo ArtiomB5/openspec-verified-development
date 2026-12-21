@@ -23,13 +23,18 @@
 │   ├── security-audit/              # Аудит безопасности (Cloudflare)
 │   ├── open-code-review-delegate/   # Навык построчного ревью (ocr)
 │   ├── ovd-route-task/              # Автовыбор сценария (Шаг 5, п.6)
+│   ├── qa-check/                    # Браузер-first QA-навык `/qa-check` (+ опциональный `/qa-check lean`)
+│   ├── playwright-cli/              # Внешний навык Playwright CLI (--browser=chrome --headed)
+│   ├── code-proof/                  # Внешний навык Lean 4: lane breeze/flight (для `/qa-check lean`)
 │   └── openspec*/                   # Генерируемые навыки OpenSpec: entry openspec + 8 openspec-* (openspec update)
+├── qa-explore/                      # Отчёты QA-сессий (reports/*.md коммитятся) и прочее (auth-*.json, screenshots/ — ignored)
 ├── .qwen/                           # (Раздел 5: автономная реализация в Qwen Code)
 │   ├── agents/goldfish-reviewer.md  # Read-only субагент для ревью спеков
 │   ├── fork-profiles/ro-research.md # Read-only профиль для fork-исследований
 │   ├── skills/                      # Симлинки openspec*/ (openspec update)
 │   └── workflows/                   # Dynamic Workflows: openspec-feature.js — автономный конвейер (Раздел 5.3), README.md — включение
 ├── .claude/skills/                  # Симлинки openspec*/ (openspec update)
+├── .code-proof/                     # Артефакты `/qa-check lean` (ignored; .code-proof/{breeze,flight}/<run>/)
 ├── openspec/
 │   ├── config.yaml                  # Конфиг, rules и lifecycle.actions
 │   ├── project-checks.env.example   # Шаблон обязательных TYPECHECK_CMD и TEST_CMD для pre-commit/CI
@@ -52,7 +57,7 @@
 
 ```
 
-> Примечание: файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/`, `openspec/ast-rules/`, `.qwen/workflows/`) фиксируют presence в git; `.gitignore` дополнительно исключает артефакты сборки и scratchpad-каталог `.tmp/` (`node_modules/`, `dist/`, `coverage/`, `.DS_Store`, `.tmp/`), `baseline.json` и типовые отчёты `security-audit` в корне репозитория — см. правила 8–9 в `AGENTS.md` и Раздел 5.6.
+> Примечание: файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/`, `openspec/ast-rules/`, `.qwen/workflows/`) фиксируют presence в git; `.gitignore` дополнительно исключает артефакты сборки и scratchpad-каталог `.tmp/` (`node_modules/`, `dist/`, `coverage/`, `.DS_Store`, `.tmp/`), `baseline.json`, типовые отчёты `security-audit` в корне репозитория, а также QA/Lean-артефакты (`.code-proof/`, `.lake/`, `lake-packages/`, `.playwright-cli/`, `qa-explore/auth-*.json`, `qa-explore/screenshots/`, `.tmp/qa-explore/`) — см. правила 8–9, 11 в `AGENTS.md`, Раздел 5.6 и Шаг 8.
 
 ### Шаг 1. Установка базовых CLI-утилит
 
@@ -64,24 +69,32 @@ npm install -g @fission-ai/openspec@2.4.1
 openspec --version
 npm install -g @alibaba-group/open-code-review
 ocr --version   # requires Git >= 2.41
+npm install -g @playwright/cli@latest
+playwright-cli --version
 
 ```
 
+> **Playwright CLI и Lean (для `/qa-check` и `/qa-check lean`, Раздел 7).** Playwright CLI открывает **системный Google Chrome** в видимом окне (`--browser=chrome --headed`) \[[98], [99]\]. Для формальной верификации `code-proof` нужны `elan` (Lean 4), `bash`, `python3 ≥ 3.11`, `git`, `jq`; установка `elan`:
+> ```bash
+> curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
+> ```
+> Для первого `flight` нужна сеть (Lake скачивает зависимости); `breeze` офлайн после установки Lean. Навыки `qa-check`, `playwright-cli` и `code-proof` ставятся на Шаге 5.
+
 > **Официальные способы установки OpenSpec** \[[54]\]: помимо npm есть standalone-бинарник без Node.js (`curl -fsSL https://openspec.dev/cli/install.sh | sh` на macOS/Linux, `irm https://openspec.dev/cli/install.ps1 | iex` на Windows), Homebrew (`brew install openspec`) и Nix (`nix profile add github:Fission-AI/OpenSpec`). В гайде фиксируем npm-версию `2.4.1` ради воспроизводимости. `openspec update` проверяет новую версию CLI и обновляет установленные навыки (навыки сами по себе не обновляются); для standalone также есть `openspec install` — перевод с npm на standalone без переинициализации проектов.
 
-2. Установите **`ripgrep`**, **`xmllint`** и **`ast-grep`**:
+2. Установите **`ripgrep`**, **`xmllint`**, **`ast-grep`** и **`jq`** (jq нужен `code-proof`):
 
 * **macOS (Homebrew):**
 
 ```bash
-brew install ripgrep libxml2 ast-grep
+brew install ripgrep libxml2 ast-grep jq
 
 ```
 
 * **Ubuntu / Debian:**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y ripgrep libxml2-utils
+sudo apt-get update && sudo apt-get install -y ripgrep libxml2-utils jq
 npm install -g @ast-grep/cli
 
 ```
@@ -90,7 +103,7 @@ npm install -g @ast-grep/cli
 
 ```bash
 winget install BurntSushi.ripgrep.MSVC
-# xmllint: choco install xsltproc (includes xmllint) or in MSYS2: pacman -S libxml2
+# xmllint: choco install xsltproc (includes xmllint) or in MSYS2: pacman -S libxml2; jq: winget install jqlang.jq
 npm install -g @ast-grep/cli
 
 ```
@@ -487,7 +500,7 @@ openspec schema validate intent-driven
 
 ### Шаг 5. Установка локальных навыков в `.agents/skills/`
 
-Создайте 6 базовых локальных навыков проекта в `.agents/skills/<имя-навыка>/SKILL.md` (читаются Qwen Code, Gemini CLI, OpenCode, Claude Code и Codex) \[[2]\]. Собственные навыки проекта используют префикс `ovd-` (openspec-verified development — имя руководства) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`). Навыки ссылаются на скрипты из `scripts/ovd/hooks/` — эти файлы появятся на Шаге 8; порядок шагов менять не нужно.
+Создайте локальные навыки проекта в `.agents/skills/<имя-навыка>/SKILL.md` (читаются Qwen Code, Gemini CLI, OpenCode, Claude Code и Codex) \[[2]\]: 6 базовых `ovd-*` и `qa-check`. Собственные навыки проекта используют префикс `ovd-` (openspec-verified development — имя руководства) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`, `playwright-cli`, `code-proof`). Документированное исключение из префикса — `qa-check` (команда `/qa-check` задана интерфейсом навыка) и его режим `/qa-check lean`; это явно оговорено в Разделе 7. Навыки ссылаются на скрипты из `scripts/ovd/hooks/` — эти файлы появятся на Шаге 8; порядок шагов менять не нужно.
 
 1. **`.agents/skills/ovd-clarify/SKILL.md`**
 
@@ -586,24 +599,24 @@ Never invent missing contracts on behalf of the spec author — every ambiguity 
 ```markdown
 ---
 name: ovd-fix-findings
-description: "Triage /openspec-verify-change, ocr, and security-audit findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched."
+description: "Triage /openspec-verify-change, ocr, security-audit, and /qa-check findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched."
 ---
 # Core Mandates
 - Strictly separate findings into: (A) current-change implementation/security defects and (B) future-stage work (prod rollout, E2E staging, sibling features).
 - NEVER edit code or create stubs for group (B) — mark them `[DEFERRED]`.
-- Self-Debug: before fixing any defect, explain in writing what the code does and why the external signal (`test-trace.jsonl`, LSP diagnostic, verify, `ocr`, or `security-audit` report) indicates a failure. Never edit blindly.
+- Self-Debug: before fixing any defect, explain in writing what the code does and why the external signal (`test-trace.jsonl`, LSP diagnostic, verify, `ocr`, `security-audit`, or `/qa-check` evidence / `code-proof` `replay.*`) indicates a failure. Never edit blindly.
 - Do NOT modify existing test assertions to fit broken code.
 - Comments: default to none — do not add unnecessary comments during fixes.
 - Batch the read-only inspection: gather reports and files via one generated script pass; apply fixes as direct, individually confirmed edits, never inside a script loop.
 
 # Primary Workflows
-1. Read `proposal.md`, `specs/**/*.md`, `tasks.md`, `test-trace.jsonl` (if present), and the verification / `ocr` / `security-audit` (`diff-review` artifacts in `$OUT` — skeleton convention `.tmp/security-audit/`: `review-result.json`, `review-comment.md`) report in one batched read-only pass (full inventory in the `.tmp/` scratchpad, not in chat), and run `openspec status --change "<change-id>" --json`.
+1. Read `proposal.md`, `specs/**/*.md`, `tasks.md`, `test-trace.jsonl` (if present), the verification / `ocr` / `security-audit` report (`diff-review` artifacts in `$OUT` — skeleton convention `.tmp/security-audit/`: `review-result.json`, `review-comment.md`) and `/qa-check` report(s) in `qa-explore/reports/` (including `replay.*` paths from `/qa-check lean`) in one batched read-only pass (full inventory in the `.tmp/` scratchpad, not in chat), and run `openspec status --change "<change-id>" --json`.
 2. Classify each finding (for `security-audit` diff-review, read `findings[]` of `review-result.json`: prioritize `severity: critical|high` with `confidence: high`; gate exit `2` means the review did not run — re-run it, do not fix; gate exit `3` — first complete the verdict check and act on `confirmed` findings only):
    - `[FIX_NOW]`: code/migration/test violates a `REQ-XXX` in current `specs/`, a task in `tasks.md`, or a code-review/security rule.
    - `[SPEC_CONFLICT]`: contradiction within `specs/` itself (requires `/openspec-update-change`, do not patch code blindly).
    - `[DEFERRED]`: requires prod environment, E2E staging, or belongs to future changes.
 3. Sequentially for each `[FIX_NOW]`: write a brief Self-Debug explanation from the external signal -> fix the root invariant -> check LSP diagnostics and run `scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`.
-4. Update checkboxes and the "Coverage Map" in `tasks.md`, then re-run `/openspec-verify-change <change-id>` (and `ocr` / `security-audit` `diff-review` if they triggered the fix).
+4. Update checkboxes and the "Coverage Map" in `tasks.md`, then re-run `/openspec-verify-change <change-id>` (and `ocr` / `security-audit` `diff-review` / `/qa-check` if they triggered the fix).
 
 # Final Reminder
 Confirm zero `[DEFERRED]` items were touched and all `[FIX_NOW]` items pass tests. Escalate to the user ONLY on `[SPEC_CONFLICT]`. Report outcomes faithfully.
@@ -635,7 +648,9 @@ Never start editing code before completing the selected planning and review rout
 
 ```
 
-#### Внешние открытые инструменты безопасности и ревью (`CodeGuard`, `ocr`, `security-audit`)
+7. **`.agents/skills/qa-check/SKILL.md`** — браузер-first QA-навык `/qa-check` (advisory; опциональный `/qa-check lean` подключает `code-proof`). Файл уже лежит в каркасе (`template/.agents/skills/qa-check/SKILL.md`), его полный разбор — в [Разделе 7](07-qa-check.md): интерфейс `/qa-check` и `/qa-check lean`, вывод `id`/`url`/`role`/`mode`, браузерная фаза в видимом Chrome (`--browser=chrome --headed`), вердикт до чтения кода, отчёт SBTM/PROOF в `qa-explore/reports/` и отдельный формальный блок `code-proof` (`breeze`/`flight`).
+
+#### Внешние навыки и инструменты (`CodeGuard`, `ocr`, `security-audit`, `playwright-cli`, `code-proof`)
 
 Все команды ниже выполняйте **из корня проекта** (относительные пути `.agents/skills/...` иначе уйдут не туда); фиксированные пути `/tmp/<name>` — одноразовые копии, при параллельных установках на общей машине замените их на `mktemp -d`.
 
@@ -682,12 +697,48 @@ rm -rf /tmp/security-audit-skill
 
 * *(Опционально для CI — цикл Cisco Flywheel \[[20]\]:)* если `diff-review` или `unit-review` выявил повторяющуюся архитектурную уязвимость вашего проекта, оформите её как локальное правило (антипаттерн + безопасный паттерн + тест) в `.agents/skills/codeguard/` и проверьте как обычный PR.
 
-4. Обновите генерируемые навыки и симлинки OpenSpec (сторонние и `ovd-*` навыки клиенты читают напрямую из `.agents/skills/`, `openspec update` их не регистрирует):
+4. **Playwright CLI (`playwright-cli`)** — официальный навык для браузерной автоматизации (нужен `/qa-check`):
+
+```bash
+# --skills=agents кладёт навык в .agents/skills/playwright-cli/ (дефолт --skills ставит в .claude/skills/)
+playwright-cli install --skills=agents
+ls .agents/skills/playwright-cli/SKILL.md
+```
+
+5. **`code-proof` (Lean 4, lane `breeze` и `flight`)** — внешний навык для `/qa-check lean`; фиксируйте коммит и не коммитьте тяжёлые каталоги `.lake/` и `lake-packages/`:
+
+```bash
+git clone --depth 1 https://github.com/facebookresearch/code-proof.git /tmp/code-proof
+git -C /tmp/code-proof rev-parse HEAD   # каркас зафиксирован на a9855841611852b50c570ee90a2f27e60556946c
+rm -rf .agents/skills/code-proof
+cp -r /tmp/code-proof/skills/code-proof .agents/skills/code-proof
+rm -rf /tmp/code-proof
+```
+
+> Каталоги внешних навыков не редактируются; версии, коммиты и происхождение — в `template/docs/third-party-skills.md` и `sources/repositories.md`. Для `code-proof` в каркасе исключён третий тяжёлый lane: поставляются только `breeze` и `flight`.
+
+6. Обновите генерируемые навыки и симлинки OpenSpec (сторонние и `ovd-*` навыки клиенты читают напрямую из `.agents/skills/`, `openspec update` их не регистрирует):
 
 ```bash
 openspec update
 
 ```
+
+### Шаг 5а. Офлайн-копии источников (`sources/`)
+
+В репозитории руководства офлайн-копии всех источников Раздела 6 лежат в `sources/` (сводка — `sources/README.md`) и не входят в каркас `template/`. При добавлении нового раздела (как Раздел 7 `/qa-check`) порядок такой:
+
+1. Скачайте новые PDF в `sources/papers/` и веб-страницы в `sources/pages/` (имена — `<номер>_<слаг>.<ext>`; для источник 99 — две копии: introduction и configuration/command-reference).
+2. Добавьте строки в таблицы `sources/README.md` и `sources/repositories.md` (для скиллов — репозиторий, зафиксированный коммит), обновите дату догрузки и счётчики.
+3. Внесите источники в `guide/06-istochniki.md` с уникальными якорями `<a id="src-N"></a>` и классом (`A`/`B`/`C`/`Инж.`); существующую нумерацию не сдвигайте.
+4. Проверьте целостность:
+
+```bash
+for f in sources/papers/*.pdf; do file "$f" | grep -q PDF || echo "BAD $f"; done
+grep -oE 'src-[0-9]+' guide/06-istochniki.md | sort | uniq -d   # пусто = якоря уникальны
+```
+
+> Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами → сверка версии/коммита → дословная перепроверка цифр → обновление `sources/README.md` и `guide/06-istochniki.md`. Если цифра не подтвердилась, правим утверждение в тексте руководства (например, `guide/07-qa-check.md`), а не источник.
 
 ### Шаг 6. Создание `AGENTS.md` / `QWEN.md` и регламент аудита
 
@@ -712,6 +763,7 @@ ln -s AGENTS.md QWEN.md
 8. **Batched Read-Only Execution:** Run homogeneous read-only checks (REQ tracing, file inventory, spec-vs-code diff) as one generated script over CLI utilities; write transient logs to `.tmp/` (git-ignored) and target file lists ONLY to `openspec/changes/<id>/targets.txt`; print only discrepancies (target: 20 lines or fewer). Mutating and externally visible operations go through direct, individually confirmed calls — never inside a generated script loop.
 9. **Tool Output Contracts:** Parse tool and gate-script output strictly by the documented contracts (guide Step 8, "Output contracts" block); never guess field names, and never interpolate raw external text (tickets, logs, user input) into generated code — pass it via files or quoted argv.
 10. **Circuit Breaker on Unaccounted Scope:** During `apply`, if you discover ANY file or contract consumer requiring changes that is NOT listed in `openspec/changes/<id>/targets.txt`, STOP `apply` immediately without editing unlisted files and escalate to `/openspec-update-change` + `/ovd-goldfish-review`.
+11. **Browser-First QA Evidence:** For `/qa-check`, record the browser verdict and reproducible evidence BEFORE reading source code; code only explains an observed verdict. Never silently assume a low-confidence URL, role, or mode — ask one focused question. Run the `lean` variant only on explicit request; treat `replay.*` as an external signal for Self-Debug. Never claim "no issues" without evidence, and always close a headed Playwright session.
 ```
 
 **Регламент аудита `AGENTS.md` / `QWEN.md` *(раз в неделю или после каждого спринта)*:**
@@ -867,6 +919,16 @@ baseline.json
 /review.sarif
 /audit.sarif
 
+# qa-check: browser evidence, auth state and Lean artifacts
+.code-proof/
+.lake/
+lake-packages/
+.playwright-cli/
+# Qwen Code writes raw skill invocation args here (e.g. qwen-skill-args-qa-check.txt)
+.qwen/tmp/
+qa-explore/auth-*.json
+qa-explore/screenshots/
+.tmp/qa-explore/
 ```
 
 2. Создайте **`scripts/ovd/hooks/ovd-review.xsd`**:

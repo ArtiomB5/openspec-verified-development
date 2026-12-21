@@ -125,3 +125,61 @@
 74. <a id="src-74"></a>Qwen Code — LSP (единый инструмент `lsp`; включение `tools.lspEnabled` user/system scope или `QWEN_CODE_ENABLE_LSP=1`, экспериментально) — https://qwenlm.github.io/qwen-code-docs/en/users/features/lsp/
 75. <a id="src-75"></a>Qwen Code — Weekly updates по Workflow tool: P1 — JS-скрипты в `node:vm`-песочнице (2026-06-11, PR #4732) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-11/; P2 `parallel()`/`pipeline()` (#4947), P3 `schema`/`agentType`/`model`/`isolation` (#5034), P4 `meta` + `/workflows` + phase-tree (#5094) (2026-06-18) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-18/; Dynamic Workflows: сохранение по `s`, `resumeFromRunId`, stall-watchdog, вложенные `workflow()` (#5600) (2026-06-25) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-25/; список фаз заранее (#17782) (2026-11-26) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-11-26/
 76. <a id="src-76"></a>Qwen Code — Approval Mode (режимы `plan` / `default` / `auto-edit` / `auto` / `yolo`; `--yolo` не включает песочницу) — https://qwenlm.github.io/qwen-code-docs/en/users/features/approval-mode/
+
+### Источники Раздела 7 (`/qa-check`: браузерная проверка и формальная верификация)
+
+Номера 83–95 зарезервированы в `BACKLOG.md` под другие документы и в этот раздел не переносились.
+
+81. <a id="src-81"></a>`facebookresearch/code-proof` — agent skill для Lean 4 (два lane: `breeze` и `flight`; Apache-2.0 с оговоркой о запрете использования для обучения/оценки моделей, класс **Инж.**) — https://github.com/facebookresearch/code-proof
+
+82. <a id="src-82"></a>*Leanified Hoare Logic* (Meta Superintelligence Labs; arXiv:2612.19763v1, 2026-12-12, класс **C**) — https://arxiv.org/abs/2612.19763
+
+96. <a id="src-96"></a>Meta — *Code Proof For Everybody* (Leanified Hoare Logic, ограничения доказательства и стоимость, класс **Инж.**) — https://research.meta.ai/blog/code-proof-for-everybody
+
+97. <a id="src-97"></a>Qwen Code — Skills (каталоги `.agents/skills/`, вызов навыков через `Skill { skill: ... }`, `allowedTools`/hooks и файл аргументов `qwen-skill-args-<name>.txt`, класс **Инж.**) — https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/
+
+98. <a id="src-98"></a>Playwright CLI — Coding agents (`install --skills=agents`, `--browser=chrome`, `--headed`, класс **Инж.**) — https://playwright.dev/docs/getting-started-cli
+
+99. <a id="src-99"></a>Playwright CLI — Introduction / Command Reference (`open`, `state-load`, `goto`, `console`, `requests`, `screenshot`, `-s=`, класс **Инж.**) — https://playwright.dev/agent-cli/introduction
+
+100. <a id="src-100"></a>J. Bach & J. Bach — *Session-Based Test Management* (Satisfice; charter, TBS, PROOF, класс **Инж.**) — https://www.satisfice.com/download/session-based-test-management
+
+101. <a id="src-101"></a>*Web Agents Should Adopt the Compile-and-Execute Paradigm* (arXiv:2605.14290v2; plan-then-execute, 81% WebArena, класс **C**) — https://arxiv.org/abs/2605.14290
+
+102. <a id="src-102"></a>*From Bug Reports to Browser-Executable Procedures: An LLM-Driven Agent for Web GUI Bug Reproduction* (ReBug; 667 багов, RSR 49,96%, TCR 74,96%, AESR 86,54%; arXiv:2608.03598v1, класс **C**) — https://arxiv.org/abs/2608.03598
+
+103. <a id="src-103"></a>*LLM Agents for Automated Web Vulnerability Reproduction: Are We There Yet?* (arXiv:2510.14700v1; деградация более чем на 33,3% в их эксперименте при неполной authentication-информации, класс **C**) — https://arxiv.org/abs/2510.14700
+
+104. <a id="src-104"></a>*Patch Validation in Automated Vulnerability Repair* (PVBench; 209 кейсов, 20 проектов, PoC+; arXiv:2603.06858v1, класс **C**) — https://arxiv.org/abs/2603.06858
+
+105. <a id="src-105"></a>*When Correct Patches Become Vulnerable: Red Teaming LLM-Based Program Repair Agents* (SWExploit; Correct-ASR 0,91, COLM 2026; arXiv:2509.25894v1, класс **C**) — https://arxiv.org/abs/2509.25894
+
+106. <a id="src-106"></a>*When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* (ICSE 2027; 16–93 п.п. в Table II, 97% (32/33) и ≥88% apparent FP — раздельные формулировки; arXiv:2603.18740v5, класс **A**) — https://arxiv.org/abs/2603.18740
+
+107. <a id="src-107"></a>*Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework* (RETRACE; +7,0 п.п. GPT-5 mini и +3,6 п.п. MiniMax M2.5 Pass@1 на SWE-bench Verified; arXiv:2608.08950v1, класс **C**) — https://arxiv.org/abs/2608.08950
+
+108. <a id="src-108"></a>*AI Agents for Web Testing: A Case Study in the Wild* (WebProber; 120 сайтов, 29 usability issues, 85% false positives; arXiv:2509.05197v1, класс **C**) — https://arxiv.org/abs/2509.05197
+
+109. <a id="src-109"></a>*Brief Is Better: Non-Monotonic Chain-of-Thought Budget Effects in Function-Calling Language Agents* (arXiv:2604.02155v1, класс **C**) — https://arxiv.org/abs/2604.02155
+
+110. <a id="src-110"></a>*On the Reliability of Computer Use Agents* (arXiv:2604.17849v1; повторы и `Pass^k`, класс **C**) — https://arxiv.org/abs/2604.17849
+
+111. <a id="src-111"></a>*WebGrader: Training LLMs for Web Development with Self-Evolving Programmatic Grader* (arXiv:2608.06474v1; `expected` из требований, Flow Contract, класс **C**) — https://arxiv.org/abs/2608.06474
+
+112. <a id="src-112"></a>*Agent+P: Guiding UI Agents via Symbolic Planning* (arXiv:2510.06042v3; лёгкий UTG в discovery, −37,70% действий и +14,32% успешности, класс **C**) — https://arxiv.org/abs/2510.06042
+
+113. <a id="src-113"></a>*Chronicle: Cut-Point Replay for Regression Testing of LLM Agents* (arXiv:2609.20625v1, класс **C**) — https://arxiv.org/abs/2609.20625
+
+114. <a id="src-114"></a>*Knowing When to Stop, Recover, and Search: A Modular Framework for GUI Automation* (VLAA-GUI; Loop Breaker и ранний останов, arXiv:2604.21375v3, класс **C**) — https://arxiv.org/abs/2604.21375
+
+115. <a id="src-115"></a>*More with Less: An Empirical Study of Turn-Control Strategies for Efficient Coding Agents* (arXiv:2510.16786v1; дополнительная экономия 12–24% стоимости, до 24,30% в отдельных конфигурациях, класс **C**) — https://arxiv.org/abs/2510.16786
+
+116. <a id="src-116"></a>*Practical Limits of Autonomous Test Repair* (arXiv:2605.01471v1; constrained autonomy и ослабление assert'ов, класс **C**) — https://arxiv.org/abs/2605.01471
+
+117. <a id="src-117"></a>*Can Old Tests Do New Tricks for Resolving SWE Issues?* (TestPrune; FSE 2026, arXiv:2510.18270v2; минимизация покрытия по `covers`, класс **C**) — https://arxiv.org/abs/2510.18270
+
+118. <a id="src-118"></a>*Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions* (arXiv:2605.25284v1; спрашивать при неоднозначности, класс **C**) — https://arxiv.org/abs/2605.25284
+
+119. <a id="src-119"></a>*Don't Guess, Ask Wisely: Benchmarking and Training Proactive Elicitation in Open-Domain LLM Conversations* (EMNLP 2026 oral; arXiv:2611.01878v1, PDF ACL Anthology, класс **A**) — https://arxiv.org/abs/2611.01878
+
+120. <a id="src-120"></a>*Plan Once, Ground Locally: Plan-and-Execute Web Agents Match ReAct Accuracy at One-Sixth of the Token Cost* (Zenodo, DOI 10.5281/zenodo.22904595, 2026-09-23; −83,6% input tokens, −67,3% LLM calls, −80,4% стоимости при −3,2 п.п. accuracy; опциональный источник, класс **C**) — https://zenodo.org/records/22904595

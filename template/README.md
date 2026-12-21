@@ -2,7 +2,7 @@
 
 Рабочий каркас для разработки с агентами на базе **OpenSpec 2.4.1**, LSP, локальных навыков `.agents/skills/` и детерминированных Git-гейтов. Однородные read-only проверки агент выполняет пакетным скриптом (контур Code Mode — раздел 5.6 [руководства](../guide/05-orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)); полные дампы пишутся в git-игнорируемый scratchpad-каталог `.tmp/`, правила 8–9 в `AGENTS.md`.
 
-Стек полностью открытый: `OpenSpec`, `Qwen Code`, `Gemini CLI`, `OpenCode`, `ripgrep`, `ast-grep`, `libxml2`, `CodeGuard`, `open-code-review`, `security-audit`.
+Стек полностью открытый: `OpenSpec`, `Qwen Code`, `Gemini CLI`, `OpenCode`, `ripgrep`, `ast-grep`, `libxml2`, `CodeGuard`, `open-code-review`, `security-audit`, `Playwright CLI`, `code-proof` (Lean 4: `breeze`/`flight`).
 
 - [Руководство](../guide/README.md) (указатель из каркаса — [docs/openspec_intent_driven_lsp_guide.md](docs/openspec_intent_driven_lsp_guide.md))
 - [Правила для агентов](AGENTS.md)
@@ -15,7 +15,8 @@
 | `AGENTS.md` | Правила для агентов (≤ 200 строк), читаются Qwen Code, Gemini CLI, OpenCode, Claude Code, Codex |
 | `QWEN.md -> AGENTS.md` | Симлинк для Qwen Code: один источник правил, без дублирования |
 | `THREAT-MODEL.md` | Модель угроз для Cloudflare `security-audit` в формате навыка (поверхности `### S1…` с `paths:`-глобами) |
-| `.agents/skills/` | Локальные навыки: `ovd-clarify`, `ovd-goldfish-review`, `ovd-spec-completeness`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-route-task` + внешние `codeguard`, `security-audit`, `open-code-review-delegate` |
+| `.agents/skills/` | Локальные навыки: `ovd-clarify`, `ovd-goldfish-review`, `ovd-spec-completeness`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-route-task`, `qa-check` + внешние `codeguard`, `security-audit`, `open-code-review-delegate`, `playwright-cli`, `code-proof` (21 каталог) |
+| `qa-explore/` | Отчёты `/qa-check` в `qa-explore/reports/` (коммитятся как evidence без PII/токенов); `auth-*.json`, `screenshots/` и `.tmp/qa-explore/` — в `.gitignore` |
 | `.qwen/agents/` | Именованный read-only субагент `goldfish-reviewer` |
 | `.qwen/fork-profiles/` | Профиль `ro-research` для Fork-субагентов |
 | `.qwen/workflows/` | `openspec-feature.js` — автономный конвейер review-gate → apply → verify → code-review → commit (останавливается перед архивацией); запуск `/openspec-feature <change-id>`, включение — см. README каталога |
@@ -35,14 +36,16 @@
 - Node.js ≥ 22.20.0
 - OpenSpec 2.4.1 (`npm i -g @fission-ai/openspec@2.4.1`)
 - Open CodeReview (`npm i -g @alibaba-group/open-code-review`), Git ≥ 2.41
-- `ripgrep`, `libxml2` (`xmllint`), `ast-grep`
+- `ripgrep`, `libxml2` (`xmllint`), `ast-grep`, `jq`
+- **Playwright CLI** (`npm i -g @playwright/cli@latest`) + системный Google Chrome — для `/qa-check` (`--browser=chrome --headed`)
+- **Опционально для `/qa-check lean`:** `elan` (Lean 4), `python3 ≥ 3.11`, `bash`, `git`; для `flight` нужна сеть для Lake
 
 ```bash
 # macOS
-brew install ripgrep libxml2 ast-grep
+brew install ripgrep libxml2 ast-grep jq
 
 # Ubuntu / Debian
-sudo apt-get install -y ripgrep libxml2-utils
+sudo apt-get install -y ripgrep libxml2-utils jq
 npm i -g @ast-grep/cli
 
 # Windows (PowerShell)
@@ -64,7 +67,8 @@ npm i -g @ast-grep/cli
 | `openspec schema validate intent-driven` | схема валидна, резолвится из проекта |
 | `openspec validate --all` | `config/lifecycle` — passed |
 | `pre-commit` | файл хука — `scripts/ovd/hooks/pre-commit`; подключение — `git config core.hooksPath scripts/ovd/hooks` **в целевом проекте** (в этом репозитории каркаса параметр не выставлен — намеренно, см. CHECKLIST §8) |
-| Внешние навыки | скачаны: `codeguard` (24 файла), `security-audit` (81), `open-code-review-delegate` (1) |
+| Внешние навыки | скачаны: `codeguard` (24 файла), `security-audit` (81), `open-code-review-delegate` (1), `code-proof` (2415 файлов; только `breeze`/`flight`, HEAD `a985584`), `playwright-cli` (11 файлов, 0.1.27) |
+| `/qa-check` | навык `qa-check` в `.agents/skills/` (advisory, не меняет `review.xml`/`config.yaml`/гейты); `AGENTS.md` — правило 11; QA/Lean-правила в `.gitignore` |
 
 Полный чеклист проверки установки и настройки (команды + ожидаемый вывод) — [CHECKLIST.md](CHECKLIST.md).
 
@@ -96,13 +100,17 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-*.sh
 - скрипты: `scripts/ovd/ovd-run-apply-loop.sh`;
 - хуки и валидаторы: `scripts/ovd/hooks/ovd-review.xsd`, `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs`, `ovd-run-tests-with-trace.mjs`, `ovd-stop-gate.sh`, `pre-commit`.
 
-Сторонние артефакты сохраняют имена апстримов: `openspec-*`, `codeguard`, `security-audit`, `open-code-review-delegate`.
+Сторонние артефакты сохраняют имена апстримов: `openspec-*`, `codeguard`, `security-audit`, `open-code-review-delegate`, `playwright-cli`, `code-proof`.
+
+Документированное исключение из префикса `ovd-*` — навык `qa-check` (команда `/qa-check`) и его режим `/qa-check lean`; объяснение — в [guide/07-qa-check.md](../guide/07-qa-check.md).
 
 Хук называется `pre-commit` без префикса: это имя фиксировано Git, переименование отключит хук.
 
 ## Ежедневный цикл
 
 Ежедневный маршрут — slash-команды в чате (CLI-команды навыков пользователь не запускает): `/openspec-propose <id>` → `/ovd-goldfish-review` (для 1–2 файлов — автор заполняет `review.xml`) → `/openspec-apply-change` в новой сессии → `/openspec-verify-change` → коммит → `/openspec-archive-change`. Исправление бага идёт тем же маршрутом по размеру; первым таском apply — падающий fail-to-pass регресс.
+
+Для багов в реальном браузере — `/qa-check <описание>` (видимый Chrome, отчёт SBTM/PROOF в `qa-explore/reports/`, вердикт до чтения кода); `/qa-check lean <описание>` дополнительно загружает внешний навык `code-proof` и следует его lane-протоколу (`breeze`/`flight`). Навык advisory и не блокирует `pre-commit`/CI (раздел 7 руководства).
 
 Для средних и крупных задач (3+ модуля) после `/openspec-propose` передайте работу автономному конвейеру Qwen Code — `/openspec-feature <id>`: review-gate → apply → verify → code review → commit, остановка перед архивацией (раздел 5 руководства; включение `QWEN_CODE_ENABLE_WORKFLOWS=1`, см. `.qwen/workflows/README.md`). Архивация — всегда вручную после осмотра коммита.
 
@@ -140,4 +148,4 @@ node -e "const fs=require('fs');const src=fs.readFileSync('.qwen/workflows/opens
 
 ## Источники
 
-См. раздел 6 [руководства](../guide/06-istochniki.md) (локальные копии — [../sources/README.md](../sources/README.md)).
+См. раздел 6 [руководства](../guide/06-istochniki.md) (103 источника: 1–76, 81, 82, 96–120; локальные копии — [../sources/README.md](../sources/README.md): 49 PDF и 53 файла страниц). Раздел 7 — [/qa-check](../guide/07-qa-check.md).

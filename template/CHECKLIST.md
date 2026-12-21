@@ -12,6 +12,8 @@ mkdir -p .tmp   # каталог в .gitignore, но git не хранит пу�
   echo "--- версии ---"
   node -v; git --version; openspec --version; ocr --version | head -1
   rg --version | head -1; ast-grep --version | head -1; xmllint --version 2>&1 | head -1
+  playwright-cli --version; python3 --version; jq --version
+  command -v lake >/dev/null && lake --version | head -1 || echo "lake: не установлен (нужен только /qa-check lean)"
   echo "--- синтаксис гейтов ---"
   for f in ovd-validate-review ovd-check-ast-rules ovd-run-tests-with-trace ovd-check-context-rot; do
     node --check "scripts/ovd/hooks/$f.mjs" && echo "ok $f"
@@ -40,6 +42,10 @@ mkdir -p .tmp   # каталог в .gitignore, но git не хранит пу�
 | ripgrep | `rg --version \| head -1` | печатает версию |
 | ast-grep | `ast-grep --version \| head -1` | печатает версию. На Linux **не** полагаться на `sg` — имя занято `shadow-utils` |
 | libxml2 | `xmllint --version 2>&1 \| head -1` | `using libxml version …` |
+| Playwright CLI | `playwright-cli --version` | `0.1.27` (или новее; проверено на 0.1.27) |
+| Google Chrome | `ls /Applications/Google\ Chrome.app` (macOS) | системный Chrome для `--browser=chrome --headed` |
+| python3 / jq | `python3 --version`, `jq --version` | `Python 3.11+`, `jq-…` (нужны `code-proof`) |
+| elan / Lean (опционально) | `lake --version` | нужен только для `/qa-check lean`; `breeze` офлайн после установки, `flight` требует сеть для Lake |
 
 Если чего-то нет — команды установки в README (раздел «Требования») и в `guide/03-vnedrenie.md`, Шаг 1.
 
@@ -52,7 +58,8 @@ for p in AGENTS.md QWEN.md THREAT-MODEL.md .gitignore \
          openspec/schemas/intent-driven/templates/review.xml \
          scripts/ovd/hooks/pre-commit scripts/ovd/hooks/ovd-review.xsd scripts/ovd/hooks/ovd-stop-gate.sh \
          .qwen/agents/goldfish-reviewer.md .qwen/fork-profiles/ro-research.md .qwen/workflows/openspec-feature.js \
-         scripts/ovd/ovd-run-apply-loop.sh docs/openspec_intent_driven_lsp_guide.md; do
+         scripts/ovd/ovd-run-apply-loop.sh docs/openspec_intent_driven_lsp_guide.md \
+         .agents/skills/qa-check/SKILL.md .agents/skills/playwright-cli/SKILL.md .agents/skills/code-proof/SKILL.md; do
   [ -e "$p" ] && echo "ok  $p" || echo "MISSING  $p"
 done
 ```
@@ -60,6 +67,7 @@ done
 - [ ] `openspec/project-checks.env` создан из `.example` (`cp openspec/project-checks.env.example openspec/project-checks.env`) и заполнен: `TYPECHECK_CMD` и `TEST_CMD` обязательны (в CI их отсутствие = FAIL), `BASE_REF` обязателен в CI.
 - [ ] `QWEN.md` — **симлинк** на `AGENTS.md` (`ls -l QWEN.md`), а не копия: один источник правил.
 - [ ] `.gitignore` содержит `.tmp/`, `test-trace*.jsonl`, `junit.xml`, `baseline.json` и корневые страховочные паттерны отчётов `security-audit` (`/findings.json`, `/review-result.json`, `/review.sarif`, `/audit.sarif` и др. — см. Шаг 8 руководства).
+- [ ] `.gitignore` содержит QA/Lean-правила: `.code-proof/`, `.lake/`, `lake-packages/`, `.playwright-cli/`, `.qwen/tmp/`, `qa-explore/auth-*.json`, `qa-explore/screenshots/`, `.tmp/qa-explore/` (найти: `grep -nE 'code-proof|lake|playwright-cli|qa-explore|qwen/tmp' .gitignore`). Отчёты `qa-explore/reports/*.md` не игнорируются — это коммитируемое evidence.
 - [ ] `openspec/changes/` и `openspec/specs/` существуют (могут быть пустыми, только `README.md`).
 
 ## 3. Инициализация и конфигурация OpenSpec
@@ -85,7 +93,7 @@ done
 
 ## 4. Навыки
 
-- [ ] `.agents/skills/` — **18** каталогов: 9 × `openspec*`, 6 × `ovd-*`, `codeguard`, `security-audit`, `open-code-review-delegate`.
+- [ ] `.agents/skills/` — **21** каталог: 9 × `openspec*`, 6 × `ovd-*`, `qa-check`, `codeguard`, `security-audit`, `open-code-review-delegate`, `playwright-cli`, `code-proof`.
   ```bash
   ls .agents/skills | wc -l
   ```
@@ -97,12 +105,50 @@ done
   ```bash
   for d in .agents/skills/*/; do [ -f "$d/SKILL.md" ] || echo "no SKILL.md: $d"; done
   ```
-- [ ] Внешние навыки не редактировались и соответствуют задокументированным коммитам апстримов (`docs/third-party-skills.md`): `codeguard` 24 файла, `security-audit` 81, `open-code-review-delegate` 1.
+- [ ] Внешние навыки соответствуют задокументированным коммитам апстримов (`docs/third-party-skills.md`): `codeguard` 24 файла, `security-audit` 81, `open-code-review-delegate` 1, `code-proof` 2415 (только lane `breeze`/`flight`, тяжёлый третий lane исключён), `playwright-cli` 11.
   ```bash
   find .agents/skills/codeguard -type f | wc -l
   find .agents/skills/security-audit -type f | wc -l
   find .agents/skills/open-code-review-delegate -type f | wc -l
+  find .agents/skills/code-proof -type f | wc -l
+  find .agents/skills/playwright-cli -type f | wc -l
+  test -f .agents/skills/code-proof/breeze/BREEZE.md && test -f .agents/skills/code-proof/flight/FLIGHT.md && echo "code-proof lanes ok"
   ```
+
+## 4.1. QA / навыки (`/qa-check`)
+
+- [ ] В сессии Qwen Code `/skills` показывает `qa-check`, `playwright-cli` и `code-proof` (читаются из `.agents/skills/`; `openspec update` их не трогает).
+- [ ] Установка официального навыка Playwright CLI прошла **с `--skills=agents`** (не в дефолтный `.claude/skills/`):
+  ```bash
+  playwright-cli install --skills=agents
+  ls .agents/skills/playwright-cli/SKILL.md
+  ```
+- [ ] smoke в реальном Chrome (headed-сессию всегда закрывать):
+  ```bash
+  playwright-cli -s=qa-smoke open https://demo.playwright.dev/todomvc/ --browser=chrome --headed
+  playwright-cli -s=qa-smoke console error
+  playwright-cli -s=qa-smoke requests --filter=/api/
+  mkdir -p .tmp/qa-explore
+  playwright-cli -s=qa-smoke screenshot --filename=.tmp/qa-explore/smoke.png
+  playwright-cli -s=qa-smoke close
+  ```
+- [ ] `/qa-check` — advisory: не пишет `review.xml`, не меняет `openspec/config.yaml`, не подключён в `pre-commit`/CI. Проверка после прогона: `git status --short` не содержит `auth-*.json`, `screenshots/`, `.code-proof/`, `.playwright-cli/`; `qa-explore/reports/*.md` коммитятся как evidence без PII/токенов.
+- [ ] `qa-check/SKILL.md` соответствует Qwen-конвенциям: валидный frontmatter `name`/`description`, секции identity → `Core Mandates` → `Task Management` → `Primary Workflows` → `Operational Guidelines` → `Final Reminder`, dedicated tools, параллельные read-only вызовы и XML-разметка `<example>`/`<good-example>`/`<bad-example>`; `lean` — только первый токен.
+- [ ] Для `/qa-check lean` (опционально): навык загружает `code-proof` (`SKILL.md` + `breeze/BREEZE.md` или `flight/FLIGHT.md`) и следует его STOP-точкам; preflight — сначала общий `bash .agents/skills/code-proof/scripts/preflight.sh`, затем `--lane breeze --semantics <wp|sc|wp,sc> <paths...>` или `--lane flight <paths...>`; при `STOP` — остановиться и запросить данные у человека; артефакты в `.code-proof/breeze/<name>/`, `.code-proof/flight/`, `.code-proof/drafts/` (ignored).
+
+## 4.2. QA / источники (`sources/`)
+
+- [ ] На месте все 103 источника Раздела 6 (`guide/06-istochniki.md`): 1–76, 81, 82, 96–120 (максимальный номер — 120; номера 83–95 зарезервированы); офлайн-копии — 49 PDF в `sources/papers/` и 53 файла в `sources/pages/` (52 страницы источников + 1 устаревшая копия).
+  ```bash
+  find sources/papers -maxdepth 1 -name '*.pdf' | wc -l      # 49
+  find sources/pages -maxdepth 1 -type f | wc -l             # 53 (52 страницы + 1 устаревшая копия)
+  grep -c '<a id="src-' guide/06-istochniki.md               # 103
+  grep -oE 'src-[0-9]+' guide/06-istochniki.md | sort | uniq -d   # пусто = якоря уникальны
+  for f in sources/papers/*.pdf; do file "$f" | grep -q PDF || echo "BAD $f"; done
+  ```
+- [ ] Новые PDF валидны (`file` → PDF); источник 100 скачан через Satisfice, 119 — ACL Anthology, 120 — Zenodo (опциональный, не входит в 24 обязательных); источник 99 сохранён двумя копиями (introduction + configuration).
+- [ ] Даты догрузки и счётчики синхронны: `sources/README.md`, `sources/repositories.md` (81 `code-proof` HEAD `a985584`; Playwright CLI `e21cc1f`), `guide/06-istochniki.md`, `docs/third-party-skills.md`.
+- [ ] Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами → сверка версии/коммита → дословная перепроверка цифр → обновление дат и формулировок в тексте.
 
 ## 5. Субагенты, профили форков, воркфлоу
 
@@ -194,7 +240,8 @@ rm -rf openspec/changes/smoke-check .tmp/fixtures
 
 - [ ] `template/README.md` → «Состояние настройки» соответствует фактическому выводу §1–§9.
 - [ ] `guide/03-vnedrenie.md` (Шаг 3) и `openspec/config.yaml` идентичны по содержимому правил (в т.ч. кавычки в §3).
-- [ ] Числа файлов внешних навыков в `docs/third-party-skills.md` совпадают с `find … | wc -l`.
+- [ ] Числа файлов внешних навыков в `docs/third-party-skills.md` совпадают с `find … | wc -l` (включая `code-proof` и `playwright-cli`).
+- [ ] Число каталогов `.agents/skills` (21) и счётчики `sources/` (103 источника, 49 PDF, 53 файла страниц) совпадают с README/CHECKLIST/`sources/README.md`.
 
 ## База: результат прогона на этой машине (2026-12-16)
 
@@ -211,6 +258,14 @@ rm -rf openspec/changes/smoke-check .tmp/fixtures
 | `.qwen/skills`, `.claude/skills` | 9 симлинков, все разрешаются |
 | права `pre-commit`, `ovd-run-apply-loop.sh`, `ovd-stop-gate.sh` | `-rwxr-xr-x` |
 | `git config core.hooksPath` | не задан — хук подключать в целевом проекте (§8) |
+| **Догрузка QA/Lean (2026-12-21)** | |
+| `playwright-cli` | 0.1.27 |
+| `.agents/skills` | 21 каталог (`qa-check` 1 файл, `code-proof` 2415, `playwright-cli` 11) |
+| `sources/` | 103 записи (49 PDF, 53 файла страниц, 8 репозиториев) |
+
+## Догрузка QA/Lean (2026-12-21)
+
+Проверено: `playwright-cli --version` → `0.1.27`; `playwright-cli install --skills=agents` кладёт навык в `.agents/skills/playwright-cli/` (11 файлов); `code-proof` перенесён с HEAD `a985584` в варианте `breeze`/`flight` (2415 файлов, 20 МБ; `.lake/` и `lake-packages/` не коммитятся); догружены офлайн-копии источников 81–82 и 96–120; в `guide/06-istochniki.md` 103 уникальных якоря `src-*`; `AGENTS.md` — 11 правил, 13 строк (≤ 200).
 
 ## Расхождения, найденные при первом прогоне (2026-12-16)
 

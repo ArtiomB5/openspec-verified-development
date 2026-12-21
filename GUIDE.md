@@ -12,7 +12,7 @@
 
 → [guide/01-instrumenty.md](guide/01-instrumenty.md)
 
-## 2. Матрица 16 проблем и решений
+## 2. Матрица 18 проблем и решений
 
 → [guide/02-matrica-problem.md](guide/02-matrica-problem.md)
 
@@ -31,3 +31,7 @@
 ## 6. Список используемых источников
 
 → [guide/06-istochniki.md](guide/06-istochniki.md) — офлайн-копии в [`sources/`](sources/README.md).
+
+## 7. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
+
+→ [guide/07-qa-check.md](guide/07-qa-check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: `breeze`/`flight`).

@@ -20,3 +20,14 @@ baseline.json
 /review-comment.md
 /review.sarif
 /audit.sarif
+
+# qa-check: browser evidence, auth state and Lean artifacts
+.code-proof/
+.lake/
+lake-packages/
+.playwright-cli/
+# Qwen Code writes raw skill invocation args here (e.g. qwen-skill-args-qa-check.txt)
+.qwen/tmp/
+qa-explore/auth-*.json
+qa-explore/screenshots/
+.tmp/qa-explore/

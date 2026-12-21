@@ -131,13 +131,13 @@
 
 | Слой | Решение | Логи в хранилище? |
 | :--- | :--- | :--- |
-| Браузер | Playwright MCP (`--browser webkit`/`chromium`) | **Нет** — только интерактивное расследование (`browser_console_messages`, `browser_network_requests`); эфемерный источник, не evidence |
+| Браузер | **Playwright CLI** (`@playwright/cli`, `--browser=chrome --headed`) | **Да** — evidence в отчёте `qa-explore/reports/<id>-<ts>.md` (SBTM/PROOF): `console error`, `requests`, `screenshot` и вердикт до чтения кода |
 | Бэкенд (Next.js, NestJS, Node.js, Mastra, Go) | OTLP → VictoriaLogs (`/insert/opentelemetry/v1/logs`) | **Да** — единое хранилище |
 | Хранилище | VictoriaLogs (один контейнер, порт `9428`, диск) | — |
 | Доступ агента | `mcp-victorialogs` (env `VL_INSTANCE_ENTRYPOINT`) | — |
 | Цикл разработки | OpenSpec 2.4+: `specs` → `tasks` → `verify` с log-ассертами | — |
 
-Браузер не идёт в хранилище, потому что Playwright MCP не является shipper'ом и не отправляет логи автоматически: отправка потребовала бы отдельного harness-шага и не даёт выигрыша для интерактивной отладки.
+Браузерный слой — **Playwright CLI в видимом системном Chrome** (`--browser=chrome --headed`), а не headless-shell: капчу/2FA проходит человек, рендеринг настоящий. Наблюдения браузера фиксируются в `qa-explore/reports/<id>-<ts>.md` (Markdown-отчёты коммитятся как evidence без PII/токенов); `qa-explore/auth-*.json`, скриншоты и `.playwright-cli/` остаются в `.gitignore`. Отдельная доставка браузерных логов в VictoriaLogs не входит: межмодульный след дают бэкенд-логи, а браузерный отчёт — самостоятельный evidence этапа `/qa-check`.
 
 ### 7.3 Лог-контракт (обязателен для всех бэкенд-сервисов)
 
@@ -177,7 +177,7 @@
 
 ### 7.9 Повестка
 
-* **L-1.** Сверить с актуальными версиями (правило 9 `AGENTS.md` — контракты не угадываем): имена инструментов `mcp-victorialogs` (`stream_field_names`, `stream_field_values`, `field_names`, `field_values`, `query`, `stats_query`, `stats_query_range`, `hits`, `facets`, `documentation`), имя env-переменной, путь `/insert/opentelemetry/v1/logs`, дефолты retention и лимитов, `MCP_MAX_RESPONSE_SIZE`. *Done when:* подтверждено на собранном контейнере, расхождения исправлены в этом разделе.
+* **L-1.** Сверить с актуальными версиями (правило 9 `AGENTS.md` — контракты не угадываем): имена инструментов `mcp-victorialogs` (`stream_field_names`, `stream_field_values`, `field_names`, `field_values`, `query`, `stats_query`, `stats_query_range`, `hits`, `facets`, `documentation`), имя env-переменной, путь `/insert/opentelemetry/v1/logs`, дефолты retention и лимитов, `MCP_MAX_RESPONSE_SIZE`; для браузерного слоя — контракт **Playwright CLI** (`playwright-cli open … --browser=chrome --headed`, `console error`, `requests --filter=…`, `state-load`, `screenshot --filename=…`, `-s=<session>`), а не имена MCP-инструментов. *Done when:* подтверждено на собранном контейнере и на `playwright-cli 0.1.27`, расхождения исправлены в этом разделе.
 * **L-2.** Каркас: запуск VictoriaLogs одной командой (Шаги 1 и 8 гайда), `.gitignore` на логи, конвенция `.tmp/victorialogs/` для дампов запросов. *Done when:* в `template/` поднимается без ручных правок.
 * **L-3.** Лог-контракт как правило: обязательные поля, stream fields, словарь `event` — в `AGENTS.md` (учесть бюджет ≤ 200 строк и `ovd-check-context-rot.mjs`) и в `openspec/config.yaml` (`rules.specs`, `operations.apply.guidance`). *Done when:* сгенерированные `specs/` стабильно содержат раздел «Observable behavior (logs)».
 * **L-4.** `scripts/ovd/ovd-check-log-pipeline.mjs`: самопроверка из 7.6 + вывод ≤ 20 строк, полный лог в `.tmp/` (правило 8). *Done when:* вызывается из `verify`, ненулевой exit при сбое канала.
@@ -186,13 +186,12 @@
 
 ## 8. Формальная верификация: `code-proof` (Lean 4)
 
-### 8.1 Три режима и их реальная цена
+### 8.1 Два режима и их реальная цена
 
 | Режим | Языки | Время | Что реально гарантирует |
 | :--- | :--- | :--- | :--- |
 | `breeze` | любой | минуты (контрпример — секунды) | Перевод нескольких функций в компактную модель на LHL/Lean. **Контрпример `replay.*` — реальный баг.** Статус `proved` корректен **только в рамках упрощённой Lean-модели** |
 | `flight` | любой (15 стартовых семантик: Python, TS, Go, Rust, C++ и др.) | дни–недели | Операционная семантика в Lean, прогон против компилятора/интерпретатора через `muta-assist`; во внутреннем C++ на 62k LOC в Meta выявил критические баги потери данных |
-| `cert` | только последовательный C (Linux `x86_64`) | дни–недели | Строгое отсутствие UB и соответствие спецификации по формальной семантике CompCert 3.17. Не покрывает знаковое переполнение, терминацию, stack overflow, concurrency и бинарник |
 
 ### 8.2 Выгода для нашего контура
 
@@ -206,33 +205,30 @@
 * **Иллюзия «доказанного кода» (model fidelity).** `breeze` доказывает свойства упрощённой модели, которую написал сам агент: если модель упустила побочный эффект, тип или инициализацию у **вызывающей функции**, доказательство пройдёт, а баг останется. Не заменяет юнит-тесты и ревью `LEDGER.md`.
 * **Подгонка теоремы.** Аудитор `breeze_check.py` проверяет отсутствие `sorry` и сверяет хеш теоремы с последней записью `LEDGER.md`. Если тот же агент, что чинит код, может править теорему или `LEDGER.md`, он ослабит спецификацию → нужна изоляция по образцу **Goldfish Gate**: теорема фиксируется из `specs/` до моделирования кода, в `apply` читаются только `REPORT.md` и `LEDGER.md`.
 * **Отсутствие песочницы.** Lean исполняет код при компиляции, а `replay.*` запускает проверяемый код локально → только изолированный `git worktree` (Раздел 5.1 гайда) или контейнер.
-* **Лицензия.** Apache-2.0 (части CompCert — LGPL 2.1+), плюс оговорка о непредназначенности кодовой базы для обучения/дообучения/оценки ML-моделей — учесть при вендоринге в `template/` и при планах fine-tuning.
+* **Лицензия.** Apache-2.0 с оговоркой о непредназначенности кодовой базы для обучения/дообучения/оценки ML-моделей — учесть при вендоринге в `template/` и при планах fine-tuning. В каркасе поставляются только lane `breeze` и `flight`.
 
-### 8.4 Интеграция: 4 точки правки и два конфликта с гейтами
+### 8.4 Интеграция: `/qa-check lean` (advisory, без жёсткого гейта)
 
-Точки правки: `AGENTS.md` (новое правило — **добавляется в конец**, нумерацию 1–10 менять нельзя: на номера ссылается гайд) · `openspec/config.yaml` (`rules.specs` + `operations.apply.guidance`) · `scripts/ovd/ovd-check-code-proof.mjs` · `.agents/skills/ovd-fix-findings/SKILL.md` (расширенный список входных отчётов).
+`code-proof` встроен в локальный навык `/qa-check` (`.agents/skills/qa-check/SKILL.md`, правило 11 `AGENTS.md`): браузерная фаза в видимом Chrome выполняется **всегда**, а формальная фаза включается только явным первым токеном `lean` (режим `/qa-check lean`). Навык загружает `code-proof` (`SKILL.md` + `breeze/BREEZE.md`/`flight/FLIGHT.md`) и следует его протоколу: один вопрос о lane/режиме interactive-autonomous и (для `breeze`) семантике `wp`/`sc` (или обе `wp,sc`), общий preflight и lane-preflight, изоляция в `git worktree`/контейнере, артефакты в `.code-proof/breeze/<name>/` и `.code-proof/flight/` (ignored). Native replay подтверждает дефект только на неизменённом исходнике с законным входом и подходящим наблюдением; иначе это `bug suspected`. В отчёте формальный блок отделён от браузерного вердикта: метка lane, `semantics`, `outcome`, `scope theorem`, `not checked`, ограничения доверия и пути к `REPORT.md`/`LEDGER.md`/`replay.*` (у `flight` — `TRUST.md`/`DECISIONS.md`).
 
-**Конфликт 1 — формат требований.** Разметка ставится в заголовок требования дельта-формата: `### Requirement: REQ-014 [FORMAL_VERIFY] Расчёт прогрессивной комиссии`. Проверено по гейту: `ovd-validate-review.mjs` извлекает требования регуляркой по `REQ-\d+` из файлов `specs/`, тег в заголовке её не ломает. Вариант `- [ ] **REQ-014**: ...` относится к `tasks.md`, а в `spec.md` разрушит дельта-merge при архивации (`/openspec-sync-specs`).
+**Почему не `review.xml` и не CI-гейт.** `ovd-review.xsd` допускает только `<review status>` → `<requirement>` → `<finding severity>` → `<verdict>`, а сам `review.xml` — pre-code артефакт; находки `code-proof` в него не пишутся, `xmllint` не ломается, `openspec/config.yaml` не меняется. `/qa-check` advisory: `pre-commit` и CI им не блокируются. `replay.*` — внешний сигнал Self-Debug для `/ovd-fix-findings` (правило 3 `AGENTS.md`), финальная независимая проверка остаётся за `/openspec-verify-change`.
 
-**Конфликт 2 — `review.xml` и XSD.** `ovd-review.xsd` допускает только `<review status>` → `<requirement req_id covered>` → `<finding severity>` + `<verdict>`; запись находок `code-proof` (`id="CP-001"`, `tag="FIX_NOW"`, `source`, `<location>`, `<counterexample>`) в `review.xml` заблокирует коммит на `xmllint`. К тому же `review.xml` — **pre-code** гейт, а выводы пост-`apply` обрабатывает `/ovd-fix-findings`. Отсюда контракт: `ovd-check-code-proof.mjs` читает `.code-proof/breeze/<func>/REPORT.md`, пишет полный лог в `.tmp/code-proof-findings.txt`, в stdout — ≤ 20 строк со статусами `PROVED` / `BUG_CONFIRMED` (+ путь к `replay.*`) / `FALLBACK_PBT` / `MISSING`; при `BUG_CONFIRMED` навык `/ovd-fix-findings` берёт `replay.*` как внешний сигнал Self-Debug.
-
-Содержание нового правила `AGENTS.md` — четыре тезиса: **авто-разметка** `[FORMAL_VERIFY]` только для (a) биллинга/балансов/квот/лимитов, (b) ACL/RBAC, валидации токенов и подписей, криптографии, (c) парсеров, сериализаторов, bitwise/retry/pagination-матики, (d) state-машин с ≥3 ветками — никогда для UI, CRUD, миграций и сетевых адаптеров; **гейткипер** — верификация только чистого ядра (Pure Core / Imperative Shell), при смешении с I/O сначала выделить чистую функцию; **блокировка теоремы и гигиена контекста** — зафиксировать теорему в `Verify.lean` из `specs/` до моделирования, читать только `REPORT.md` и `LEDGER.md`, не отмечать `[x]` при падении `breeze_check.py`; **Circuit Breaker** — 2 попытки или 5 минут, затем фиксация причины в `LEDGER.md` и откат на property-based тесты (Hypothesis / fast-check).
+**Ограничения контекста и бюджеты.** Теорема/инвариант фиксируются из `specs/` до моделирования кода; в отчёт попадают только `REPORT.md`/`LEDGER.md`/`replay.*` (и `TRUST.md`/`DECISIONS.md` у `flight`). Бюджеты берутся из `code-proof`: `breeze` — не более 25 компиляций Lean на семантику и ~10 минут на unattended-цель (5 минут для scout); `flight` — time-box на трек. При исчерпании бюджета фиксируется причина в артефактах lane и outcome по шаблону (`inconclusive`, `no counterexample found (not a search)`), property-based тесты — необязательный fallback, а не замена `proved`. Запускать `flight` в блокирующем `pre-commit` и в обычном PR нельзя (дни и миллионы токенов).
 
 ### 8.5 Маршруты по Разделу 4 гайда
 
 * **4.1А (1–2 файла):** только если правка затрагивает формулу, парсер или валидацию токена; на UI/CRUD не запускается.
 * **4.1Б / 4.2Б (баги):** на локализации (`/openspec-explore`, до написания `fail-to-pass` теста) прогонять `breeze` против спецификации или docstring функции; **в модель включать caller** — урок `nginx`: усечение типов и неверная инициализация живут на границе модулей. Найденный `replay.*` превращается в готовый регрессионный `fail-to-pass` тест, дальше Self-Debug.
 * **4.2А (средняя фича, 3+ модуля):** основной сценарий — разметка в `propose`, фиксация инвариантов на `/ovd-goldfish-review` (чтобы в `apply` агент не ослабил формулировку), разделение Pure Core / Imperative Shell и прогон в чистой сессии, триаж через `/ovd-fix-findings`.
-* **4.3А/Б (эпик):** воркеры в изолированных `git worktree` (заодно закрывает отсутствие песочницы) гоняют `breeze` по сценарию 4.2А; `flight` и `cert` — **не** в блокирующий `pre-commit` и не в обычный PR (дни и миллионы токенов), их контур — финальный `security-audit unit-review` перед релизом эпика или ночной CI-аудит самых дорогих модулей (криптография, биллинговое ядро, парсеры протоколов).
+* **4.3А/Б (эпик):** воркеры в изолированных `git worktree` (заодно закрывает отсутствие песочницы) гоняют `breeze` по сценарию 4.2А; `flight` — **не** в блокирующий `pre-commit` и не в обычный PR (дни и миллионы токенов), его контур — финальный `security-audit unit-review` перед релизом эпика или ночной CI-аудит самых дорогих модулей (криптография, биллинговое ядро, парсеры протоколов). Для разовой проверки бага в UI/бэкенде используется `/qa-check lean` (Раздел 7 гайда).
 
 ### 8.6 Повестка
 
-* **P-1.** Верифицировать источник до переноса в гайд: наличие и состав репозитория `facebookresearch/code-proof`, техрепорт «Leanified Hoare Logic» и **номер arXiv `2612.19763` — не подтверждён, проверить**; имена артефактов (`REPORT.md`, `LEDGER.md`, `replay.*`, `breeze_check.py`, `Verify.lean`) и названия lanes. *Done when:* сверено с клонированным скиллом, коммит зафиксирован в `sources/repositories.md`.
-* **P-2.** Установка: `elan` (Lean 4) + `npx skills add facebookresearch/code-proof` → `.agents/skills/code-proof/`; `.gitignore` на `lake-packages/` и `.lake/`; проверить, что скилл виден агенту наравне с `codeguard` и `security-audit` (project scope, Шаги 1 и 5). *Done when:* прогон в `template/` с одной команды, тяжёлые сборки не в Git.
+* **P-1. Выполнено (2026-12-21).** Источник проверен: `facebookresearch/code-proof`, HEAD `a9855841611852b50c570ee90a2f27e60556946c`, `PINS.toml`, техрепорт «Leanified Hoare Logic» — arXiv `2612.19763v1` (2026-12-12); артефакты (`REPORT.md`, `LEDGER.md`, `replay.*`, `breeze_check.py`, `Verify.lean`) и lane `breeze`/`flight` сверены с клоном; коммит зафиксирован в `sources/repositories.md`.
+* **P-2. Выполнено (2026-12-21).** Установка: `elan` (Lean 4), `code-proof` в `.agents/skills/code-proof/` (только `breeze`/`flight`, тяжёлый третий lane исключён), `.gitignore` содержит `.code-proof/`, `.lake/`, `lake-packages/`; скилл виден агенту наравне с `codeguard` и `security-audit` (project scope, Шаги 1 и 5). *Done when:* прогон в `template/` с одной команды, тяжёлые сборки не в Git.
 * **P-3.** Spike на трёх целевых функциях нашего профиля (парсер, формула комиссии, валидатор токена): токены и минуты на `breeze`, число ложных `proved`, пригодность `replay.*` как теста. *Done when:* зафиксирован порог «точечно оправдан / не оправдан».
-* **P-4.** Патчи: новое правило в `AGENTS.md` (+ симлинк `QWEN.md`), правки `rules.specs` и `operations.apply.guidance`, входные отчёты в `ovd-fix-findings/SKILL.md`. *Done when:* синхронны в `guide/` и `template/`.
-* **P-5.** `scripts/ovd/ovd-check-code-proof.mjs` с контрактом 8.4, подключение в `verify` и CI. *Done when:* различает `MISSING` и `BUG_CONFIRMED` разными exit-кодами, fail-closed при отсутствии артефактов.
-* **P-6.** Проверить совместимость `[FORMAL_VERIFY]` с `openspec validate` (валидное имя требования) и с парсером Coverage Map. *Done when:* валидация и архивация проходят на change с тегом.
+* **P-4. Выполнено (2026-12-21).** Интеграция: правило 11 в `AGENTS.md`, навык `.agents/skills/qa-check/SKILL.md`, `/qa-check` в списке входных отчётов `ovd-fix-findings/SKILL.md`, раздел 7 в `guide/`, `CHECKLIST.md`, `template/docs/third-party-skills.md`. *Done when:* синхронны в `guide/` и `template/`.
+* **Вне объёма:** отдельный гейт-скрипт (`ovd-check-code-proof.mjs`) и автозапуск `lean` из `pre-commit`/CI — `/qa-check lean` остаётся advisory и запускается только явным запросом.
 
 ## 9. Нормативная рамка: своды знаний и стандарты по ИИ-разработке
 
@@ -273,14 +269,14 @@
 | 78 | [OWASP/cve-lite-cli](https://github.com/OWASP/cve-lite-cli) | MIT | `git clone --depth 1 https://github.com/OWASP/cve-lite-cli.git` |
 | 79 | [usestrix/strix](https://github.com/usestrix/strix) | Apache-2.0 | `git clone --depth 1 https://github.com/usestrix/strix.git` |
 | 80 | [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | MIT | `git clone --depth 1 https://github.com/projectdiscovery/nuclei.git` |
-| 81 | [facebookresearch/code-proof](https://github.com/facebookresearch/code-proof) | уточнить (декларируется Apache-2.0 + LGPL 2.1+ на части CompCert и оговорка о запрете использования для обучения/оценки моделей) | `git clone --depth 1 https://github.com/facebookresearch/code-proof.git` — проверить в P-1 |
-| 82 | Leanified Hoare Logic (техрепорт к `code-proof`) | **arXiv `2612.19763` — номер не подтверждён** | URL и identifier зафиксировать в P-1 |
+| 81 | [facebookresearch/code-proof](https://github.com/facebookresearch/code-proof) | Apache-2.0 (с оговоркой о запрете использования для обучения/оценки моделей) | `git clone --depth 1 https://github.com/facebookresearch/code-proof.git`; HEAD `a9855841611852b50c570ee90a2f27e60556946c` (2026-12-21) |
+| 82 | *Leanified Hoare Logic* (Meta Superintelligence Labs; техрепорт к `code-proof`) | arXiv `2612.19763v1` (2026-12-12), 32 стр. | `https://arxiv.org/abs/2612.19763` — перенесено в `guide/06-istochniki.md` |
 | 83 | VictoriaLogs | уточнить | репозиторий, версия контейнера, дефолты из 7.8 — L-1 |
 | 84 | `mcp-victorialogs` | уточнить | репозиторий/пакет + фактические имена инструментов — L-1 |
-| 85 | Playwright MCP | уточнить (апстрим — Microsoft) | репозиторий, флаг `--browser`, состав инструментов консоли/сети — L-1 |
 | 86–95 | NIST SP 800-218A · NIST AI RMF 1.0 + GenAI Profile · SEI AIEBoK · SEI AI-Augmented SE · IEEE SWEBOK v4.0a · ACM USTPC Principles · OWASP LLM Top 10 · OWASP AISVS · MITRE ATLAS · MITRE CWE View 1446 · DORA State of AI-assisted SD | открытые загрузки (IEEE 7000 — платные, не берём) | URL и дату обращения зафиксировать в S-5, по одному № на документ |
 | — | [Bearer/bearer](https://github.com/Bearer/bearer) | **Elastic License 2.0 — исключён** | — |
 | — | [peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP](https://huggingface.co/peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP) | уточнить | модель для Strix (B-5) |
+| 96–120 | Источники Раздела 7 (`/qa-check`: браузерная проверка и формальная верификация) | 24 обязательных + 1 опциональный (Zenodo) | Перенесено в `guide/06-istochniki.md` и `sources/` (2026-12-21): 49 PDF, 53 страницы; Playwright CLI заменил Playwright MCP (строка 85 удалена). Номера 83–95 остаются зарезервированными под разделы 7–9. |
 | 17 | [cosai-oasis/project-codeguard](https://github.com/cosai-oasis/project-codeguard) | CC-BY-4.0 | в гайде |
 | 21 | [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | Apache-2.0 | в гайде |
 | 22 | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT | в гайде |
