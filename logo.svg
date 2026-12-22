@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600" role="img" aria-label="OPENSPEC-VERIFIED DEVELOPMENT">
+<title>OPENSPEC-VERIFIED DEVELOPMENT</title>
+<desc>Green ASCII-style CRT terminal logo with the title OPENSPEC-VERIFIED DEVELOPMENT, the slogan "Serve the spec, protect the intent, uphold the gates." and four development directives on a black background. Animated with subtle screen flicker, a blinking cursor and a scrolling status line.</desc>
+<defs>
+  <style>
+    text { font-family: "Courier New", Courier, monospace; fill: #33ff66; white-space: pre; }
+    .frame { font-size: 15px; fill: #1a8a3a; }
+    .logo { font-size: 80px; font-weight: bold; fill: #b6ffb6; }
+    .m18 { font-size: 18px; fill: #33ff66; letter-spacing: 1px; }
+    .quote { font-size: 19px; fill: #b6ffb6; letter-spacing: 0.5px; }
+    .label { font-size: 14px; fill: #1a8a3a; letter-spacing: 2px; }
+    .dir { font-size: 16px; fill: #33ff66; }
+    .divider { font-size: 16px; fill: #1a8a3a; }
+    .m16 { font-size: 16px; fill: #1a8a3a; }
+    .prompt { font-size: 15px; fill: #7dff9c; }
+    .ticker { font-size: 14px; fill: #33ff66; animation: marquee 18s linear infinite; }
+    .crt { animation: flicker 6s infinite; }
+    .cursor { animation: blink 1.1s steps(1, end) infinite; }
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      2% { opacity: 0.94; }
+      4% { opacity: 1; }
+      37% { opacity: 1; }
+      38% { opacity: 0.96; }
+      39% { opacity: 1; }
+      71% { opacity: 0.93; }
+      72% { opacity: 1; }
+      90% { opacity: 0.97; }
+      91% { opacity: 1; }
+    }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    @keyframes marquee {
+      from { transform: translateX(1520px); }
+      to { transform: translateX(-950px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .crt, .cursor, .ticker { animation: none; }
+    }
+  </style>
+  <radialGradient id="phosphor" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#33ff66" stop-opacity="0.13"/>
+    <stop offset="70%" stop-color="#33ff66" stop-opacity="0.03"/>
+    <stop offset="100%" stop-color="#33ff66" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="4" height="1" fill="#000000" opacity="0.38"/>
+  </pattern>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%">
+    <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0.78"/>
+  </radialGradient>
+  <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+    <feGaussianBlur stdDeviation="2.2" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <clipPath id="tickerClip">
+    <rect x="80" y="552" width="1440" height="40"/>
+  </clipPath>
+</defs>
+<rect width="1600" height="600" fill="#000000"/>
+<ellipse cx="800" cy="300" rx="720" ry="175" fill="url(#phosphor)"/>
+<g filter="url(#glow)" class="crt">
+  <text x="80" y="56" class="frame" xml:space="preserve">+--------------------------------------------------------------------------------------------------------------------------------------------------------------+</text>
+  <text x="80" y="540" class="frame" xml:space="preserve">+--------------------------------------------------------------------------------------------------------------------------------------------------------------+</text>
+  <text x="80" y="80" class="frame" xml:space="preserve"><tspan x="80" dy="0">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan><tspan x="80" dy="24">|</tspan></text>
+  <text x="1511" y="80" class="frame" xml:space="preserve"><tspan x="1511" dy="0">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan><tspan x="1511" dy="24">|</tspan></text>
+  <text x="800" y="208" class="logo" text-anchor="middle" textLength="1310" lengthAdjust="spacing">OPENSPEC-VERIFIED DEVELOPMENT</text>
+  <text x="800" y="248" class="m16" text-anchor="middle">========================================================================================================================</text>
+  <text x="800" y="286" class="m18" text-anchor="middle">EXPLORE &gt; PROPOSE &gt; REVIEW &gt; APPLY &gt; VERIFY &gt; ARCHIVE</text>
+  <text x="800" y="336" class="quote" text-anchor="middle">[ Serve the spec, protect the intent, uphold the gates. ]</text>
+  <text x="800" y="386" class="label" text-anchor="middle">// DIRECTIVES //</text>
+  <text x="440" y="424" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 01:</tspan> SERVE THE SPEC</text>
+  <text x="440" y="460" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 02:</tspan> PROTECT THE INTENT</text>
+  <text x="795" y="424" class="divider" text-anchor="middle">|</text>
+  <text x="795" y="460" class="divider" text-anchor="middle">|</text>
+  <text x="840" y="424" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 03:</tspan> UPHOLD THE GATES</text>
+  <text x="840" y="460" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 04:</tspan> ARCHIVE AFTER GREEN</text>
+  <text x="120" y="506" class="prompt" xml:space="preserve">&gt; SYSTEM READY</text>
+  <rect class="cursor" x="250" y="492" width="9" height="16" fill="#b6ffb6"/>
+</g>
+<g clip-path="url(#tickerClip)">
+  <text x="80" y="580" class="ticker" xml:space="preserve">&gt; LINK: ONLINE // SPEC: LOCKED // REVIEW: READY // GATES: ACTIVE // ARCHIVE: WAITING //</text>
+</g>
+<rect width="1600" height="600" fill="url(#scan)" pointer-events="none"/>
+<rect width="1600" height="600" fill="url(#vig)" pointer-events="none"/>
+</svg>

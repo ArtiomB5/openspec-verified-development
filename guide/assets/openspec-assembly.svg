@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="OVD assembly: OpenSpec core + customization kit">
+<title>OVD assembly: OpenSpec core + customization kit</title>
+<desc>Green ASCII-style CRT terminal diagram on black background.</desc>
+<defs>
+  <style>
+    text { font-family: "Courier New", Courier, monospace; fill: #33ff66; white-space: pre; }
+    .h1 { font-size: 20px; fill: #b6ffb6; }
+    .title { font-size: 21px; fill: #b6ffb6; }
+    .rule { font-size: 16px; fill: #1b6e33; }
+    .dim { fill: #1a8a3a; }
+    .hi { fill: #b6ffb6; }
+    .m20 { font-size: 20px; }
+    .m15 { font-size: 15px; }
+    .m14 { font-size: 14px; }
+    .m13 { font-size: 13px; }
+    .arrow { font-size: 18px; fill: #b6ffb6; }
+    .arrow-sm { font-size: 16px; fill: #b6ffb6; }
+  </style>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="4" height="1" fill="#000000" opacity="0.38"/>
+  </pattern>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%">
+    <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0.78"/>
+  </radialGradient>
+  <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+    <feGaussianBlur stdDeviation="1.6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="1600" height="900" fill="#000000"/>
+<g filter="url(#glow)">
+<text x="40" y="42" class="h1">OVD TERMINAL // OPENSPEC 2.4.1 // SECURE LINK</text>
+<text x="1560" y="42" class="h1" text-anchor="end">[ LINK: ONLINE ]</text>
+<text x="40" y="68" class="rule">==============================================================================================================================================================</text>
+<text x="40" y="102" class="title">FIG.01 // ASSEMBLY: OPENSPEC CORE + CUSTOMIZATION KIT</text>
+<text x="1560" y="102" class="m14 dim" text-anchor="end">[ MODE: ASSEMBLE ]</text>
+<text x="40" y="175" class="m15" xml:space="preserve"><tspan x="40" dy="0">+--------------------------------------------------+</tspan><tspan x="40" dy="19">|          OPENSPEC 2.4.1 // NATIVE CORE           |</tspan><tspan x="40" dy="19">+--------------------------------------------------+</tspan><tspan x="40" dy="19">|  [ STATUS: VERIFIED UPSTREAM ]                   |</tspan><tspan x="40" dy="19">|  ----------------------------------------------- |</tspan><tspan x="40" dy="19">|  &gt; openspec CLI                                  |</tspan><tspan x="40" dy="19">|  &gt; openspec-* workflow skills                    |</tspan><tspan x="40" dy="19">|  &gt; requires graph (schema)                       |</tspan><tspan x="40" dy="19">|  &gt; changes/  -&gt;  specs/  -&gt;  archive/            |</tspan><tspan x="40" dy="19">|  &gt; openspec validate / instructions / lifecycle  |</tspan><tspan x="40" dy="19">|  ----------------------------------------------- |</tspan><tspan x="40" dy="19">|  [ CORE IS NOT MODIFIED - WE PLUG INTO IT ]      |</tspan><tspan x="40" dy="19">+--------------------------------------------------+</tspan></text>
+<text x="580" y="205" class="m15" xml:space="preserve"><tspan x="580" dy="0">+------------------------------------+</tspan><tspan x="580" dy="19">|           [+ ASSEMBLE +]           |</tspan><tspan x="580" dy="19">+------------------------------------+</tspan><tspan x="580" dy="19">|  OPENSPEC CORE + OVD PARTS 01-05   |</tspan><tspan x="580" dy="19">|              ||                    |</tspan><tspan x="580" dy="19">|              \/                    |</tspan><tspan x="580" dy="19">|      OVD SYSTEM ONLINE             |</tspan><tspan x="580" dy="19">|                                    |</tspan><tspan x="580" dy="19">|  [ STATUS: READY TO BUILD ]        |</tspan><tspan x="580" dy="19">|  [ TARGET: INTENT LOCKED ]         |</tspan><tspan x="580" dy="19">+------------------------------------+</tspan></text>
+<text x="1010" y="150" class="m15" xml:space="preserve"><tspan x="1010" dy="0">+------------------------------------------------------+</tspan><tspan x="1010" dy="19">|           CUSTOMIZATION KIT // PARTS 01-05           |</tspan><tspan x="1010" dy="19">+------------------------------------------------------+</tspan><tspan x="1010" dy="19">|  [ PLUG INTO OPENSPEC VIA OFFICIAL MECHANISMS ]      |</tspan><tspan x="1010" dy="19">|  ----------------------------------------------      |</tspan><tspan x="1010" dy="19">|  [01] SCHEMA intent-driven + templates               |</tspan><tspan x="1010" dy="19">|       proposal / specs / design / review.xml / tasks |</tspan><tspan x="1010" dy="19">|  [02] CONFIG.YAML                                    |</tspan><tspan x="1010" dy="19">|       context / rules.&lt;artifact&gt; / guidance          |</tspan><tspan x="1010" dy="19">|  [03] PROFILES + LIFECYCLE                           |</tspan><tspan x="1010" dy="19">|       verify / bulk-archive / change.apply.before    |</tspan><tspan x="1010" dy="19">|       change.archive.before                          |</tspan><tspan x="1010" dy="19">|  [04] OVD SKILLS                                     |</tspan><tspan x="1010" dy="19">|       /ovd-clarify /ovd-goldfish-review              |</tspan><tspan x="1010" dy="19">|       /ovd-fix-findings /qa-check                    |</tspan><tspan x="1010" dy="19">|  [05] HARD GATES                                     |</tspan><tspan x="1010" dy="19">|       pre-commit / CI: xmllint ast-grep ocr          |</tspan><tspan x="1010" dy="19">|       ovd-validate-review security-audit             |</tspan><tspan x="1010" dy="19">|       Semgrep OSV-Scanner                            |</tspan><tspan x="1010" dy="19">+------------------------------------------------------+</tspan></text>
+<text x="512" y="300" class="arrow">====&gt;</text>
+<text x="936" y="300" class="arrow">&lt;====</text>
+<text x="544" y="282" class="m13 dim" text-anchor="middle">NATIVE</text>
+<text x="968" y="282" class="m13 dim" text-anchor="middle">PLUG-IN</text>
+<text x="800" y="590" class="m20 hi" text-anchor="middle">OPENSPEC CORE  +  PARTS 01-05  ==[ ASSEMBLE ]==&gt;  OVD VERIFIED DEVELOPMENT SYSTEM</text>
+<text x="800" y="628" class="m14 dim" text-anchor="middle">&gt; NATIVE STRUCTURE + OUR VERIFICATION = ONE CONTROLLED LOOP (SEE FIG.02)</text>
+<text x="40" y="818" class="rule">==============================================================================================================================================================</text>
+<text x="40" y="850" class="m15 hi">FIG.01 // ASSEMBLY: OPENSPEC CORE + OVD PARTS 01-05 =&gt; ONE VERIFIED DEVELOPMENT SYSTEM</text>
+<text x="1560" y="850" class="m14 dim" text-anchor="end">[ ARTIFACT: VERIFIED ]</text>
+<text x="40" y="878" class="m14 dim">&gt; RULE 01: INTENT IS LAW &gt; RULE 02: REVIEW BEFORE CODE &gt; RULE 03: GATES MUST PASS &gt; RULE 04: ARCHIVE AFTER GREEN</text>
+</g>
+<rect width="1600" height="900" fill="url(#scan)" pointer-events="none"/>
+<rect width="1600" height="900" fill="url(#vig)" pointer-events="none"/>
+</svg>

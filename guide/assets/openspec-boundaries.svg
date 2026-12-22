@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="OpenSpec responsibility layers">
+<title>OpenSpec responsibility layers</title>
+<desc>Green ASCII-style CRT terminal diagram on black background.</desc>
+<defs>
+  <style>
+    text { font-family: "Courier New", Courier, monospace; fill: #33ff66; white-space: pre; }
+    .h1 { font-size: 20px; fill: #b6ffb6; }
+    .title { font-size: 21px; fill: #b6ffb6; }
+    .rule { font-size: 16px; fill: #1b6e33; }
+    .dim { fill: #1a8a3a; }
+    .hi { fill: #b6ffb6; }
+    .m20 { font-size: 20px; }
+    .m15 { font-size: 15px; }
+    .m14 { font-size: 14px; }
+    .m13 { font-size: 13px; }
+    .arrow { font-size: 18px; fill: #b6ffb6; }
+    .arrow-sm { font-size: 16px; fill: #b6ffb6; }
+  </style>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="4" height="1" fill="#000000" opacity="0.38"/>
+  </pattern>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%">
+    <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0.78"/>
+  </radialGradient>
+  <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+    <feGaussianBlur stdDeviation="1.6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="1600" height="900" fill="#000000"/>
+<g filter="url(#glow)">
+<text x="40" y="42" class="h1">OVD TERMINAL // OPENSPEC 2.4.1 // SECURE LINK</text>
+<text x="1560" y="42" class="h1" text-anchor="end">[ LINK: ONLINE ]</text>
+<text x="40" y="68" class="rule">==============================================================================================================================================================</text>
+<text x="40" y="102" class="title">FIG.03 // RESPONSIBILITY LAYERS: NATIVE / ADVISORY / HARD GATE</text>
+<text x="1560" y="102" class="m14 dim" text-anchor="end">[ MODE: AUDIT ]</text>
+<text x="134" y="140" class="m15" xml:space="preserve"><tspan x="134" dy="0">+------------------------------------------------------------------------------------------------------------------------------------+</tspan><tspan x="134" dy="19">|                                                  LAYER 1 // NATIVE OPENSPEC 2.4.1                                                  |</tspan><tspan x="134" dy="19">+------------------------------------------------------------------------------------------------------------------------------------+</tspan><tspan x="134" dy="19">|  schema.yaml | config.yaml | .openspec.yaml | config profile | update | validate                                                   |</tspan><tspan x="134" dy="19">|  archive | instructions | lifecycle actions | view / list / show                                                                   |</tspan><tspan x="134" dy="19">|  GUARANTEES: artifact graph by requires; instructions for agent; delta merge to openspec/specs/                                    |</tspan><tspan x="134" dy="19">|  LIMITS: requires checks file presence only; conditional design.md skipped by agent                                                |</tspan><tspan x="134" dy="19">|          CLI merge in 2.4.1 is maintenance mode                                                                                    |</tspan><tspan x="134" dy="19">+------------------------------------------------------------------------------------------------------------------------------------+</tspan></text>
+<text x="800" y="308" class="dim" text-anchor="middle">||</text>
+<text x="800" y="324" class="dim" text-anchor="middle">\/</text>
+<text x="134" y="342" class="m15" xml:space="preserve"><tspan x="134" dy="0">+------------------------------------------------------------------------------------------------------------------------------------+</tspan><tspan x="134" dy="19">|                                                   LAYER 2 // ADVISORY FOR AGENT                                                    |</tspan><tspan x="134" dy="19">+------------------------------------------------------------------------------------------------------------------------------------+</tspan><tspan x="134" dy="19">|  requires chain | operations.&lt;phase&gt;.guidance (apply / archive) | lifecycle.actions                                                |</tspan><tspan x="134" dy="19">|  triggers: 6 built-in hooks (change.create/apply/archive.before/completed) + custom.*                                              |</tspan><tspan x="134" dy="19">|  modes: auto / suggest                                                                                                             |</tspan><tspan x="134" dy="19">|  GUARANTEES: hints, checklists and actions via openspec instructions                                                               |</tspan><tspan x="134" dy="19">|  LIMITS: does not block; direct CLI does not trigger lifecycle.actions; invalid block loads nothing                                |</tspan><tspan x="134" dy="19">+------------------------------------------------------------------------------------------------------------------------------------+</tspan></text>
+<text x="800" y="510" class="dim" text-anchor="middle">||</text>
+<text x="800" y="526" class="dim" text-anchor="middle">\/</text>
+<text x="134" y="544" class="m15 hi" xml:space="preserve"><tspan x="134" dy="0">+====================================================================================================================================+</tspan><tspan x="134" dy="19">|                                               LAYER 3 // HARD GATE: pre-commit + CI                                                |</tspan><tspan x="134" dy="19">+====================================================================================================================================+</tspan><tspan x="134" dy="19">|  pre-commit: targets.txt coverage | TYPECHECK_CMD | TEST_CMD | RESIDUAL_CMD                                                        |</tspan><tspan x="134" dy="19">|  xmllint review.xml + ovd-validate-review.mjs | ovd-check-ast-rules.mjs                                                            |</tspan><tspan x="134" dy="19">|  ovd-run-tests-with-trace.mjs | ovd-check-context-rot.mjs                                                                          |</tspan><tspan x="134" dy="19">|  BLOCKS: residual calls; type/test failures; verdict != READY; uncovered REQ-XXX                                                   |</tspan><tspan x="134" dy="19">|          covered="n/a" on ADDED/MODIFIED; missing specs/ in intent-driven; broken AST bindings                                     |</tspan><tspan x="134" dy="19">|  NOTE: local pre-commit can use --no-verify; CI runs the same scripts                                                              |</tspan><tspan x="134" dy="19">+====================================================================================================================================+</tspan></text>
+<text x="40" y="818" class="rule">==============================================================================================================================================================</text>
+<text x="40" y="850" class="m15 hi">FIG.03 // WHAT OPENSPEC GUARANTEES NATIVELY, WHAT IS ADVISORY, WHAT WE ENFORCE IN GIT / CI</text>
+<text x="1560" y="850" class="m14 dim" text-anchor="end">[ ARTIFACT: VERIFIED ]</text>
+<text x="40" y="878" class="m14 dim">&gt; RULE 01: TRUST THE GRAPH &gt; RULE 02: VERIFY THE CODE &gt; RULE 03: BLOCK THE COMMIT &gt; RULE 04: KEEP HISTORY GREEN</text>
+</g>
+<rect width="1600" height="900" fill="url(#scan)" pointer-events="none"/>
+<rect width="1600" height="900" fill="url(#vig)" pointer-events="none"/>
+</svg>

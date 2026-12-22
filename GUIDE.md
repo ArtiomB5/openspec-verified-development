@@ -1,41 +1,41 @@
 # OpenSpec-Verified Development — руководство
 
-Полное руководство декомпозировано по разделам в каталоге [`guide/`](guide/README.md). Индекс ниже; принципы, область применения и границы ответственности — в [guide/README.md](guide/README.md).
+Полное руководство декомпозировано по разделам в каталоге [`guide/`](guide/). Индекс ниже; принципы, область применения, зачем OpenSpec и границы ответственности — в корневом [README.md](README.md).
 
 ## Содержание
 
-## Границы ответственности OpenSpec
+* [Почему OpenSpec и как мы его собираем](README.md#почему-openspec-и-как-мы-его-собираем)
 
-→ [guide/README.md#границы-ответственности-openspec](guide/README.md#границы-ответственности-openspec)
+* [Границы ответственности OpenSpec](README.md#границы-ответственности-openspec)
 
 ## 1. Какие инструменты мы применяем и почему
 
-→ [guide/01-instrumenty.md](guide/01-instrumenty.md)
+→ [guide/01_instrumenty.md](guide/01_instrumenty.md)
 
 ## 2. Матрица 21 проблемы и решений
 
-→ [guide/02-matrica-problem.md](guide/02-matrica-problem.md)
+→ [guide/02_matrica_problem.md](guide/02_matrica_problem.md)
 
 ## 3. Пошаговое внедрение в проект
 
-→ [guide/03-vnedrenie.md](guide/03-vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
+→ [guide/03_vnedrenie.md](guide/03_vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
 
 ## 4. Практическое использование: реализация фич по масштабу задач
 
-→ [guide/04-praktika.md](guide/04-praktika.md) — [4.0](guide/04-praktika.md#40-как-наши-шаги-встраиваются-в-openspec), [4.1 (1–2 файла)](guide/04-praktika.md#41-реализация-небольшой-задачи-12-файла), [4.2 (3+ модуля)](guide/04-praktika.md#42-реализация-средней-задачи-3-модуля), [4.3 (эпик)](guide/04-praktika.md#43-реализация-крупной-задачи-эпик)
+→ [guide/04_praktika.md](guide/04_praktika.md) — [4.0](guide/04_praktika.md#40-как-наши-шаги-встраиваются-в-openspec), [4.1 (1–2 файла)](guide/04_praktika.md#41-реализация-небольшой-задачи-12-файла), [4.2 (3+ модуля)](guide/04_praktika.md#42-реализация-средней-задачи-3-модуля), [4.3 (эпик)](guide/04_praktika.md#43-реализация-крупной-задачи-эпик)
 
 ## 5. Автономная реализация фичи: оркестрация Qwen Code
 
-→ [guide/05-orkestraciya.md](guide/05-orkestraciya.md) — [5.1](guide/05-orkestraciya.md#51-подготовка-субагенты-разрешения-workspace), [5.2](guide/05-orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли), [5.3](guide/05-orkestraciya.md#53-скрипт-workflow-и-его-запуск), [5.4](guide/05-orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci), [5.5](guide/05-orkestraciya.md#55-эпик-параллельные-автономные-дети), [5.6](guide/05-orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
+→ [guide/05_orkestraciya.md](guide/05_orkestraciya.md) — [5.1](guide/05_orkestraciya.md#51-подготовка-субагенты-разрешения-workspace), [5.2](guide/05_orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли), [5.3](guide/05_orkestraciya.md#53-скрипт-workflow-и-его-запуск), [5.4](guide/05_orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci), [5.5](guide/05_orkestraciya.md#55-эпик-параллельные-автономные-дети), [5.6](guide/05_orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
 
 ## 6. Список используемых источников
 
-→ [guide/06-istochniki.md](guide/06-istochniki.md) — офлайн-копии в [`sources/`](sources/README.md).
+→ [guide/06_istochniki.md](guide/06_istochniki.md) — офлайн-копии в [`sources/`](sources/README.md).
 
 ## 7. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
 
-→ [guide/07-qa-check.md](guide/07-qa-check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: `breeze`/`flight`).
+→ [guide/07_qa_check.md](guide/07_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: `breeze`/`flight`).
 
 ## 8. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
 
-→ [guide/08-bezopasnost.md](guide/08-bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.
+→ [guide/08_bezopasnost.md](guide/08_bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.

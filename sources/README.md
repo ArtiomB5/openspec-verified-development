@@ -1,14 +1,14 @@
 # Источники руководства (локальные копии)
 
-Офлайн-копии всех 115 источников из раздела 6 [руководства](../guide/06-istochniki.md).
+Офлайн-копии 115 из 116 источников из раздела 6 [руководства](../guide/06_istochniki.md). Источник 116 (GitHub Next — PDD Kit) — внешний методологический, в стек не входит, офлайн-копии нет.
 
-Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20; догрузка источников 81–82 и 96–120 — 2026-12-21; догрузка источников 121–132 — 2026-12-21).
+Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20; догрузка источников 77–78 и 79–103 — 2026-12-21; догрузка источников 104–115 — 2026-12-21).
 
 ```
 sources/
 ├── repositories.md # 11 git-репозиториев: ссылки на апстримы (локальные копии в репу не коммитятся)
-├── papers/         # 49 PDF (46 arXiv + 100 Satisfice + 119 ACL + 120 Zenodo)
-└── pages/          # 65 файлов: 64 страницы источников (HTML; 19 и 53 — Markdown; источник 75 — 4 копии weekly-updates; 99 — 2 копии) + 1 устаревшая копия без номера
+├── papers/         # 49 PDF (46 arXiv + 83 Satisfice + 102 ACL + 103 Zenodo)
+└── pages/          # 65 файлов: 64 страницы источников (HTML; 19 и 53 — Markdown; источник 75 — 4 копии weekly-updates; 82 — 2 копии) + 1 устаревшая копия без номера
 ```
 
 ## Репозитории
@@ -46,28 +46,28 @@ sources/
 | 67 | *Rethinking Retrieval for Agentic Search via Direct Corpus Interaction* (DCI) | `papers/67_dci-direct-corpus-interaction_2605.05242.pdf` |
 | 68 | *An Empirical Study of Harness Design for Coding Agents* | `papers/68_harness-design-empirical_2609.20804.pdf` |
 | 69 | *HarnessTax: How Much Does the Harness Matter for Coding Agents?* | `papers/69_harnesstax_2612.05657.pdf` |
-| 82 | *Leanified Hoare Logic* (Meta Superintelligence Labs) | `papers/82_leanified-hoare-logic_2612.19763.pdf` |
-| 100 | J. Bach & J. Bach, *Session-Based Test Management* (Satisfice) | `papers/100_bach-sbtm.pdf` |
-| 101 | *Web Agents Should Adopt the Compile-and-Execute Paradigm* | `papers/101_compile-and-execute_2605.14290.pdf` |
-| 102 | *From Bug Reports to Browser-Executable Procedures: An LLM-Driven Agent for Web GUI Bug Reproduction* (ReBug) | `papers/102_rebug_2608.03598.pdf` |
-| 103 | *LLM Agents for Automated Web Vulnerability Reproduction: Are We There Yet?* | `papers/103_web-vulnerability-repro_2510.14700.pdf` |
-| 104 | *Patch Validation in Automated Vulnerability Repair* (PVBench) | `papers/104_pvbench_2603.06858.pdf` |
-| 105 | *When Correct Patches Become Vulnerable: Red Teaming LLM-Based Program Repair Agents* (SWExploit) | `papers/105_swexploit_2509.25894.pdf` |
-| 106 | *When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* | `papers/106_confirmation-bias_2603.18740.pdf` |
-| 107 | *Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework* (RETRACE) | `papers/107_retrace_2608.08950.pdf` |
-| 108 | *AI Agents for Web Testing: A Case Study in the Wild* (WebProber) | `papers/108_webprober_2509.05197.pdf` |
-| 109 | *Brief Is Better: Non-Monotonic Chain-of-Thought Budget Effects in Function-Calling Language Agents* | `papers/109_brief-is-better_2604.02155.pdf` |
-| 110 | *On the Reliability of Computer Use Agents* | `papers/110_cua-reliability_2604.17849.pdf` |
-| 111 | *WebGrader: Training LLMs for Web Development with Self-Evolving Programmatic Grader* | `papers/111_webgrader_2608.06474.pdf` |
-| 112 | *Agent+P: Guiding UI Agents via Symbolic Planning* | `papers/112_agent-plus_2510.06042.pdf` |
-| 113 | *Chronicle: Cut-Point Replay for Regression Testing of LLM Agents* | `papers/113_chronicle_2609.20625.pdf` |
-| 114 | *Knowing When to Stop, Recover, and Search: A Modular Framework for GUI Automation* (VLAA-GUI) | `papers/114_vlaa-gui_2604.21375.pdf` |
-| 115 | *More with Less: An Empirical Study of Turn-Control Strategies for Efficient Coding Agents* | `papers/115_more-with-less_2510.16786.pdf` |
-| 116 | *Practical Limits of Autonomous Test Repair* | `papers/116_practical-limits_2605.01471.pdf` |
-| 117 | *Can Old Tests Do New Tricks for Resolving SWE Issues?* (TestPrune) | `papers/117_testprune_2510.18270.pdf` |
-| 118 | *Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions* | `papers/118_knowing-but-not-showing_2605.25284.pdf` |
-| 119 | *Don't Guess, Ask Wisely: Benchmarking and Training Proactive Elicitation in Open-Domain...* | `papers/119_dont-guess-ask-wisely_2611.01878.pdf` |
-| 120 | *Plan Once, Ground Locally: Plan-and-Execute Web Agents Match ReAct Accuracy at One-Sixth of the Token Cost* (Zenodo, опционально) | `papers/120_plan-once-ground-locally.pdf` |
+| 78 | *Leanified Hoare Logic* (Meta Superintelligence Labs) | `papers/78_leanified-hoare-logic_2612.19763.pdf` |
+| 83 | J. Bach & J. Bach, *Session-Based Test Management* (Satisfice) | `papers/83_bach-sbtm.pdf` |
+| 84 | *Web Agents Should Adopt the Compile-and-Execute Paradigm* | `papers/84_compile-and-execute_2605.14290.pdf` |
+| 85 | *From Bug Reports to Browser-Executable Procedures: An LLM-Driven Agent for Web GUI Bug Reproduction* (ReBug) | `papers/85_rebug_2608.03598.pdf` |
+| 86 | *LLM Agents for Automated Web Vulnerability Reproduction: Are We There Yet?* | `papers/86_web-vulnerability-repro_2510.14700.pdf` |
+| 87 | *Patch Validation in Automated Vulnerability Repair* (PVBench) | `papers/87_pvbench_2603.06858.pdf` |
+| 88 | *When Correct Patches Become Vulnerable: Red Teaming LLM-Based Program Repair Agents* (SWExploit) | `papers/88_swexploit_2509.25894.pdf` |
+| 89 | *When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* | `papers/89_confirmation-bias_2603.18740.pdf` |
+| 90 | *Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework* (RETRACE) | `papers/90_retrace_2608.08950.pdf` |
+| 91 | *AI Agents for Web Testing: A Case Study in the Wild* (WebProber) | `papers/91_webprober_2509.05197.pdf` |
+| 92 | *Brief Is Better: Non-Monotonic Chain-of-Thought Budget Effects in Function-Calling Language Agents* | `papers/92_brief-is-better_2604.02155.pdf` |
+| 93 | *On the Reliability of Computer Use Agents* | `papers/93_cua-reliability_2604.17849.pdf` |
+| 94 | *WebGrader: Training LLMs for Web Development with Self-Evolving Programmatic Grader* | `papers/94_webgrader_2608.06474.pdf` |
+| 95 | *Agent+P: Guiding UI Agents via Symbolic Planning* | `papers/95_agent-plus_2510.06042.pdf` |
+| 96 | *Chronicle: Cut-Point Replay for Regression Testing of LLM Agents* | `papers/96_chronicle_2609.20625.pdf` |
+| 97 | *Knowing When to Stop, Recover, and Search: A Modular Framework for GUI Automation* (VLAA-GUI) | `papers/97_vlaa-gui_2604.21375.pdf` |
+| 98 | *More with Less: An Empirical Study of Turn-Control Strategies for Efficient Coding Agents* | `papers/98_more-with-less_2510.16786.pdf` |
+| 99 | *Practical Limits of Autonomous Test Repair* | `papers/99_practical-limits_2605.01471.pdf` |
+| 100 | *Can Old Tests Do New Tricks for Resolving SWE Issues?* (TestPrune) | `papers/100_testprune_2510.18270.pdf` |
+| 101 | *Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions* | `papers/101_knowing-but-not-showing_2605.25284.pdf` |
+| 102 | *Don't Guess, Ask Wisely: Benchmarking and Training Proactive Elicitation in Open-Domain...* | `papers/102_dont-guess-ask-wisely_2611.01878.pdf` |
+| 103 | *Plan Once, Ground Locally: Plan-and-Execute Web Agents Match ReAct Accuracy at One-Sixth of the Token Cost* (Zenodo, опционально) | `papers/103_plan-once-ground-locally.pdf` |
 
 ## Веб-страницы
 
@@ -117,35 +117,35 @@ sources/
 | 74 | Qwen Code — LSP | `pages/74_qwen-lsp.html` |
 | 75 | Qwen Code — Weekly updates по Workflow tool (4 заметки) | `pages/75_qwen-weekly-2026-06-11.html` … `pages/75_qwen-weekly-2026-11-26.html` |
 | 76 | Qwen Code — Approval Mode | `pages/76_qwen-approval-mode.html` |
-| 96 | Meta — Code Proof For Everybody | `pages/096_meta-code-proof.html` |
-| 97 | Qwen Code — Skills | `pages/097_qwen-skills.html` |
-| 98 | Playwright CLI — Coding agents | `pages/098_playwright-cli-coding-agents.html` |
-| 99 | Playwright CLI — Introduction / Command Reference | `pages/099_playwright-cli-introduction.html`, `pages/099_playwright-cli-configuration.html` |
-| 121 | SafeSkill.io — Home | `pages/121_safeskill-home.html` |
-| 122 | SafeSkill.io — API Docs | `pages/122_safeskill-api-docs.html` |
-| 123 | SafeSkill.io — CLI Docs (`@safeskill/cli`) | `pages/123_safeskill-cli-docs.html` |
-| 124 | ThreatBook — SafeSkill | `pages/124_threatbook-safeskill.html` |
-| 125 | Semgrep — CLI reference | `pages/125_semgrep-cli-reference.html` |
-| 126 | Semgrep Rules License v. 1.0 | `pages/126_semgrep-rules-license.html` |
-| 127 | OSV-Scanner — Usage | `pages/127_osv-scanner-usage.html` |
-| 128 | OSV-Scanner — Configuration | `pages/128_osv-scanner-configuration.html` |
-| 129 | OSV-Scanner — Offline Mode | `pages/129_osv-scanner-offline-mode.html` |
-| 130 | OSV-Scanner — Output | `pages/130_osv-scanner-output.html` |
-| 131 | Semgrep — Supported languages | `pages/131_semgrep-supported-languages.html` |
-| 132 | OSV.dev | `pages/132_osv-dev.html` |
+| 79 | Meta — Code Proof For Everybody | `pages/79_meta-code-proof.html` |
+| 80 | Qwen Code — Skills | `pages/80_qwen-skills.html` |
+| 81 | Playwright CLI — Coding agents | `pages/81_playwright-cli-coding-agents.html` |
+| 82 | Playwright CLI — Introduction / Command Reference | `pages/82_playwright-cli-introduction.html`, `pages/82_playwright-cli-configuration.html` |
+| 104 | SafeSkill.io — Home | `pages/104_safeskill-home.html` |
+| 105 | SafeSkill.io — API Docs | `pages/105_safeskill-api-docs.html` |
+| 106 | SafeSkill.io — CLI Docs (`@safeskill/cli`) | `pages/106_safeskill-cli-docs.html` |
+| 107 | ThreatBook — SafeSkill | `pages/107_threatbook-safeskill.html` |
+| 108 | Semgrep — CLI reference | `pages/108_semgrep-cli-reference.html` |
+| 109 | Semgrep Rules License v. 1.0 | `pages/109_semgrep-rules-license.html` |
+| 110 | OSV-Scanner — Usage | `pages/110_osv-scanner-usage.html` |
+| 111 | OSV-Scanner — Configuration | `pages/111_osv-scanner-configuration.html` |
+| 112 | OSV-Scanner — Offline Mode | `pages/112_osv-scanner-offline-mode.html` |
+| 113 | OSV-Scanner — Output | `pages/113_osv-scanner-output.html` |
+| 114 | Semgrep — Supported languages | `pages/114_semgrep-supported-languages.html` |
+| 115 | OSV.dev | `pages/115_osv-dev.html` |
 
 ## Примечания
 
 - **Источник 19** отдаёт `403` при прямом обращении (Cisco Community блокирует не-браузерные клиенты), поэтому сохранён в Markdown через reader-прокси; остальные страницы — прямые HTML-копии.
 - Копия Addy Osmani *Self-Improving Coding Agents* (ранее нумеровалась как 42) исключена из списка источников руководства и оставлена в `pages/osmani-self-improving-agents.outdated.html` без номера; нумерация `pages/` приведена к разделу 6 README.md (42 — Command Workflows, 43 — Headless Mode).
 - **Источник 38** сохранён дважды: PDF (основной) и HTML-версия arXiv.
-- **Источник 100** скачан через страницу Satisfice (`https://www.satisfice.com/download/session-based-test-management`, прямой `articles/sbtm.pdf` отдаёт 404); **119** — PDF ACL Anthology (`2026.emnlp-main.1370.pdf`); **120** — PDF Zenodo (DOI `10.5281/zenodo.22904595`, опциональный источник, не входит в 24 обязательных).
-- **Источник 99** сохранён двумя копиями: introduction и configuration/command reference.
-- **Источники 121–124** — страницы SafeSkill.io и ThreatBook; заявления о возможностях, времени проверки (<30 секунд), метриках и кампании «ClawHavoc» являются вендорскими и помечены в `guide/08-bezopasnost.md` как Инж. (заявлено вендором). Платформа проприетарная/облачная; `@safeskill/cli` — MIT (проверено по npm `0.3.2`).
-- **Источники 125–126, 131** — документация Semgrep CLI, лицензия правил и список поддерживаемых языков (35+); CLI — LGPL-2.1-only (проверено по `LICENSE` репозитория `semgrep/semgrep`), правила из реестра — Semgrep Rules License v1.0 (не OSI).
-- **Источники 127–130, 132** — документация OSV-Scanner V2 и OSV.dev; CLI — Apache-2.0 (проверено по `LICENSE` репозитория `google/osv-scanner`). Офлайн-база и коды возврата проверены в spike 2026-12-21 (см. `BACKLOG.md`).
-- **Источник 106** — arXiv v5 (PDF `106_confirmation-bias_2603.18740.pdf`, DOI/страница v5); **82** — arXiv `2612.19763v1`.
-- Дубли из исходного списка не заводились: OpenSpec Lifecycle Actions = `[6]`, OpenSpec `config.yaml` = `[5]`, TDD-Bench Verified = `[30]`; Playwright CLI заменяет Playwright MCP (строка 85 BACKLOG удалена).
+- **Источник 83** скачан через страницу Satisfice (`https://www.satisfice.com/download/session-based-test-management`, прямой `articles/sbtm.pdf` отдаёт 404); **102** — PDF ACL Anthology (`2026.emnlp-main.1370.pdf`); **103** — PDF Zenodo (DOI `10.5281/zenodo.22904595`, опциональный источник, не входит в 24 обязательных).
+- **Источник 82** сохранён двумя копиями: introduction и configuration/command reference.
+- **Источники 104–107** — страницы SafeSkill.io и ThreatBook; заявления о возможностях, времени проверки (<30 секунд), метриках и кампании «ClawHavoc» являются вендорскими и помечены в `guide/08_bezopasnost.md` как Инж. (заявлено вендором). Платформа проприетарная/облачная; `@safeskill/cli` — MIT (проверено по npm `0.3.2`).
+- **Источники 108–109, 114** — документация Semgrep CLI, лицензия правил и список поддерживаемых языков (35+); CLI — LGPL-2.1-only (проверено по `LICENSE` репозитория `semgrep/semgrep`), правила из реестра — Semgrep Rules License v1.0 (не OSI).
+- **Источники 110–113, 115** — документация OSV-Scanner V2 и OSV.dev; CLI — Apache-2.0 (проверено по `LICENSE` репозитория `google/osv-scanner`). Офлайн-база и коды возврата проверены в spike 2026-12-21 (см. `BACKLOG.md`).
+- **Источник 89** — arXiv v5 (PDF `89_confirmation-bias_2603.18740.pdf`, DOI/страница v5); **78** — arXiv `2612.19763v1`.
+- Дубли из исходного списка не заводились: OpenSpec Lifecycle Actions = `[6]`, OpenSpec `config.yaml` = `[5]`, TDD-Bench Verified = `[30]`; Playwright CLI заменяет Playwright MCP (соответствующая строка BACKLOG удалена).
 - Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами, сверка версии/коммита, дословная перепроверка цифр и обновление даты выгрузки здесь.
 - Страницы сохранены «как есть», с абсолютными ссылками на оригиналы внутри HTML. Для чтения офлайн откройте файл в браузере.
 - Обновление копий: репозитории — повторный shallow-клон по командам из [repositories.md](repositories.md) (или `git -C sources/repositories/<dir> pull` для уже склонированных), страницы и PDF — повторная загрузка по URL из таблиц.

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-label="OVD pipeline with hard gates">
+<title>OVD pipeline with hard gates</title>
+<desc>Green ASCII-style CRT terminal diagram on black background.</desc>
+<defs>
+  <style>
+    text { font-family: "Courier New", Courier, monospace; fill: #33ff66; white-space: pre; }
+    .h1 { font-size: 20px; fill: #b6ffb6; }
+    .title { font-size: 21px; fill: #b6ffb6; }
+    .rule { font-size: 16px; fill: #1b6e33; }
+    .dim { fill: #1a8a3a; }
+    .hi { fill: #b6ffb6; }
+    .m20 { font-size: 20px; }
+    .m15 { font-size: 15px; }
+    .m14 { font-size: 14px; }
+    .m13 { font-size: 13px; }
+    .arrow { font-size: 18px; fill: #b6ffb6; }
+    .arrow-sm { font-size: 16px; fill: #b6ffb6; }
+  </style>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+    <rect width="4" height="1" fill="#000000" opacity="0.38"/>
+  </pattern>
+  <radialGradient id="vig" cx="50%" cy="50%" r="75%">
+    <stop offset="58%" stop-color="#000000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#000000" stop-opacity="0.78"/>
+  </radialGradient>
+  <filter id="glow" x="-10%" y="-10%" width="120%" height="120%">
+    <feGaussianBlur stdDeviation="1.6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<rect width="1600" height="900" fill="#000000"/>
+<g filter="url(#glow)">
+<text x="40" y="42" class="h1">OVD TERMINAL // OPENSPEC 2.4.1 // SECURE LINK</text>
+<text x="1560" y="42" class="h1" text-anchor="end">[ LINK: ONLINE ]</text>
+<text x="40" y="68" class="rule">==============================================================================================================================================================</text>
+<text x="40" y="102" class="title">FIG.02 // OVD PIPELINE: DOCUMENT STEPS + HARD GATES</text>
+<text x="1560" y="102" class="m14 dim" text-anchor="end">[ MODE: RUN ]</text>
+<text x="30" y="160" class="m15" xml:space="preserve"><tspan x="30" dy="0">+------------------------+</tspan><tspan x="30" dy="19">|        EXPLORE         |</tspan><tspan x="30" dy="19">+------------------------+</tspan><tspan x="30" dy="19">| LSP + questions        |</tspan><tspan x="30" dy="19">| /ovd-clarify           |</tspan><tspan x="30" dy="19">| targets.txt            |</tspan><tspan x="30" dy="19">| no code                |</tspan><tspan x="30" dy="19">| clean context          |</tspan><tspan x="30" dy="19">+------------------------+</tspan></text>
+<text x="269" y="255" class="arrow-sm">-&gt;</text>
+<text x="290" y="160" class="m15" xml:space="preserve"><tspan x="290" dy="0">+------------------------+</tspan><tspan x="290" dy="19">|        PROPOSE         |</tspan><tspan x="290" dy="19">+------------------------+</tspan><tspan x="290" dy="19">| proposal.md            |</tspan><tspan x="290" dy="19">| specs/ REQ-XXX         |</tspan><tspan x="290" dy="19">| design.md (cond)       |</tspan><tspan x="290" dy="19">| review.xml             |</tspan><tspan x="290" dy="19">| tasks.md               |</tspan><tspan x="290" dy="19">+------------------------+</tspan></text>
+<text x="529" y="255" class="arrow-sm">-&gt;</text>
+<text x="550" y="160" class="m15" xml:space="preserve"><tspan x="550" dy="0">+------------------------+</tspan><tspan x="550" dy="19">|         REVIEW         |</tspan><tspan x="550" dy="19">+------------------------+</tspan><tspan x="550" dy="19">| /ovd-goldfish-review   |</tspan><tspan x="550" dy="19">| review.xml + XSD       |</tspan><tspan x="550" dy="19">| free analysis          |</tspan><tspan x="550" dy="19">| [ verdict=READY ]      |</tspan><tspan x="550" dy="19">| no code yet            |</tspan><tspan x="550" dy="19">+------------------------+</tspan></text>
+<text x="789" y="255" class="arrow-sm">-&gt;</text>
+<text x="810" y="160" class="m15" xml:space="preserve"><tspan x="810" dy="0">+------------------------+</tspan><tspan x="810" dy="19">|         APPLY          |</tspan><tspan x="810" dy="19">+------------------------+</tspan><tspan x="810" dy="19">| clean session          |</tspan><tspan x="810" dy="19">| tasks.md loop          |</tspan><tspan x="810" dy="19">| Self-Debug             |</tspan><tspan x="810" dy="19">| CodeGuard              |</tspan><tspan x="810" dy="19">| Circuit Breaker        |</tspan><tspan x="810" dy="19">+------------------------+</tspan></text>
+<text x="1049" y="255" class="arrow-sm">-&gt;</text>
+<text x="1070" y="160" class="m15" xml:space="preserve"><tspan x="1070" dy="0">+------------------------+</tspan><tspan x="1070" dy="19">|         VERIFY         |</tspan><tspan x="1070" dy="19">+------------------------+</tspan><tspan x="1070" dy="19">| /openspec-verify-change|</tspan><tspan x="1070" dy="19">| ocr + security-audit   |</tspan><tspan x="1070" dy="19">| FAIL -&gt; fix -&gt; APPLY   |</tspan><tspan x="1070" dy="19">| report only            |</tspan><tspan x="1070" dy="19">| gate: commit           |</tspan><tspan x="1070" dy="19">+------------------------+</tspan></text>
+<text x="1309" y="255" class="arrow-sm">-&gt;</text>
+<text x="1330" y="160" class="m15" xml:space="preserve"><tspan x="1330" dy="0">+------------------------+</tspan><tspan x="1330" dy="19">|        ARCHIVE         |</tspan><tspan x="1330" dy="19">+------------------------+</tspan><tspan x="1330" dy="19">| sync specs             |</tspan><tspan x="1330" dy="19">| changes/archive/       |</tspan><tspan x="1330" dy="19">| bulk-archive (epic)    |</tspan><tspan x="1330" dy="19">| skip_specs: true       |</tspan><tspan x="1330" dy="19">| [ SYSTEM VERIFIED ]    |</tspan><tspan x="1330" dy="19">+------------------------+</tspan></text>
+<text x="40" y="420" class="m15" xml:space="preserve"><tspan x="40" dy="0">+------------------------------------------------------------------------------+</tspan><tspan x="40" dy="19">|                     HARD GATE @ COMMIT: pre-commit + CI                      |</tspan><tspan x="40" dy="19">+------------------------------------------------------------------------------+</tspan><tspan x="40" dy="19">|  targets.txt coverage (git index + branch vs BASE_REF)                       |</tspan><tspan x="40" dy="19">|  TYPECHECK_CMD | TEST_CMD | RESIDUAL_CMD                                     |</tspan><tspan x="40" dy="19">|  xmllint review.xml + ovd-validate-review.mjs                                |</tspan><tspan x="40" dy="19">|  ovd-check-ast-rules.mjs | ovd-run-tests-with-trace.mjs                      |</tspan><tspan x="40" dy="19">|  ovd-check-context-rot.mjs                                                   |</tspan><tspan x="40" dy="19">|  [ ] Semgrep CE | OSV-Scanner (candidates)                                   |</tspan><tspan x="40" dy="19">|  RULE: red gate =&gt; no commit; fix -&gt; rerun                             |</tspan><tspan x="40" dy="19">+------------------------------------------------------------------------------+</tspan></text>
+<text x="800" y="420" class="m15" xml:space="preserve"><tspan x="800" dy="0">+--------------------------------------------------------------------------------+</tspan><tspan x="800" dy="19">|                          CONTROL LOOPS / FAIL ROUTES                           |</tspan><tspan x="800" dy="19">+--------------------------------------------------------------------------------+</tspan><tspan x="800" dy="19">|  REVIEW:  NEEDS_REVISION -&gt; /openspec-update-change -&gt; PROPOSE                 |</tspan><tspan x="800" dy="19">|  APPLY:   FAIL -&gt; Self-Debug (test-trace / LSP) -&gt; APPLY                       |</tspan><tspan x="800" dy="19">|  VERIFY:  FAIL -&gt; /ovd-fix-findings -&gt; APPLY                                   |</tspan><tspan x="800" dy="19">|  COMMIT:  GATE FAIL -&gt; fix -&gt; pre-commit / CI                                  |</tspan><tspan x="800" dy="19">|  ARCHIVE: /openspec-sync-specs -&gt; changes/archive/                             |</tspan><tspan x="800" dy="19">|                                                                                |</tspan><tspan x="800" dy="19">|  GATE @ REVIEW: [ verdict=READY ]                                              |</tspan><tspan x="800" dy="19">|  GATE @ APPLY:  [ clean session + tasks.md ]                                   |</tspan><tspan x="800" dy="19">+--------------------------------------------------------------------------------+</tspan></text>
+<text x="800" y="708" class="m20 hi" text-anchor="middle">ONE LOOP: OPENSPEC STRUCTURE + OVD STEPS + DETERMINISTIC GATES</text>
+<text x="800" y="744" class="m14 dim" text-anchor="middle">&gt; EXPLORE &gt; PROPOSE &gt; REVIEW &gt; APPLY &gt; VERIFY &gt; ARCHIVE &gt; (repeat)</text>
+<text x="40" y="818" class="rule">==============================================================================================================================================================</text>
+<text x="40" y="850" class="m15 hi">FIG.02 // OVD PIPELINE: FIVE DOCUMENT STEPS + VERIFY + PRE-COMMIT / CI GATES</text>
+<text x="1560" y="850" class="m14 dim" text-anchor="end">[ ARTIFACT: VERIFIED ]</text>
+<text x="40" y="878" class="m14 dim">&gt; RULE 01: INTENT IS LAW &gt; RULE 02: REVIEW BEFORE CODE &gt; RULE 03: GATES MUST PASS &gt; RULE 04: ARCHIVE AFTER GREEN</text>
+</g>
+<rect width="1600" height="900" fill="url(#scan)" pointer-events="none"/>
+<rect width="1600" height="900" fill="url(#vig)" pointer-events="none"/>
+</svg>

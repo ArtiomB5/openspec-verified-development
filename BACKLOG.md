@@ -2,7 +2,7 @@
 
 **Состав:** сканеры безопасности и CI (разделы 3–4), логи как evidence для `verify` (раздел 7), формальная верификация (раздел 8), нормативная рамка (раздел 9).
 
-> **Статус:** часть кандидатов проверена на практике и перенесена в гайд (Semgrep, OSV-Scanner, SafeSkill — раздел 8 [guide/](guide/README.md)); TruffleHog, Strix, Nuclei и др. остаются кандидатами. В гайд переносятся только те, что прошли критерии включения (раздел 2) и закрыли свою spike-задачу (раздел 5). Нумерация источников — до 132 (121–132 — раздел 8).
+> **Статус:** часть кандидатов проверена на практике и перенесена в гайд (Semgrep, OSV-Scanner, SafeSkill — раздел 8 [руководства](README.md)); TruffleHog, Strix, Nuclei и др. остаются кандидатами. В гайд переносятся только те, что прошли критерии включения (раздел 2) и закрыли свою spike-задачу (раздел 5). Нумерация источников гайда — 1–116 (104–115 — раздел 8); кандидаты и будущие документы перечислены локально в разделе 10 с ID `BL-*` и номера гайда не резервируют.
 
 ## 1. Куда это ложится в текущий контур гайда
 
@@ -110,7 +110,7 @@
 * **Лицензия: Elastic License 2.0** (`LICENSE.txt` в репозитории), GitHub помечает как `NOASSERTION`. Это source-available, а не open source → **прямо против принципа 1** руководства («без проприетарных решений и закрытых зависимостей»).
 * Дополнительно: ELv2 запрещает предоставлять продукт как сервис, что ломает вариант «поднять свой скан-сервис в CI».
 * **Что покрывается без него:** паттерн-правки — локальными AST-привязками `openspec/ast-rules/*.yml` (Шаг 7), превентивные правила — `codeguard`, поиск уязвимостей в диффе — `security-audit` и `ocr`. То есть кандидат проходит критерий 9 (неизбытность) со знаком минус.
-* **Решение:** в гайд не переносим (остаётся отклонённым по лицензии; его роль закрывают Semgrep CE с собственными правилами, `codeguard` и `security-audit`). Если всё же понадобится — отдельная строка в `guide/01-instrumenty.md` с явным исключением из принципа 1 и обоснованием.
+* **Решение:** в гайд не переносим (остаётся отклонённым по лицензии; его роль закрывают Semgrep CE с собственными правилами, `codeguard` и `security-audit`). Если всё же понадобится — отдельная строка в `guide/01_instrumenty.md` с явным исключением из принципа 1 и обоснованием.
 
 ### 4.2 `open-code-review` (ocr) — прописать доступ к API и delegate mode
 
@@ -139,10 +139,10 @@
 * **B-4.** Протокол релиз-гейта динамических сканеров: изолированный стенд, сетевой allowlist, snapshot БД, блок «разрешение на тестирование и скоуп». *Done when:* одна страница-регламент в гайде, и она предшествует любой команде Strix/Nuclei.
 * **B-5.** Strix: feasibility-тест на локальной abliterated-модели (качество tool-calling, длина цикла, воспроизводимость). *Done when:* либо подтверждённые 3 воспроизводимых PoC на стенде, либо фиксация «недетерминированно — остаётся ручным».
 * **B-6.** Nuclei: фиксированный набор тегов/сьют для staging-скана, подавление шума, SARIF-обёртка в гейт. *Done when:* проход < N минут, стабильный вывод при зафиксированной версии шаблонов.
-* **B-7.** ocr: усилить блок delegate mode в Шаге 5 (подписки Claude Code, отсутствие отдельного ключа, минимум 1.9.0 для `--format json`). *Done when:* правка `guide/03-vnedrenie.md` + синхрон `template/.agents/skills/open-code-review-delegate/SKILL.md`.
+* **B-7.** ocr: усилить блок delegate mode в Шаге 5 (подписки Claude Code, отсутствие отдельного ключа, минимум 1.9.0 для `--format json`). *Done when:* правка `guide/03_vnedrenie.md` + синхрон `template/.agents/skills/open-code-review-delegate/SKILL.md`.
 * **B-8.** CodeGuard: перенос `LICENSE.md` (CC-BY-4.0 атрибуция) в инструкцию Шага 5 и в `template/`. *Done when:* файл в репозитории-каркасе.
-* **B-9.** Перенос прошедших кандидатов в `guide/`: строка в таблицу инструментов (Раздел 1), строка в матрицу проблем (Раздел 2), команды установки (Шаг 1), настройка (Шаг 5/8), вывод в `.tmp/`-scratchpad и правила `.gitignore`, источники с №77+ в Разделе 6 и `sources/repositories.md` со shallow-клоном и зафиксированным коммитом. *Done when:* нумерация `[n](#src-n)` не нарушена, README-структура обновлена.
-* **B-10.** SafeSkill.io: проверка документации (API/CLI/вендорские заявления) без отправки приватного кода в облако. *Done when:* ограничения и локальный протокол допуска описаны в `guide/08-bezopasnost.md`; `@safeskill/cli` не входит в `template/`. **Выполнено (2026-12-21):** источники 121–124, API/CLI сверены, платформа помечена как проприетарное облако, протокол допуска — в guide 8.2; независимый прогон облачного скана не выполнялся (требует аккаунт/загрузку файла).
+* **B-9.** Перенос прошедших кандидатов в `guide/`: строка в таблицу инструментов (Раздел 1), строка в матрицу проблем (Раздел 2), команды установки (Шаг 1), настройка (Шаг 5/8), вывод в `.tmp/`-scratchpad и правила `.gitignore`, источники с №117+ в Разделе 6 и `sources/repositories.md` со shallow-клоном и зафиксированным коммитом. *Done when:* нумерация `[n](#src-n)` не нарушена, README-структура обновлена.
+* **B-10.** SafeSkill.io: проверка документации (API/CLI/вендорские заявления) без отправки приватного кода в облако. *Done when:* ограничения и локальный протокол допуска описаны в `guide/08_bezopasnost.md`; `@safeskill/cli` не входит в `template/`. **Выполнено (2026-12-21):** источники 104–107, API/CLI сверены, платформа помечена как проприетарное облако, протокол допуска — в guide 8.2; независимый прогон облачного скана не выполнялся (требует аккаунт/загрузку файла).
 * **B-11.** Semgrep: spike локальных правил на фикстурах; лицензии CLI и правил; офлайн/метрики; коды возврата и JSON/SARIF. *Done when:* зафиксированы команды, контракты и результаты. **Выполнено (2026-12-21):** см. 5.1.
 * **B-12.** OSV-Scanner: spike на lock-файлах, офлайн-базе, ignore-конфиге; коды возврата, JSON/SARIF, приватность. *Done when:* зафиксированы команды, контракты и результаты. **Выполнено (2026-12-21):** см. 5.1.
 * **B-13.** Перенести Semgrep/OSV в `template/`: `openspec/semgrep-rules/` (пример + README границы), fail-closed обёртки/подключение в `pre-commit` или CI, `.gitignore` для `.tmp/semgrep/`/`.tmp/osv/` (покрыто общим `.tmp/`), обновить `CHECKLIST.md`/`AGENTS.md`/`README.md`. *Done when:* шаблон синхронизирован с guide 8.3–8.4, 8.8. **Отложено по указанию пользователя (2026-12-21): `template/` в этой итерации не трогаем; Semgrep/OSV остаются кандидатами в жёсткий гейт.**
@@ -306,28 +306,28 @@
 * **S-4.** Метрики по DORA: дефектность, время ревью, доля откатов, процент прохождения гейтов с первого раза — из наших же артефактов (`review.xml`, `test-trace.jsonl`, `git log`). *Done when:* короткий набор метрик с источником данных.
 * **S-5.** Проверить открытость загрузки каждого документа перед `sources/`: SWEBOK v4.0a, OWASP, NIST, MITRE, DORA — открытые; IEEE 7000 — платные, в список зависимостей не попадают. *Done when:* URL и дата обращения зафиксированы в `sources/pages/` и `sources/repositories.md`.
 
-## 10. Источники (для переноса в `guide/06-istochniki.md`, продолжение нумерации с 77)
+## 10. Источники BACKLOG (локальные ID; вне нумерации гайда)
 
-> `[58]`–`[76]` уже заняты в `guide/06-istochniki.md` перенесёнными источниками (papers LocAgent…HarnessTax, страницы Anthropic и Qwen Code docs), поэтому планируемые документы получают номера начиная с 77.
+> Нумерованный список источников гайда — только в `guide/06_istochniki.md` (сплошная нумерация 1–116). Кандидаты и будущие документы ниже имеют локальные ID `BL-*`, не резервируют номера в гайде и при переносе получают следующий свободный номер (117+). Уже перенесённые источники остаются только в гайде и `sources/` (в т.ч. репозитории semgrep/osv-scanner/safeskill-cli — в `sources/repositories.md`).
 
-| № | Источник | Лицензия / открытость | Shallow-клон или что зафиксировать |
+| ID | Источник | Лицензия / открытость | Shallow-клон или что зафиксировать |
 | :--- | :--- | :--- | :--- |
-| 77 | [trufflesecurity/trufflehog](https://github.com/trufflesecurity/trufflehog) | AGPL-3.0 | `git clone --depth 1 https://github.com/trufflesecurity/trufflehog.git` |
-| 78 | [OWASP/cve-lite-cli](https://github.com/OWASP/cve-lite-cli) | MIT | `git clone --depth 1 https://github.com/OWASP/cve-lite-cli.git` |
-| 79 | [usestrix/strix](https://github.com/usestrix/strix) | Apache-2.0 | `git clone --depth 1 https://github.com/usestrix/strix.git` |
-| 80 | [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | MIT | `git clone --depth 1 https://github.com/projectdiscovery/nuclei.git` |
-| — | [semgrep/semgrep](https://github.com/semgrep/semgrep) | LGPL-2.1-only (CLI); Semgrep Rules License v1.0 (правила из реестра — не вендорить) | `git clone --depth 1 https://github.com/semgrep/semgrep.git`; HEAD `1ddf676` (2026-12-21), проверено `semgrep 1.190.0` |
-| — | [google/osv-scanner](https://github.com/google/osv-scanner) | Apache-2.0 | `git clone --depth 1 https://github.com/google/osv-scanner.git`; HEAD `891965e` (2026-12-21), проверено `osv-scanner 2.8.0` |
-| — | [safeskill/safeskill-cli](https://github.com/safeskill/safeskill-cli) | MIT (CLI); платформа SafeSkill.io проприетарная/облачная | `git clone --depth 1 https://github.com/safeskill/safeskill-cli.git`; HEAD `5c19f0f`, npm `@safeskill/cli 0.3.2` |
-| 81 | [facebookresearch/code-proof](https://github.com/facebookresearch/code-proof) | Apache-2.0 (с оговоркой о запрете использования для обучения/оценки моделей) | `git clone --depth 1 https://github.com/facebookresearch/code-proof.git`; HEAD `a9855841611852b50c570ee90a2f27e60556946c` (2026-12-21) |
-| 82 | *Leanified Hoare Logic* (Meta Superintelligence Labs; техрепорт к `code-proof`) | arXiv `2612.19763v1` (2026-12-12), 32 стр. | `https://arxiv.org/abs/2612.19763` — перенесено в `guide/06-istochniki.md` |
-| 83 | VictoriaLogs | уточнить | репозиторий, версия контейнера, дефолты из 7.8 — L-1 |
-| 84 | `mcp-victorialogs` | уточнить | репозиторий/пакет + фактические имена инструментов — L-1 |
-| 86–95 | NIST SP 800-218A · NIST AI RMF 1.0 + GenAI Profile · SEI AIEBoK · SEI AI-Augmented SE · IEEE SWEBOK v4.0a · ACM USTPC Principles · OWASP LLM Top 10 · OWASP AISVS · MITRE ATLAS · MITRE CWE View 1446 · DORA State of AI-assisted SD | открытые загрузки (IEEE 7000 — платные, не берём) | URL и дату обращения зафиксировать в S-5, по одному № на документ |
+| BL-1 | [trufflesecurity/trufflehog](https://github.com/trufflesecurity/trufflehog) | AGPL-3.0 | `git clone --depth 1 https://github.com/trufflesecurity/trufflehog.git` |
+| BL-2 | [OWASP/cve-lite-cli](https://github.com/OWASP/cve-lite-cli) | MIT | `git clone --depth 1 https://github.com/OWASP/cve-lite-cli.git` |
+| BL-3 | [usestrix/strix](https://github.com/usestrix/strix) | Apache-2.0 | `git clone --depth 1 https://github.com/usestrix/strix.git` |
+| BL-4 | [projectdiscovery/nuclei](https://github.com/projectdiscovery/nuclei) | MIT | `git clone --depth 1 https://github.com/projectdiscovery/nuclei.git` |
+| BL-5 | VictoriaLogs | уточнить | репозиторий, версия контейнера, дефолты из 7.8 — L-1 |
+| BL-6 | `mcp-victorialogs` | уточнить | репозиторий/пакет + фактические имена инструментов — L-1 |
+| BL-7 | NIST SP 800-218A | открытый | URL и дата обращения — S-5 |
+| BL-8 | NIST AI RMF 1.0 + GenAI Profile | открытый | URL и дата обращения — S-5 |
+| BL-9 | SEI AIEBoK | открытый | URL и дата обращения — S-5 |
+| BL-10 | SEI AI-Augmented Software Engineering | открытый | URL и дата обращения — S-5 |
+| BL-11 | IEEE SWEBOK v4.0a | открытый (IEEE 7000 — платные, не берём) | URL и дата обращения — S-5 |
+| BL-12 | ACM USTPC Principles | открытый | URL и дата обращения — S-5 |
+| BL-13 | OWASP LLM Top 10 | открытый | URL и дата обращения — S-5 |
+| BL-14 | OWASP AISVS | открытый | URL и дата обращения — S-5 |
+| BL-15 | MITRE ATLAS | открытый | URL и дата обращения — S-5 |
+| BL-16 | MITRE CWE View 1446 | открытый | URL и дата обращения — S-5 |
+| BL-17 | DORA State of AI-assisted SD | открытый | URL и дата обращения — S-5 |
+| BL-18 | [peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP](https://huggingface.co/peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP) | уточнить | модель для Strix (B-5) |
 | — | [Bearer/bearer](https://github.com/Bearer/bearer) | **Elastic License 2.0 — исключён** | — |
-| — | [peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP](https://huggingface.co/peculiar-ragdoll/Cyber-Tiel-Coder-35B-A3B-GGUF-MTP) | уточнить | модель для Strix (B-5) |
-| 96–120 | Источники Раздела 7 (`/qa-check`: браузерная проверка и формальная верификация) | 24 обязательных + 1 опциональный (Zenodo) | Перенесено в `guide/06-istochniki.md` и `sources/` (2026-12-21): 49 PDF, 53 страницы; Playwright CLI заменил Playwright MCP (строка 85 удалена). Номера 83–95 остаются зарезервированными под разделы 7–9. |
-| 121–132 | Источники Раздела 8 (Безопасность): SafeSkill.io (Home/API/CLI), ThreatBook SafeSkill, Semgrep (CLI reference, Rules License, Supported languages), OSV-Scanner (Usage/Configuration/Offline Mode/Output), OSV.dev | SafeSkill — проприетарное облако (CLI MIT); Semgrep CLI LGPL-2.1-only, правила — Semgrep Rules License v1.0 (не OSI); OSV-Scanner Apache-2.0 | Перенесено в `guide/06-istochniki.md` и `sources/` (2026-12-21): 12 веб-страниц (`pages/121_*`…`pages/132_*`), коммиты CLI — в `sources/repositories.md`; счётчики обновлены до 115 источников / 64 страниц источников + 1 устаревшая. |
-| 17 | [cosai-oasis/project-codeguard](https://github.com/cosai-oasis/project-codeguard) | CC-BY-4.0 | в гайде |
-| 21 | [alibaba/open-code-review](https://github.com/alibaba/open-code-review) | Apache-2.0 | в гайде |
-| 22 | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT | в гайде |
