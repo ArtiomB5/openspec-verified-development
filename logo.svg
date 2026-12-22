@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600" role="img" aria-label="OPENSPEC-VERIFIED DEVELOPMENT">
 <title>OPENSPEC-VERIFIED DEVELOPMENT</title>
-<desc>Green ASCII-style CRT terminal logo with the title OPENSPEC-VERIFIED DEVELOPMENT, the slogan "Serve the spec, protect the intent, uphold the gates." and four development directives on a black background. Animated with subtle screen flicker, a blinking cursor and a scrolling status line.</desc>
+<desc>Green ASCII-style CRT terminal logo with the title OPENSPEC-VERIFIED DEVELOPMENT and four development directives on a black background. Animated with subtle screen flicker, a blinking cursor and a scrolling status line.</desc>
 <defs>
   <style>
     text { font-family: "Courier New", Courier, monospace; fill: #33ff66; white-space: pre; }
@@ -71,16 +71,15 @@
   <text x="800" y="208" class="logo" text-anchor="middle" textLength="1310" lengthAdjust="spacing">OPENSPEC-VERIFIED DEVELOPMENT</text>
   <text x="800" y="248" class="m16" text-anchor="middle">========================================================================================================================</text>
   <text x="800" y="286" class="m18" text-anchor="middle">EXPLORE &gt; PROPOSE &gt; REVIEW &gt; APPLY &gt; VERIFY &gt; ARCHIVE</text>
-  <text x="800" y="336" class="quote" text-anchor="middle">[ Serve the spec, protect the intent, uphold the gates. ]</text>
-  <text x="800" y="386" class="label" text-anchor="middle">// DIRECTIVES //</text>
-  <text x="440" y="424" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 01:</tspan> SERVE THE SPEC</text>
-  <text x="440" y="460" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 02:</tspan> PROTECT THE INTENT</text>
-  <text x="795" y="424" class="divider" text-anchor="middle">|</text>
-  <text x="795" y="460" class="divider" text-anchor="middle">|</text>
-  <text x="840" y="424" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 03:</tspan> UPHOLD THE GATES</text>
-  <text x="840" y="460" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 04:</tspan> ARCHIVE AFTER GREEN</text>
-  <text x="120" y="506" class="prompt" xml:space="preserve">&gt; SYSTEM READY</text>
-  <rect class="cursor" x="250" y="492" width="9" height="16" fill="#b6ffb6"/>
+  <text x="800" y="356" class="label" text-anchor="middle">// DIRECTIVES //</text>
+  <text x="440" y="394" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 01:</tspan> SERVE THE SPEC</text>
+  <text x="440" y="430" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 02:</tspan> PROTECT THE INTENT</text>
+  <text x="795" y="394" class="divider" text-anchor="middle">|</text>
+  <text x="795" y="430" class="divider" text-anchor="middle">|</text>
+  <text x="840" y="394" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 03:</tspan> UPHOLD THE GATES</text>
+  <text x="840" y="430" class="dir" xml:space="preserve"><tspan fill="#b6ffb6">&gt; DIRECTIVE 04:</tspan> ARCHIVE AFTER GREEN</text>
+  <text x="120" y="486" class="prompt" xml:space="preserve">&gt; SYSTEM READY</text>
+  <rect class="cursor" x="250" y="472" width="9" height="16" fill="#b6ffb6"/>
 </g>
 <g clip-path="url(#tickerClip)">
   <text x="80" y="580" class="ticker" xml:space="preserve">&gt; LINK: ONLINE // SPEC: LOCKED // REVIEW: READY // GATES: ACTIVE // ARCHIVE: WAITING //</text>
