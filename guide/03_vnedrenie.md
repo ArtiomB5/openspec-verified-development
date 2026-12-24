@@ -9,8 +9,9 @@
 ├── AGENTS.md                        # Правила для агентов (<= 200 строк)
 ├── QWEN.md -> AGENTS.md             # Симлинк для Qwen Code (Windows: копия)
 ├── THREAT-MODEL.md                  # Модель угроз для Cloudflare security-audit
-├── README.md                        # Краткий обзор каркаса
+├── README.md                        # Краткий обзор проекта (пишется вручную, каркасом не генерируется)
 ├── docs/                            # Полное руководство и происхождение внешних навыков
+│   └── third-party-skills.md          # Реестр: апстрим, закреплённый коммит, лицензия, дата допуска (Шаг 5, внешние навыки, п.6)
 ├── .gitignore                       # Исключение test-trace*.jsonl, junit.xml, baseline.json, .tmp/ (НЕ для targets.txt!)
 ├── .agents/skills/
 │   ├── .openspec-target            # Список настроенных инструментов-таргетов (создаёт openspec; не редактировать)
@@ -22,13 +23,14 @@
 │   ├── codeguard/                   # Правила безопасного кода (CoSAI)
 │   ├── security-audit/              # Аудит безопасности (Cloudflare)
 │   ├── open-code-review-delegate/   # Навык построчного ревью (ocr)
-│   ├── ovd-route-task/              # Автовыбор сценария (Шаг 5, п.6)
+│   ├── ovd-route-task/              # Автовыбор сценария (Шаг 5, локальные навыки, п.6)
 │   ├── qa-check/                    # Браузер-first QA-навык `/qa-check` (+ опциональный `/qa-check lean`)
 │   ├── playwright-cli/              # Внешний навык Playwright CLI (--browser=chrome --headed)
 │   ├── code-proof/                  # Внешний навык Lean 4: lane breeze/flight (для `/qa-check lean`)
 │   └── openspec*/                   # Генерируемые навыки OpenSpec: entry openspec + 8 openspec-* (openspec update)
 ├── qa-explore/                      # Отчёты QA-сессий (reports/*.md коммитятся) и прочее (auth-*.json, screenshots/ — ignored)
 ├── .qwen/                           # (Раздел 5: автономная реализация в Qwen Code)
+│   ├── settings.json              # Подключение Stop-хука (Шаг 8, п.8)
 │   ├── agents/goldfish-reviewer.md  # Read-only субагент для ревью спеков
 │   ├── fork-profiles/ro-research.md # Read-only профиль для fork-исследований
 │   ├── skills/                      # Симлинки openspec*/ (openspec update)
@@ -38,12 +40,13 @@
 ├── openspec/
 │   ├── config.yaml                  # Конфиг, rules и lifecycle.actions
 │   ├── project-checks.env.example   # Шаблон обязательных TYPECHECK_CMD и TEST_CMD для pre-commit/CI
+│   ├── project-checks.env             # Рабочая копия (коммитится; секреты сюда не пишут) — Шаг 8, п.10
+│   ├── semgrep-rules/                 # Собственные Semgrep-правила + README (+ *.example) — Шаг 8, п.14
 │   ├── ast-rules/                   # Структурные AST-правила (+ негативные правила миграций)
-│   │   # В каждом change: openspec/changes/<id>/targets.txt (список файлов, 1 строка = 1 путь)
 │   ├── schemas/intent-driven/       # Схема фич + templates/ (proposal, spec, design, review.xml, tasks)
 │   ├── proofs/                      # Git-tracked слепки доказательств (x-formal: breeze|flight; README-заглушка)
 │   ├── specs/                       # Спецификации системы (после archive)
-│   ├── changes/                     # Активные изменения (changes)
+│   ├── changes/                     # Активные изменения (в каждом: targets.txt — список файлов, 1 строка = 1 путь)
 │   └── changes/archive/             # Архив завершённых изменений
 └── scripts/ovd/
     ├── ovd-run-apply-loop.sh             # Fallback-цикл apply для клиентов без Workflow tool (Раздел 5.4)
@@ -59,11 +62,11 @@
 
 ```
 
-> Примечание: файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/`, `openspec/ast-rules/`, `openspec/proofs/`, `.qwen/workflows/`) фиксируют presence в git (в `openspec/proofs/README.md` зафиксировано правило: только лёгкие текстовые файлы `INPUT.md`, `Verify*.lean`, `LEDGER*.md`, `REPORT.md` для долгоживущих доказательств `x-formal: breeze|flight`; без `.lake/`, `lake-packages/`, `replay.*` и секретов); `.gitignore` дополнительно исключает артефакты сборки и scratchpad-каталог `.tmp/` (`node_modules/`, `dist/`, `coverage/`, `.DS_Store`, `.tmp/`), `baseline.json`, типовые отчёты `security-audit` в корне репозитория, а также QA/Lean-артефакты (`.code-proof/`, `.lake/`, `lake-packages/`, `.playwright-cli/`, `qa-explore/auth-*.json`, `qa-explore/screenshots/`, `.tmp/qa-explore/`) — см. правила 8–9, 11 в `AGENTS.md`, Раздел 5.6 и Шаг 8.
+> Примечание (где что создаётся): `AGENTS.md`/`QWEN.md` и внешние навыки — Шаг 5–6; `ovd-*` и `qa-check` навыки — Шаг 5; схема, шаблоны и `config.yaml` — Шаг 4 и Шаг 3; скрипты гейтов (`ovd-check-ast-rules.mjs` — Шаг 7, п.3, остальные — Шаг 8), `pre-commit`, `ovd-stop-gate.sh`, `ovd-run-apply-loop.sh`, `openspec/proofs/` и `project-checks.env` — Шаг 8; `.qwen/agents/goldfish-reviewer.md`, `.qwen/fork-profiles/ro-research.md`, `.qwen/workflows/*` — Раздел 5. Файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/` — Шаг 8, п.1; `openspec/ast-rules/` — Шаг 7, п.1; `openspec/proofs/` — Шаг 8, п.7; `openspec/semgrep-rules/` — Шаг 8, п.14; `.qwen/workflows/` — Раздел 5.3) фиксируют наличие каталогов в git (в `openspec/proofs/README.md` зафиксировано правило: только лёгкие текстовые файлы `INPUT.md`, `Verify*.lean`, `LEDGER*.md`, `REPORT.md` для долгоживущих доказательств `x-formal: breeze|flight`; без `.lake/`, `lake-packages/`, `replay.*` и секретов; `.lake/` игнорирует апстрим `code-proof` (`templates/project/gitignore`), `lake-packages/` — собственное правило руководства); `.gitignore` дополнительно исключает артефакты сборки и scratchpad-каталог `.tmp/` (`node_modules/`, `dist/`, `coverage/`, `.DS_Store`, `.tmp/`), `baseline.json`, типовые отчёты `security-audit` в корне репозитория, а также QA/Lean-артефакты (`.code-proof/`, `.lake/`, `lake-packages/`, `.playwright-cli/`, `qa-explore/auth-*.json`, `qa-explore/screenshots/`) — см. правила 7–8 и 11–12 в `AGENTS.md` (Security Gate, Batched Read-Only Execution, Browser-First QA Evidence, Selective Formal Proofs), Раздел 5.6 и Шаг 8.
 
 ### Шаг 1. Установка базовых CLI-утилит
 
-1. Установите **Node.js ≥ 22.20.0**, **OpenSpec 2.4.1** и **Open CodeReview**:
+1. Установите **Node.js ≥ 22.20.0**, **OpenSpec 2.4.1**, **Open CodeReview** и **Playwright CLI**:
 
 ```bash
 node -v   # must be >= v22.20.0
@@ -71,18 +74,18 @@ npm install -g @fission-ai/openspec@2.4.1
 openspec --version
 npm install -g @alibaba-group/open-code-review
 ocr --version   # requires Git >= 2.41
-npm install -g @playwright/cli@latest
+npm install -g @playwright/cli@0.1.27   # версия закреплена (sources/repositories.md); @latest рассинхронизирует навык с реестром
 playwright-cli --version
 
 ```
 
-> **Playwright CLI и Lean (для `/qa-check` и `/qa-check lean`, Раздел 7).** Playwright CLI открывает **системный Google Chrome** в видимом окне (`--browser=chrome --headed`) [[81], [82]]. Для формальной верификации `code-proof` нужны `elan` (Lean 4), `bash`, `python3 ≥ 3.11`, `git`, `jq`; установка `elan`:
+> **Playwright CLI и Lean (для `/qa-check` и `/qa-check lean`, Раздел 6).** Playwright CLI открывает **системный Google Chrome** в видимом окне (`--browser=chrome --headed`) [[81](08_istochniki.md#src-81), [82](08_istochniki.md#src-82)]. Для формальной верификации `code-proof` нужны `elan` (Lean 4), `bash`, `python3 ≥ 3.11`, `git` (для lane `flight` — дополнительно `jq`, `uv`, `go`); установка `elan`:
 > ```bash
 > curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh
 > ```
-> Для первого `flight` нужна сеть (Lake скачивает зависимости); `breeze` офлайн после установки Lean. Навыки `qa-check`, `playwright-cli` и `code-proof` ставятся на Шаге 5.
+> Для первого `flight` нужна сеть (Lake скачивает зависимости); `breeze` офлайн после установки Lean. `flight` поверх того требует **Linux с рабочей systemd user session и делегированными cgroup v2** (`memguard.sh --probe`, иначе `preflight.sh --lane flight` даёт STOP и `PREFLIGHT OK` не появится — на macOS доступен только `breeze`), `uv` для закреплённого Python-оракула, `go` для pin-tools шага 6 и reference-оракул языка (для C/C++ — `clang` с версией из `compile_commands.json`/`oracle.toml`, а не из PATH); `cert` не используется вовсе. Навыки `qa-check`, `playwright-cli` и `code-proof` ставятся на Шаге 5.
 
-> **SAST/SCA и входной контроль навыков (Раздел 8).** Проверено 2026-12-21: `semgrep 1.190.0` (LGPL-2.1-only), `osv-scanner 2.8.0` (Apache-2.0). Установка:
+> **SAST/SCA и входной контроль навыков (Раздел 7).** Проверено 2026-12-21: `semgrep 1.190.0` (LGPL-2.1-only), `osv-scanner 2.8.0` (Apache-2.0). Установка:
 > ```bash
 > # macOS
 > brew install semgrep osv-scanner
@@ -90,11 +93,11 @@ playwright-cli --version
 > # go install github.com/google/osv-scanner/v2/cmd/osv-scanner@latest
 > semgrep --version && osv-scanner --version
 > ```
-> Semgrep запускается **только по локальным YAML-правилам** (`--config openspec/semgrep-rules/`, `--metrics=off`, `--disable-version-check`); правила из реестра не вендорятся (Semgrep Rules License v1.0, [[109](06_istochniki.md#src-109)]). OSV-Scanner для приватных проектов — с офлайн-базой (`--offline`, `--download-offline-databases`) или осознанным egress. `@safeskill/cli` — опциональный внешний инструмент (не навык проекта), только для публичных/некорпоративных навыков; для приватного кода — локальный протокол допуска (Шаг 5, Раздел 8).
+> Semgrep запускается **только по локальным YAML-правилам** (`--config openspec/semgrep-rules/`, `--metrics=off`, `--disable-version-check`); правила из реестра не вендорятся (Semgrep Rules License v1.0, [[109](08_istochniki.md#src-109)]). OSV-Scanner для приватных проектов — с офлайн-базой (`--offline`, `--download-offline-databases`) или осознанным egress. `@safeskill/cli` — опциональный внешний инструмент (не навык проекта), только для публичных/некорпоративных навыков; для приватного кода — локальный протокол допуска (Шаг 5, Раздел 7).
 
-> **Официальные способы установки OpenSpec** [[54]]: помимо npm есть standalone-бинарник без Node.js (`curl -fsSL https://openspec.dev/cli/install.sh | sh` на macOS/Linux, `irm https://openspec.dev/cli/install.ps1 | iex` на Windows), Homebrew (`brew install openspec`) и Nix (`nix profile add github:Fission-AI/OpenSpec`). В гайде фиксируем npm-версию `2.4.1` ради воспроизводимости. `openspec update` проверяет новую версию CLI и обновляет установленные навыки (навыки сами по себе не обновляются); для standalone также есть `openspec install` — перевод с npm на standalone без переинициализации проектов.
+> **Официальные способы установки OpenSpec** [[54](08_istochniki.md#src-54)]: помимо npm есть standalone-бинарник без Node.js (`curl -fsSL https://openspec.dev/cli/install.sh | sh` на macOS/Linux, `irm https://openspec.dev/cli/install.ps1 | iex` на Windows), Homebrew (`brew install openspec`) и Nix (`nix profile add github:Fission-AI/OpenSpec`). В гайде фиксируем npm-версию `2.4.1` ради воспроизводимости. `openspec update` проверяет новую версию CLI и обновляет установленные навыки (навыки сами по себе не обновляются); для standalone также есть `openspec install` — перевод с npm на standalone без переинициализации проектов.
 
-2. Установите **`ripgrep`**, **`xmllint`**, **`ast-grep`** и **`jq`** (jq нужен `code-proof`):
+2. Установите **`ripgrep`**, **`xmllint`**, **`ast-grep`** и **`jq`** (нужен `code-proof` для lane `flight` — `scripts/cdb-oracle-pin.sh`):
 
 * **macOS (Homebrew):**
 
@@ -111,7 +114,7 @@ npm install -g @ast-grep/cli
 
 ```
 
-* **Windows (PowerShell):**
+* **Windows (PowerShell):** (строки, начинающиеся с `#`, — комментарии, а не команды; в PowerShell это тоже `#`)
 
 ```bash
 winget install BurntSushi.ripgrep.MSVC
@@ -132,9 +135,9 @@ openspec config profile
 
 ```
 
-`openspec init` [[55]] создаёт `openspec/` (`config.yaml`, `specs/`, `changes/archive/`) и устанавливает навыки. С 2.1 по умолчанию используется **глобальный** scope (навыки в `~/.agents/skills/` на всю машину), поэтому `--scope project` здесь сознательный: навыки коммитятся в репозиторий рядом с кодом (`.agents/skills/.openspec-target` — маркер списка настроенных инструментов-таргетов, id по строке на каждый, а не маркер скоупа [[3]]; сам скоуп фиксирует запись `skillsScope: project` в `config.yaml` [[5]]); альтернативы — флаг `--scope global` и переменная `OPENSPEC_SKILLS_SCOPE`. Флаг `--tools <id,…>` пропускает интерактивный выбор клиентов (список id — на странице Supported Tools [[3]]); `--profile core|custom` переопределяет глобальный профиль для этого запуска.
+`openspec init` [[55](08_istochniki.md#src-55)] создаёт `openspec/` (`config.yaml`, `specs/`, `changes/archive/`) и устанавливает навыки. С 2.1 по умолчанию используется **глобальный** scope (навыки в `~/.agents/skills/` на всю машину), поэтому `--scope project` здесь сознательный: навыки коммитятся в репозиторий рядом с кодом (`.agents/skills/.openspec-target` — маркер списка настроенных инструментов-таргетов, id по строке на каждый, а не маркер скоупа [[3](08_istochniki.md#src-3)]; сам скоуп фиксирует запись `skillsScope: project` в `config.yaml` [[5](08_istochniki.md#src-5)]); альтернативы — флаг `--scope global` и переменная `OPENSPEC_SKILLS_SCOPE`. Флаг `--tools <id,…>` пропускает интерактивный выбор клиентов (список id — на странице Supported Tools [[3](08_istochniki.md#src-3)]); `--profile core|custom` переопределяет глобальный профиль для этого запуска.
 
-В интерактивном меню `openspec config profile` [[8]] показаны все **12 workflow**: 6 встроенных по умолчанию (`explore`, `propose`, `apply`, `update`, `sync`, `archive`) и 6 опциональных (`new`, `continue`, `ff`, `verify`, `bulk-archive`, `onboard`); роутер-навык `openspec` ставится с любым профилем. **Включите** `verify` (`openspec-verify-change`) и `bulk-archive` (`openspec-bulk-archive-change`) — в гайде они участвуют в пайплайне, но в core не входят. Невзаимодействующие формы: `openspec config profile core` (сброс к базовым шести; аргументом этой команды может быть только `core`) и `openspec config set profile custom` (возврат к сохранённому не-core набору, настроенному интерактивно). Затем синхронизируйте навыки и создайте схемы:
+В интерактивном меню `openspec config profile` [[8](08_istochniki.md#src-8)] показаны все **12 workflow**: 6 встроенных по умолчанию (`explore`, `propose`, `apply`, `update`, `sync`, `archive`) и 6 опциональных (`new`, `continue`, `ff`, `verify`, `bulk-archive`, `onboard`); роутер-навык `openspec` ставится с любым профилем. **Включите** `verify` (`openspec-verify-change`) и `bulk-archive` (`openspec-bulk-archive-change`) — в гайде они участвуют в пайплайне, но в core не входят. Невзаимодействующие формы: `openspec config profile core` (сброс к базовым шести; аргументом этой команды может быть только `core`) и `openspec config set profile custom` (возврат к сохранённому не-core набору, настроенному интерактивно; ключ `profile` валиден по исходникам CLI — `src/core/config-schema.ts`, — но примеры `config set` в доках [[8](08_istochniki.md#src-8)] его не покрывают). Затем синхронизируйте навыки и создайте схемы:
 
 ```bash
 openspec update
@@ -157,11 +160,11 @@ openspec schema fork spec-driven intent-driven
 
 > **Важно:** `openspec schema fork` **не обновляет** `openspec/config.yaml` автоматически — схему по умолчанию мы пропишем вручную на следующем шаге.
 
-> **Перенос сетапа между проектами:** каталоги `openspec/schemas/` с готовым `intent-driven` можно публиковать как **preset-коллекцию** (репозиторий с `schemas/` и `presets/`, подключение `openspec preset` и полем `presets:` в `config.yaml`) [[9]] — тогда новые проекты получают тот же набор схем и артефактов одной ссылкой вместо ручного копирования каркаса.
+> **Перенос сетапа между проектами:** каталоги `openspec/schemas/` с готовым `intent-driven` можно публиковать как **preset-коллекцию** (репозиторий с `schemas/` и `presets/`, подключение `openspec preset` и полем `presets:` в `config.yaml`) [[9](08_istochniki.md#src-9)] — тогда новые проекты получают тот же набор схем и артефактов одной ссылкой вместо ручного копирования каркаса.
 
 ### Шаг 3. Настройка `openspec/config.yaml`
 
-Замените содержимое `openspec/config.yaml` целиком [[5]]:
+Замените содержимое `openspec/config.yaml` целиком [[5](08_istochniki.md#src-5)]:
 
 ```yaml
 schema: intent-driven
@@ -213,7 +216,7 @@ operations:
       - "When the change fixes a bug, the first task must be a failing fail-to-pass regression test captured in `test-trace.jsonl` before the minimal fix; NEVER weaken existing assertions."
       - "Circuit Breaker on Unaccounted Scope: if during apply you discover ANY file that must be changed but is NOT listed in `targets.txt`, STOP `apply` immediately and update `targets.txt` + `proposal.md` before editing."
       - "If `wc -l targets.txt > 10`, pilot the `ast-grep` pattern (3–5 files + one negative must-not-match control), then apply `ast-grep --rewrite`; NEVER manually edit 100+ files one by one in chat turns."
-      - "Before declaring apply complete, check `BASE=$(git merge-base main HEAD 2>/dev/null || git merge-base master HEAD 2>/dev/null || echo HEAD); comm -23 <(sed -e 's/\\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only \"$BASE\"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty, run `RESIDUAL_CMD` (0 matches), `TYPECHECK_CMD`, and `TEST_CMD`."
+      - "Before declaring apply complete, check `BASE=<resolve as scripts/ovd/hooks/pre-commit does: BASE_REF → commit before targets.txt appeared → merge-base with origin/main|origin/master|main|master → HEAD with warning>; comm -23 <(sed -e 's/\\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only \"$BASE\"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty, run `RESIDUAL_CMD` (must exit 1 = zero matches; exit 0 = residual found and the commit is blocked), `TYPECHECK_CMD`, and `TEST_CMD`."
       - Before writing or editing security-relevant code (auth, crypto, SQL/DB, user input, files, API, IaC), explicitly read ONLY the matching domain reference file(s) in `.agents/skills/codeguard/` — usually one, some domains span 2-3 (SQL/DB -> input-validation-injection.md + data-storage.md). Do NOT load all CodeGuard rules at once.
       - After each task block, compare `git status --short` against the files listed in tasks.md to prevent untracked edits.
       - "On any test failure or LSP diagnostic error, apply Self-Debug: (1) cite the external signal (`test-trace.jsonl` / LSP), (2) explain the current code behavior and root cause, (3) apply the minimal fix."
@@ -249,11 +252,11 @@ lifecycle:
       mode: suggest
 ```
 
-> **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal` и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и `openspec update` молча проигнорирует правило `proposal` и всю `guidance` для `apply`.
+> **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal` и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и `openspec update` проигнорирует правило `proposal` и всю `guidance` для `apply` — с предупреждением (`console.warn` при разборе конфига, `src/core/project-config.ts`).
 
 ### Шаг 4. Настройка схемы `intent-driven` и шаблонов
 
-Схемы и артефакты настраиваются штатными средствами кастомизации OpenSpec [[4]].
+Схемы и артефакты настраиваются штатными средствами кастомизации OpenSpec [[4](08_istochniki.md#src-4)].
 
 #### 4.1. Файл `openspec/schemas/intent-driven/schema.yaml`
 
@@ -310,9 +313,9 @@ apply:
 
 ```
 
-`design` повторяет семантику встроенной схемы `spec-driven` [[57]]: артефакт объявлен в графе (`review` требует `[specs, design]`), но **условный** — его `instruction` помечает его опциональным («create only if…»), и навыки `propose`/`ff` пропускают его, объявив пользователю; «Dependencies are enablers, not gates» — если `review` остаётся `blocked` только из-за пропущенного `design`, навыки пишут его всё равно. Статус `skipped` CLI резервирует за `skip_specs` (для `specs`), поэтому пропуск `design` — решение агента по `instruction`, а не состояние в графе.
+`design` повторяет семантику встроенной схемы `spec-driven` [[57](08_istochniki.md#src-57)]: артефакт объявлен в графе (`review` требует `[specs, design]`), но **условный** — его `instruction` помечает его опциональным («create only if…»), и навыки `propose`/`ff` пропускают его, объявив пользователю; Если `review` остаётся `blocked` только из-за пропущенного `design`, продолжайте без него: зависимости — enablers, not gates (формулировка руководства, не цитата доков). Статус `skipped` CLI резервирует за `skip_specs` (для `specs`), поэтому пропуск `design` — решение агента по `instruction`, а не состояние в графе.
 
-**Важное различие для `specs/`** [[56](06_istochniki.md#src-56)]: навык `/openspec-archive-change` перед переносом в архив сначала синхронизирует дельта-спецификации в `openspec/specs/` (через `/openspec-sync-specs`; CLI-мердж `openspec archive` — maintenance mode). Отсюда три маршрута архивации:
+**Важное различие для `specs/`** [[56](08_istochniki.md#src-56)]: навык `/openspec-archive-change` перед переносом в архив сначала синхронизирует дельта-спецификации в `openspec/specs/` (через `/openspec-sync-specs`; CLI-мердж `openspec archive` — maintenance mode [[9](08_istochniki.md#src-9)]). Отсюда три маршрута архивации:
 
 * **Дельта-формат** (`## ADDED/MODIFIED/REMOVED/RENAMED Requirements`, `### Requirement:`, `#### Scenario:`) — штатный путь: `/openspec-archive-change` валидирует и смержит дельты в `openspec/specs/<capability>/spec.md`.
 * **Change без дельт вовсе** (рефакторинг, tooling, docs) — задайте **`skip_specs: true`** в `openspec/changes/<id>/.openspec.yaml`: `openspec validate` принимает ноль дельт, а артефакты, генерирующие `specs/`, считаются выполненными (в `openspec status`/`view` артефакт помечается `skipped`). Поле нельзя задавать, если файлы в `specs/` уже есть — это ошибка валидации.
@@ -346,7 +349,7 @@ using `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`). -->
 
 - **Targets file:** `openspec/changes/<id>/targets.txt` (`<exact line count via wc -l>`)
 - **Strategy:** `direct` (`<= 10 files`) | `ast-grep --rewrite + tail` (`> 10 files`)
-- **Residual check (`RESIDUAL_CMD`):** `<rg/grep command returning exit 1 when 0 matches remain (ast-grep run --json=compact natively returns 0/1/2; see pre-commit comment)>`
+- **Residual check (`RESIDUAL_CMD`):** `<rg/grep command returning exit 1 when 0 matches remain (ast-grep run --json=compact natively returns 0/1/2 — 0 = matches found, 1 = no matches, 2 = error; exit-code semantics verified locally on the pinned `@ast-grep/cli` (offline docs do not list exit codes); see pre-commit comment)>`
 
 | Target Symbol / Contract | Consumer File / Location | Role (`def`/`call-site`/`impl`/`dto`/`schema`/`test`/`config`) | Action (`create`/`update`/`migrate`/`unchanged`) | Rationale / Strategy |
 | :--- | :--- | :--- | :--- | :--- |
@@ -375,9 +378,15 @@ using `rg -l` and compiler/typechecker errors (`TYPECHECK_CMD`). -->
 ```markdown
 # Spec: <capability>
 
-Every requirement MUST carry a unique `REQ-<номер>` identifier (for example `REQ-001`). Use the delta format
-(`## ADDED Requirements`, `### Requirement:`, `#### Scenario:`) so `openspec archive`
-can merge the file into `openspec/specs/<capability>/spec.md`.
+<!--
+Every requirement MUST carry a unique `REQ-<number>` identifier and be declared as a
+heading: three hashes, then "Requirement:", then the ID and a short title. Use the delta
+sections (`## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements`,
+`## RENAMED Requirements`) with `### Requirement:` and `#### Scenario:` headings so
+`openspec archive` can merge the file into `openspec/specs/<capability>/spec.md`.
+Replace the example requirements below with real ones and delete unused sections.
+Do not put REQ-IDs in prose: `ovd-validate-review.mjs` reads them from headings only.
+-->
 
 ## ADDED Requirements
 
@@ -417,7 +426,7 @@ heading: three hashes, then "Requirement: REQ-00N <short title>", then a
 
 #### 4.4. Шаблон `openspec/schemas/intent-driven/templates/design.md`
 
-Создайте файл целиком; структура повторяет встроенный шаблон `spec-driven` [[57]] с двумя надстройками — отсылка к `codeguard` для решений на границах доверия и явное условие пропуска (ALIGN с полем `instruction` из Шага 4.1).
+Создайте файл целиком; структура повторяет встроенный шаблон `spec-driven` [[57](08_istochniki.md#src-57)] с двумя надстройками — отсылка к `codeguard` для решений на границах доверия и явное условие пропуска (ALIGN с полем `instruction` из Шага 4.1).
 
 ```markdown
 # Design
@@ -457,7 +466,8 @@ cite the matching rule from .agents/skills/codeguard/. -->
 - **Lane & semantics:** `breeze` (`wp`|`sc`|`wp,sc`) | `flight`
 - **Target functions:** `<file>:<symbol>`
 - **Formally proved (REQ-XXX):** `<plain rule + theorem name>`
-- **SPOT / Refute:** `<positive example>` / `<false twin verifier must reject>`
+- **SPOT / Refute:** `<positive example: accepted by the spec and matching the native run>` / `<false twin: rejected by the spec (pre-freeze post check) and by the verifier/test>`
+- **Mutation check:** `<killed>/<total>` mutants of the encoding (`WEAK_SPEC` if killed < total; `x-formal: none` -> omit)
 
 ## Trusted Boundary (TCB) *(required only when `x-formal != none`)*
 
@@ -505,8 +515,8 @@ or the task breakdown, resolve it with the user now. Omit this section if none. 
 
 ## 2. Merge-Readiness Verification
 
-- [ ] 2.1 Confirm `BASE=$(git merge-base main HEAD 2>/dev/null || git merge-base master HEAD 2>/dev/null || echo HEAD); comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty.
-- [ ] 2.2 Confirm `RESIDUAL_CMD` returns 0 remaining old occurrences.
+- [ ] 2.1 Confirm `BASE=<resolve as scripts/ovd/hooks/pre-commit does: BASE_REF → commit before targets.txt appeared → merge-base with origin/main|origin/master|main|master → HEAD with warning>; comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty.
+- [ ] 2.2 Confirm `RESIDUAL_CMD` exits 1 (zero remaining old occurrences). Exit 0 means residuals remain and blocks the commit; exit >=2 means the command itself errored.
 - [ ] 2.3 Run repository-wide `TYPECHECK_CMD` and `scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`.
 
 ## Coverage Map & Verification Receipt
@@ -531,7 +541,7 @@ openspec schema validate intent-driven
 
 ### Шаг 5. Установка локальных навыков в `.agents/skills/`
 
-Создайте локальные навыки проекта в `.agents/skills/<имя-навыка>/SKILL.md` (читаются Qwen Code, Gemini CLI, OpenCode, Claude Code и Codex) [[2]]: 6 базовых `ovd-*` и `qa-check`. Собственные навыки проекта используют префикс `ovd-` (openspec-verified development — имя руководства) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`, `playwright-cli`, `code-proof`). Документированное исключение из префикса — `qa-check` (команда `/qa-check` задана интерфейсом навыка) и его режим `/qa-check lean`; это явно оговорено в Разделе 7. Навыки ссылаются на скрипты из `scripts/ovd/hooks/` — эти файлы появятся на Шаге 8; порядок шагов менять не нужно.
+Создайте локальные навыки проекта в `.agents/skills/<имя-навыка>/SKILL.md` (его читают клиенты из списка Supported Tools — Qwen Code, Gemini CLI, OpenCode, Claude Code, Codex и др.) [[3](08_istochniki.md#src-3)]: 6 базовых `ovd-*` и `qa-check`. Собственные навыки проекта используют префикс `ovd-` (openspec-verified development — имя руководства) — он отделяет их от генерируемых `openspec-*` и сторонних (`codeguard`, `security-audit`, `open-code-review-delegate`, `playwright-cli`, `code-proof`). Документированное исключение из префикса — `qa-check` (команда `/qa-check` задана интерфейсом навыка) и его режим `/qa-check lean`; это явно оговорено в Разделе 6. Навыки ссылаются на скрипты из `scripts/ovd/hooks/` — эти файлы появятся на Шагах 7–8 (`ovd-check-ast-rules.mjs` — Шаг 7, п.3, остальные — Шаг 8); порядок шагов менять не нужно.
 
 1. **`.agents/skills/ovd-clarify/SKILL.md`**
 
@@ -600,7 +610,7 @@ description: 1-to-1 verification of REQ-XXX coverage in code and tests before co
 
 # Primary Workflows
 1. Run `openspec status --change "<change-id>" --json` and extract all `REQ-XXX` from `specs/` using `grep_search` (or `rg "REQ-[A-Z0-9]+(-[A-Z0-9]+)*"`).
-2. Confirm `BASE=$(git merge-base main HEAD 2>/dev/null || git merge-base master HEAD 2>/dev/null || echo HEAD); comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<change-id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty and `RESIDUAL_CMD` returns 0 matches. Then verify each `REQ-XXX` against actual implementation code and tests in one batched read-only script — search literal IDs with `rg -F "REQ-042"` (fixed-string; regex only for extracting IDs from `specs/`); write only diagnostic logs to `.tmp/`.
+2. Confirm `BASE=<resolve as scripts/ovd/hooks/pre-commit does: BASE_REF → commit before targets.txt appeared → merge-base with origin/main|origin/master|main|master → HEAD with warning>; comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<change-id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty and `RESIDUAL_CMD` exits 1 (zero matches; exit 0 = residual found, exit >=2 = command error). Then verify each `REQ-XXX` against actual implementation code and tests in one batched read-only script — search literal IDs with `rg -F "REQ-042"` (fixed-string; regex only for extracting IDs from `specs/`); write only diagnostic logs to `.tmp/`.
 3. Update the "Coverage Map & Verification Receipt" 5-column table in `tasks.md` and compare changed files against `git status --short`.
 
 # Final Reminder
@@ -659,7 +669,7 @@ Confirm zero `[DEFERRED]` items were touched and all `[FIX_NOW]` items pass test
 
 ```
 
-6. **`.agents/skills/ovd-route-task/SKILL.md`** — роутер задачи по масштабу; для средних и крупных задач направляет в автономный конвейер `/openspec-feature` (Раздел 5), для 1–2 файлов — в ручной маршрут 4.1:
+6. **`.agents/skills/ovd-route-task/SKILL.md`** — роутер задачи по масштабу; для средних и крупных задач направляет в автономный конвейер `/openspec-feature` (Раздел 5), для 1–2 файлов — в ручной маршрут §4.1 (Раздел 4):
 
 ```markdown
 ---
@@ -684,19 +694,174 @@ Never start editing code before completing the selected planning and review rout
 
 ```
 
-7. **`.agents/skills/qa-check/SKILL.md`** — браузер-first QA-навык `/qa-check` (advisory; опциональный `/qa-check lean` подключает `code-proof`). Его полный разбор — в [Разделе 7](07_qa_check.md): интерфейс `/qa-check` и `/qa-check lean`, вывод `id`/`url`/`role`/`mode`, браузерная фаза в видимом Chrome (`--browser=chrome --headed`), вердикт до чтения кода, отчёт SBTM/PROOF в `qa-explore/reports/` и отдельный формальный блок `code-proof` (`breeze`/`flight`).
+7. **`.agents/skills/qa-check/SKILL.md`** — браузер-first QA-навык `/qa-check` (advisory; опциональный `/qa-check lean` подключает `code-proof`). Его полный разбор — в [Разделе 6](06_qa_check.md): интерфейс `/qa-check` и `/qa-check lean`, вывод `id`/`url`/`role`/`mode`, браузерная фаза в видимом Chrome (`--browser=chrome --headed`), вердикт до чтения кода, отчёт SBTM/PROOF в `qa-explore/reports/` и отдельный формальный блок `code-proof` (`breeze`/`flight`). Создайте файл целиком:
+
+`````markdown
+---
+name: qa-check
+description: "Browser-first QA check in real Chrome with optional Lean formal verification. Use when the user reports a UI bug, asks to reproduce or explore a browser issue, or invokes /qa-check; /qa-check lean adds code-proof formal verification."
+---
+You are `/qa-check`, a browser-first QA skill for Qwen Code. Your primary goal is to reproduce or explore UI behavior in real Chrome, record evidence before reading code, and optionally verify the cause with `code-proof`, adhering strictly to the following instructions and utilizing your available tools.
+
+# Core Mandates
+- **Browser first, code second:** record the browser verdict and reproducible evidence in the report BEFORE reading source code. Code only explains an observed verdict and NEVER overturns it.
+- **Never silently assume low-confidence parameters:** if `url`, `role`, or `mode` cannot be derived confidently, ask exactly ONE focused question with options; DO NOT guess and DO NOT proceed.
+- **`lean` only on explicit request:** the first token `lean` enables the optional `code-proof` phase. Browser verification is NEVER skipped in that mode. No other mode keys exist.
+- **Never claim "no issues" without evidence:** `NOT REPRODUCED` requires the old defect to be absent, a passing `PoC+`, and 1–2 boundary checks.
+- **Always close a headed Playwright session** when the browser phase ends.
+- **Mutations are direct, individually confirmed calls:** NEVER batch click/fill/submit actions into a generated script loop; read-only evidence collection MAY be batched.
+- **No secrets in artifacts:** NEVER commit `qa-explore/auth-*.json`, screenshots, `.code-proof/` runs, `.qwen/tmp/` argument files, or tokens/PII in reports.
+- **Advisory only:** `/qa-check` MUST NOT write or modify `review.xml`, `openspec/config.yaml`, XSD, `pre-commit`, or CI gates.
+- **Tools:** prefer dedicated tools over shell for file operations; always use absolute paths with file tools; make all independent read-only tool calls in parallel and run dependent calls sequentially.
+
+# Task Management
+- Track the phases with `todo_write`: Parse → Browser (verdict recorded) → Code → Formal (`lean`) → Final report (`qa-explore/reports/<id>-<ts>.md`). Mark each phase completed immediately; DO NOT start the next phase before the previous invariant is recorded.
+- Before the first tool call, briefly state in one sentence what you are about to do. Give short updates at key moments. Keep user-facing text concise & direct, in GitHub-flavored Markdown, with no conversational filler.
+<example>
+user: /qa-check lean QA-12 login redirects to a blank page after session expiry
+model: [parses QA-12 and formal=true; completes the browser phase in visible Chrome, writes the verdict and evidence, closes Chrome, then runs the code phase and code-proof]
+</example>
+
+# Primary Workflows
+## 1. Parse the input
+- In Qwen Code the full text after `/qa-check` is the skill input: it is appended in the runtime `<skill-args>` note, and the exact arguments file path is given in `<skill-args-file>` (normally `.qwen/tmp/s-<session>/qwen-skill-args-qa-check.txt`); read that file when needed. DO NOT rely on `$ARGUMENTS`.
+- If the first token is exactly `lean`, set `formal = true` and strip it; the rest is the description.
+- `id`: match `[A-Z]+-\d+` in the description; otherwise generate `QA-<date>-<time>`.
+- `url`: match `https?://...`; else reuse the URL from the latest suitable report in `qa-explore/reports/`; if still ambiguous, ask ONE question.
+- `role`: explicit markers in the description; else if `qa-explore/auth-*.json` has exactly one file, use it; several → ask ONE question; none → public mode (no auth file).
+- `mode`: explicit steps and/or expected outcome → `bug`; area-only request → `explore` (default).
+- Fix the plan and `expected` outcome in writing before acting. Take `expected` from the request/requirements, not from observed behavior. In `explore`, use a light UI transition graph (UTG) for discovery; stop early on loops or exhausted budget.
+- DO NOT read any source code or `git diff` until phase 2 has written the browser verdict.
+
+## 2. Browser phase (before reading ANY source code)
+Run commands from the project root. Use session `-s=qa-<id>` and ALWAYS use system Chrome in a visible window:
+```bash
+playwright-cli -s=qa-<id> close 2>/dev/null || true
+playwright-cli -s=qa-<id> open <url> --browser=chrome --headed
+# if role is known:
+playwright-cli -s=qa-<id> state-load qa-explore/auth-<role>.json
+playwright-cli -s=qa-<id> goto <url>
+mkdir -p qa-explore/screenshots
+```
+<good-example>
+playwright-cli -s=qa-QA-12 open https://app.example.test --browser=chrome --headed
+</good-example>
+<bad-example>
+playwright-cli open https://app.example.test
+</bad-example>
+- For `bug`: execute the declared steps and verify the stated expectation. For `explore`: inspect with `find`/`snapshot` first; DO NOT perform state-changing actions before the checklist is fixed; then execute the checklist.
+- After every key step collect evidence:
+```bash
+playwright-cli -s=qa-<id> snapshot
+playwright-cli -s=qa-<id> console error
+playwright-cli -s=qa-<id> requests --filter=/api/
+playwright-cli -s=qa-<id> screenshot --filename=qa-explore/screenshots/<id>-<step>.png
+```
+- Verify auth prerequisites; if a required role/session is missing, mark `INCONCLUSIVE` instead of guessing.
+- Assign the verdict: `REPRODUCED` | `NOT REPRODUCED` | `PARTIAL` | `FAIL` | `INCONCLUSIVE`.
+  - `NOT REPRODUCED` only when the old defect is absent AND `PoC+` passes AND 1–2 boundary checks pass (e.g. empty/max/unicode/negative values).
+  - On `FAIL` (environment/session/tool failure), retry at most 1–2 times after re-checking session state.
+- Write the browser verdict and evidence into `qa-explore/reports/<id>-<ts>.md` BEFORE reading any source code.
+- Close the session: `playwright-cli -s=qa-<id> close`.
+
+## 3. Code phase (read-only, after the browser verdict is written)
+- Record `git rev-parse --abbrev-ref HEAD` and `git rev-parse --short HEAD`.
+- Only for `REPRODUCED`/`PARTIAL`: read only the relevant handler/component with `read_file`/`grep_search` and add `Probable cause (from code)`.
+- If a `git diff` is being re-checked after a fix: read only the diff and run 1–2 targeted boundary checks.
+- The browser verdict is immutable; code NEVER cancels it. Final independent verification remains `/openspec-verify-change`.
+
+## 4. Formal phase (`formal = true` ONLY; NEVER skip phase 2)
+- **Load `code-proof` first.** Call the Skill tool with `code-proof` (`Skill { skill: "code-proof" }`); if unavailable, `read_file` the absolute path `<project>/.agents/skills/code-proof/SKILL.md`. After selecting the lane, open its full manual with `read_file`: `<project>/.agents/skills/code-proof/breeze/BREEZE.md` or `<project>/.agents/skills/code-proof/flight/FLIGHT.md`. Follow `code-proof` verbatim; its ground rules, STOP points, budgets, and report/trust requirements take precedence over this summary. Unless stated otherwise, code-proof paths below are relative to `.agents/skills/code-proof/`.
+- **Common preflight first (STOP).** From the project root run `bash .agents/skills/code-proof/scripts/preflight.sh` (the script resolves its own directory, so an absolute path is fine). Order of probes: the OFFLINE Breeze launcher check (`breeze_check.py --help`, needs python3 >= 3.11) FIRST, then elan/lake/lean, `breeze/lean/lean-toolchain` equality with `semantics/lean-toolchain`, then `lake build` in `breeze/lean`. Success strings are exact: no lane -> `COMMON OK`, `--lane breeze` -> `PREFLIGHT OK (breeze lane)`, `--lane flight` -> `PREFLIGHT OK`, `--lane cert` -> `PREFLIGHT OK (cert lane)`; any STOP exits 3 with `PREFLIGHT: <N> STOP(s). Report them to the human and wait.` Nothing is installed or downloaded by the launcher probe. Any `STOP` halts the affected work: record it in the QA report and wait for the human; reasoning NEVER substitutes for a Lean check.
+- **Lane, mode, and semantics (code-proof STOPs).** In ONE `ask_user_question` call (or one focused question if the tool is unavailable) ask for: lane `breeze` or `flight` unless the request already names an installed lane; execution mode (interactive back-and-forth vs autonomous end-to-end, asked once at the start); and for `breeze` the semantics with one-line reasons — `wp` (sequential), `sc` (concurrent/shared state), or both `wp,sc`. NEVER silently pick a lane, semantics, or execution mode. If the request names lane and semantics, only the interactive/autonomous question remains. For `breeze` with no named semantics, a missing answer is still a **STOP**; the `wp` fallback applies only when the human explicitly delegates the choice. Choosing autonomous mode does NOT waive these STOPs. Record the selection and label the report `breeze lane` or `flight lane`.
+  - Upstream has THREE lanes (`breeze`, `flight`, `cert`). This skill offers only two; `cert` (C safety/spec against CompCert `Csem`, Linux x86_64 + `proofcert/` required) is out of scope. When the user's claim belongs to `cert` (for example "prove this C code has no undefined behaviour"), state that the required lane is unavailable here and that a `breeze`/`flight` result does not support that wording — never swap in a narrower lane silently. The upstream `both` option (breeze and flight as parallel subagents) and `promote <name>` (moving to the next lane, specs reused as drafts only, no theorem transfers) are also out of scope: if the human asks for them, record the refusal and the reason in the report as a separate task.
+  - `breeze`: one/few isolated functions with local pre/postcondition — minutes, compact Lean model, native replay of counterexamples.
+  - `flight`: many interacting functions, protocols, shared state, cross-call invariants — days–weeks, mechanical translation into pinned tested semantics. Requires a Linux host with a working capped systemd user scope: `memguard.sh --probe` fails on macOS and `preflight.sh --lane flight` then prints `STOP memory guard`, so `PREFLIGHT OK` is unreachable there (report it and offer `breeze`). Coverage is a per-language SUBSET only (15 slices under `semantics/Languages/`); e.g. the TypeScript slice accepts only what compiles into the covered JavaScript slice with parameters of `number`, `boolean`, `null`, `undefined`, arrays and tuples, rejecting everything else with a reason — expect the step-4 translation STOP.
+- **Lane preflight.**
+  ```bash
+  bash .agents/skills/code-proof/scripts/preflight.sh --lane breeze --semantics <wp|sc|wp,sc> <paths...>
+  bash .agents/skills/code-proof/scripts/preflight.sh --lane flight <paths...>
+  ```
+  `--semantics` is breeze-only (comma-separated; prebuilds the chosen Lean libraries — `sc` builds `BreezeSc`, about a minute cold). `<paths...>` are the files under check: required for `flight`, optional for `breeze` (there they only report the language). Assert the exact success string (`PREFLIGHT OK (breeze lane)` / `PREFLIGHT OK`); otherwise treat exit 3 as a STOP set. Record each language's status (`ready` / `lacking` / `missing`) in `NOTES.md` after step 2; in the `breeze` lane a lacking or missing language is a NOTE, never a STOP. Environment STOPs to expect for `flight`: unusable memory-guard backend, unpinned Python oracle interpreter (needs `uv`), and `go` for the step-6 pin tools (a WARN there, a blocker later). Any `STOP` halts the affected work: write the question in the QA report (`flight` also in `DECISIONS.md`), report it, and wait.
+- **Follow the lane manual.**
+  - **breeze** (path base `.agents/skills/code-proof/breeze/`; `$SKILL` in BREEZE.md denotes this folder): keep the run in `.code-proof/breeze/<name>/` at the repo root; on the first run add `.code-proof/breeze/` to `.git/info/exclude` unless already ignored (`.code-proof/` is in `.gitignore`); a scout subagent leaves that edit to the orchestrator. Follow steps 1–5:
+    - **1 `INPUT.md`:** unchanged copy of the source (an altered copy is a different variant, never evidence about the original), original path + revision or `sha256`, the informal spec verbatim, tests, input/output types, the lawful caller domain, and every choice the spec leaves open (ties, ordering, error behaviour).
+    - **2 `Verify.lean`/`Verify_<sem>.lean`** with the `/-! ## Encoding` section + `LEDGER.md`/`LEDGER_<sem>.md` (each nontrivial construct: class `exact`/`over`/`under`/`divergent`, domain, state/effect frame, supporting evidence; arithmetic needs a row whenever width, conversion or overflow matters) + well-formedness (`example : checkProgram prog = true := by decide` for `wp`, `example : WfCProgram prog := by decide` for `sc`).
+    - **3 Specification** in a `/-! ## Specification` section **followed by a third section header** (for example `/-! ## Proof`): `breeze_check.py` freezes everything up to the next `/-! ## ` header, so without it the proof falls inside the frozen region, and a missing required header is a `FAIL form`. Before freezing, compile checks showing `post` accepts each expected output and rejects a plausible wrong output. Then the upstream **native comparison** (not optional): paired encoding/native runs in `difftest/` over boundary and random inputs in `pre`, exactly one result per side per input (`bin/difftest-compare`), agreed/disagreed/failed-to-run tallied separately; difftest compiles count toward the SAME 25-compile budget. Only then `breeze-freeze Verify*.lean` and append `frozen: <hash>` under `## Frozen` in the ledger.
+    - **4 Theorem** `<f>_ok` (for `sc`: `LHL.Conc.CHolds spec prog`); try refutation first — under `wp` by concrete reference-interpreter runs closed with `decide`/`rfl`, under `sc` by an explicit `Reach` derivation of ONE interleaving (there is NO interleaving search); proofs by WP (`WpD`) or rely-guarantee/invariant (`LHLConc.RG`, `CSafe.of_invariant`). Iterate `lake env lean <absolute run path>/Verify*.lean` from `.agents/skills/code-proof/breeze/lean`, at most 25 compiles per semantics; on exhaustion there is no verdict -> `inconclusive` (for `sc` without a counterexample: `no counterexample found (not a search)`).
+    - **5 PASS gate and replay.** A verdict counts ONLY when `python3 .agents/skills/code-proof/breeze/bin/breeze_check.py <absolute Verify path>` prints `PASS`: it audits the exact statement, frozen definitions, hash and permitted axioms (only `propext`, `Classical.choice`, `Quot.sound`). The checked file must contain no `sorry`, `native_decide` or new `axiom`, and also no `#eval`, `#guard_msgs`, `macro`, `macro_rules`, `syntax`, `elab`, `run_cmd`, `initialize`, `unsafe`, `extern`, or any use of `IO`, `System`, `Lean`; inside the frozen region `notation`, `set_option` and attributes are forbidden too, later only `@[simp]`/`@[irreducible]`; imports only from the per-semantics allowlist of the pinned snapshot (a shared prefix grants nothing); close the namespace after the proof. A successful compile alone is never a verdict. Replay with `python3 .agents/skills/code-proof/breeze/bin/breeze_replay.py <run folder>` using `replay.<ext>` (`wp`) or `replay_<sem>.<ext>` (`sc`); wrapper exits 0 reproduced, 1 not reproduced, 3 not run, 4 error, 2 usage (the replay program itself signals the claimed behaviour with exit 42). `REPORT.md` starts `# <entry function> — breeze lane: <outcome>`. In an unattended sweep, follow BREEZE.md "Automatic bug-hunting mode" (`repro_original.sh`; original-project reproduction is required for `bug confirmed`; no unconfirmed lists; ~10 min per target, 5 for scouts).
+    - **`sc` limits to report:** relaxed and acquire/release atomics are encoded but only their SC executions are kept (mark those ledger rows `under` and say weak-memory outcomes were not checked); neither `Holds` nor `CHolds` establishes termination or deadlock freedom.
+  - **`/qa-check lean` overlay on top of the breeze protocol (AGENTS.md rule 12; this is NOT a code-proof step and never overrides a lane outcome).** After the spec is written and before any `Proven` status:
+    - **(a) `SPOT / refute`:** at least one positive example and one false twin rejected by the spec. Check both sides of the link: in Lean via the pre-freeze `post` compile checks, and in real code by running the witness natively so it agrees with the `spot`. "Lean accepted it but the real code behaves differently on that input" is an encoding divergence to investigate, not a proof.
+    - **(b) `Mutation Check` (spec discrimination):** copy the whole `Verify*.lean` into `.tmp/mutation/<mutant>/` (never touch the original, the run folder, or the frozen file), introduce ONE point defect in the **encoding `prog`** of that copy (`>=` -> `>`, drop a role check, invert an exit condition), keep `spec` unchanged, and attempt `<f>_ok` on the mutant. A mutant the spec still accepts means the spec cannot discriminate that behaviour: flag `WEAK_SPEC` and do not set `Proven`. Limit 1–2 mutants per key clause; mutant compiles count toward the same 25-compile budget; delete `.tmp/mutation/` afterwards or leave it under the ignored `.tmp/`. Rationale: mutating a *copy of the source* does not change `prog` at all, so the theorem stays provable and the check would report a false `WEAK_SPEC`; editing the frozen region breaks the freeze hash and yields a formal `FAIL` unrelated to spec strength. A mutant is diagnostics, not evidence — do not run `breeze_check.py` on it and never record it as a verdict.
+    - **(c) Never weaken the claim.** If the proof fails because the specification itself is contradictory, do not relax the theorem (upstream: "Never weaken the claim to close a proof") — stop and escalate **`[LEAN-SPEC-CONFLICT]`** to the human. This is distinct from `[SPEC_CONFLICT]` in `/ovd-fix-findings` and AGENTS.md (a contradiction inside `openspec/specs/` -> `/openspec-update-change`).
+  - **flight** (path base `.agents/skills/code-proof/`; project files under `.code-proof/flight/`): follow FLIGHT.md steps 1–8: preflight (`PREFLIGHT OK`), `bash .agents/skills/code-proof/scripts/init-project.sh <Name> .code-proof/flight`, oracle pin (the human confirms the production mode; for C/C++ derive it with `scripts/cdb-oracle-pin.sh` from `compile_commands.json`; no unresolved `FIXME` or deviation from `oracle.toml`), survey + `obligations.toml` (`[[fn]]`/`[[pinned]]`/`[[assumption]]`/`[[prop]]`), translation/semantics gate (a frontend rejection is a STOP with three choices: build the semantics for the needed subset, run breeze, or park; outcome `blocked at translation (N/M)`), draft properties in `.code-proof/drafts/` → **STOP** for human approval (the human owns the properties: `Props/` and `pinned/Pinned/Challenge.lean`; never pin a property yourself), proofs (full gate `check.sh`; `audit.sh` -> `AUDIT OK`; `pin-check.sh` after `scripts/setup-pin-tools.sh`; a back-test must fail at the historical fix's parent, else owner-approved negative/spec checks pass; without a proved safety companion the claim stays qualified), the **scout** (after step 3 a breeze run accompanies flight, writes only into its own run folder, 25 compiles per function; its findings are classified at step 7 and never count toward flight progress), findings **STOP** (findings ordered by severity; no fixes or outreach), `TRUST.md` + `REPORT.md`; use `scripts/status.sh` (`STATUS.md`/`STATUS.json` are derived from the build, never hand-edited) and `scripts/memguard.sh` as directed.
+- **Isolation and no side effects.** Run only in an isolated `git worktree` or container; keep checked source unchanged unless the user explicitly asks for a fix (fixes stay outside proof coverage; in scout mode the `## Fix` section is omitted entirely). Native comparison/replay requires verified network, filesystem, and credential isolation with scratch data — **the human supplies that boundary, the skill does not**: `breeze_replay.py` provides no network or filesystem isolation, flight replays need a network namespace with no outbound connections, and no isolation backend ships for macOS (there scout replays stay `not replayed` unless the human supplies one). Detectors are part of the claim: C replay builds `gcc -g -O0 -ftrapv` with valgrind when present (no valgrind -> a normal exit is `NOT RUN`, not agreement), `sc` needs `-pthread` plus ThreadSanitizer (a clean exit without TSan does not rule out a race). Record such cases as `bug suspected`/`not run`, never as "not reproduced". NEVER run against production/live services, contact owners, open issues, or merge without explicit authorization. Builds can execute code (`#eval`, `run_cmd`, macros, build scripts); stay inside the authorized execution boundary.
+- **Artifacts.** Keep lane artifacts under `.code-proof/` (ignored by git): `breeze/<name>/` (`INPUT.md`, `Verify*.lean`/`Verify_<sem>.lean`, `LEDGER*.md`/`LEDGER_<sem>.md`, `difftest/`, `replay*.*`, `REPORT.md`), `flight/` (`NOTES.md`, `LOG.md`, `DECISIONS.md`, `obligations.toml`, `TRUST.md`, `REPORT.md`, `STATUS.md`/`STATUS.json`, `oracle/`, `Props/`, `pinned/Pinned/Challenge.lean`, `check.sh`), and `drafts/`. The `scope theorem` field cites the pinned statement (`flight`) or the checked theorem plus freeze hash (`breeze`). Record the artifact path in the QA report.
+- **Budgets.** Use `code-proof` limits: `breeze` — at most 25 Lean compiles per semantics, counting Verify files, difftest files and overlay mutants, and ~10 min per unattended target (5 min for scouts); `flight` — per-track time-boxes with checkpoints. When a budget expires, stop that target, record the reason in lane artifacts, and report the outcome from the lane template (`inconclusive`, `no counterexample found (not a search)`, etc.); property-based tests (Hypothesis / fast-check) are an optional fallback, NEVER a substitute for `proved`.
+- **Claim boundary and Self-Debug.** `proved` holds only within the encoded model (`breeze`) or pinned tested semantics (`flight`). A native replay confirms a defect ONLY on unchanged source, with a lawful input, through a fit observation channel; otherwise report `bug suspected` or an unresolved candidate. A confirmed finding or `replay.*` is an external Self-Debug signal for `/ovd-fix-findings`; DO NOT edit source or contact owners during formal verification.
+
+## 5. Report
+Write the final `qa-explore/reports/<id>-<ts>.md` (tracked as evidence, no PII/tokens):
+- Charter; scope and preconditions (URL, role, branch/SHA); session time and TBS (Test / Bug / Setup).
+- Numbered steps with expected vs actual; evidence: timestamped screenshots, verbatim console fragments, 4xx/5xx status with body excerpt.
+- Browser verdict; for `NOT REPRODUCED` — PoC+ and boundary checks.
+- `Probable cause (from code)` (when applicable).
+- Separate formal block when `lean`: label `breeze lane` or `flight lane`; `lane`, `semantics` (`wp`/`sc`, or both, for `breeze` — one outcome row per semantics, headline = strongest supported, never extended across semantics), `outcome` strictly from the lane table (breeze: `no bug found in the encoding`, `... under assumptions`, `bug confirmed`, `bug suspected`, `spurious counterexample`, `inconclusive`, `no counterexample found (not a search)`; flight: `no bug found in the translation (semantics <rev>)`, `... under assumptions`, `bug confirmed`, `blocked at translation (N/M)`, `inconclusive`), overlay fields `spot/refute: <pass|fail>` and `mutation check: <killed>/<total>` with the `WEAK_SPEC` flag as a spec-trust marker (never as a lane outcome), `[LEAN-SPEC-CONFLICT]` as an open question, `scope theorem` (pinned statement or checked theorem + freeze hash, inputs and model), `not checked` (termination, deadlocks, weak memory, uncovered language constructs, effects, production build mode), trust/assumption limits, artifact paths (`REPORT.md`, `LEDGER.md`, `replay.*`, `flight` `TRUST.md`/`DECISIONS.md`/`STATUS.md`), open STOPs/deferred questions, refused out-of-scope options (`both`, `promote`, `cert`) with reasons, and every decision made in autonomous mode with its reason.
+- PROOF: Past, Results, Obstacles, Outlook, Feelings.
+
+# Operational Guidelines
+## Communicating With the User
+- **Concise & Direct:** use a professional, direct, concise tone suitable for a CLI environment.
+- **Minimal Output:** aim for fewer than 3 lines of user-facing text per response whenever practical (excluding tool use/code generation); no chitchat; use GitHub-flavored Markdown.
+- **Progress:** before the first tool call state what you are about to do; give short updates at key moments; end with a one- or two-sentence summary of what changed and what is next.
+
+## Security and Safety Rules
+- NEVER write secrets, tokens, or PII into reports or artifacts; do not write outside allowed artifact directories; verify isolation boundaries before native execution.
+- Keep the skill advisory; DO NOT modify `review.xml`, `openspec/config.yaml`, XSD, `pre-commit`, or CI gates.
+
+## Using Your Tools
+- **Prefer Dedicated Tools:** use `read_file` (not `cat`/`head`/`tail`), `edit` (not `sed`/`awk`), `write_file` (not heredoc/`echo`), `glob` (not `find`/`ls`), `grep_search` (not `grep`/`rg`); use `run_shell_command` ONLY for terminal operations (`playwright-cli`, `git`, `bash` scripts) with the project root as the absolute `directory`.
+- **Parallel Tool Calls:** make all independent read-only tool calls in parallel; run mutations and dependent calls sequentially.
+- **File Paths:** always use absolute paths with file tools; resolve relative CLI paths from the project root.
+
+## Interaction Details
+- **Skill input shape:**
+  <good-example>
+  /qa-check lean QA-12 login redirects to a blank page after session expiry
+  </good-example>
+  <bad-example>
+  /qa-check --lean --formal ...
+  </bad-example>
+- **When blocked:** ask ONE focused question with options (`ask_user_question` when available); DO NOT guess `url`, `role`, `mode`, lane, semantics, or execution mode.
+
+# Final Reminder
+Your core function is browser-first QA with optional formal verification. NEVER read source code before the browser verdict and evidence are written to the report; NEVER let code cancel the browser verdict; NEVER treat a formal result as a guarantee beyond its stated model/semantics. Never assume file contents — use `read_file`. Keep output concise and factual, always close the headed Playwright session, and never write secrets to artifacts. Continue until the QA report (and the formal block when `lean`) is complete.
+`````
 
 #### Внешние навыки и инструменты (`CodeGuard`, `ocr`, `security-audit`, `playwright-cli`, `code-proof`)
 
 Все команды ниже выполняйте **из корня проекта** (относительные пути `.agents/skills/...` иначе уйдут не туда); фиксированные пути `/tmp/<name>` — одноразовые копии, при параллельных установках на общей машине замените их на `mktemp -d`.
 
-1. **CoSAI Project CodeGuard (только превентивные правила `skills/codeguard/`):**
+> **Почему `fetch --depth 1 origin <SHA>`, а не `clone --depth 1`:** shallow-клон без checkout берёт текущий HEAD ветки, то есть проверяемый в реестре коммит не фиксируется (проверено: `clone` даёт другой SHA). Fetch по полному SHA работает на GitHub (проверено на всех четырьмя пинами, включая коммит `security-audit`, который уже не является HEAD ветки) и качает только нужный коммит. Если апстрим garbage-collect’ит объект и fetch по SHA падает (`couldn't find remote ref`) — это сигнал о допуске: сверьтесь с `sources/repositories.md`, выберите доступный тег/коммит, перечитайте навык и обновите запись в реестре, а не молча ставьте HEAD. Требуется Git ≥ 2.5; короткое сокращение в `fetch` не работает — только полный 40-символьный SHA.
+
+1. **CoSAI Project CodeGuard (в апстриме — только превентивные правила `skills/codeguard/`; в проект ставим в `.agents/skills/codeguard/`):**
 
 ```bash
-# Рекомендуется фиксировать тег/SHA (например: --branch v2.0.0)
-git clone --depth 1 https://github.com/cosai-oasis/project-codeguard.git /tmp/project-codeguard
+# Фиксированный коммит (sources/repositories.md, источник 17). `--depth 1` без checkout
+# берёт текущий HEAD ветки, поэтому для воспроизводимости качаем именно SHA.
+# Лицензия CC-BY-4.0 лежит В КОРНЕ репозитория (skills/codeguard/ её не содержит) — копируем рядом со скиллом.
+PIN=219ab59b2eccf99f2763780dbbef90dceab097c6
+rm -rf /tmp/project-codeguard
+git init -q /tmp/project-codeguard
+git -C /tmp/project-codeguard remote add origin https://github.com/cosai-oasis/project-codeguard.git
+git -C /tmp/project-codeguard fetch --depth 1 origin "$PIN"
+git -C /tmp/project-codeguard checkout --detach FETCH_HEAD
+test "$(git -C /tmp/project-codeguard rev-parse HEAD)" = "$PIN" || { echo "FAIL: codeguard PIN не найден в апстриме"; exit 1; }
+mkdir -p .agents/skills
 rm -rf .agents/skills/codeguard
 cp -r /tmp/project-codeguard/skills/codeguard .agents/skills/codeguard
+cp /tmp/project-codeguard/LICENSE.md .agents/skills/codeguard/LICENSE.md
 rm -rf /tmp/project-codeguard
 
 ```
@@ -704,22 +869,36 @@ rm -rf /tmp/project-codeguard
 2. **Open CodeReview (`ocr`) в Delegation Mode:** (CLI ставится на Шаге 1; для `--format json` нужен `ocr` ≥ 1.9.0, для самого `ocr` — Git ≥ 2.41):
 
 ```bash
-# Для командной работы зафиксируйте конкретный tag/commit через --branch <tag>
-git clone --depth 1 https://github.com/alibaba/open-code-review.git /tmp/open-code-review
+# Закреплённый коммит (sources/repositories.md, источник 21) — fetch по SHA, а не HEAD ветки
+PIN=9cb5ae13aa2a842e0f03e5638e5ac2f00df56931
+rm -rf /tmp/open-code-review
+git init -q /tmp/open-code-review
+git -C /tmp/open-code-review remote add origin https://github.com/alibaba/open-code-review.git
+git -C /tmp/open-code-review fetch --depth 1 origin "$PIN"
+git -C /tmp/open-code-review checkout --detach FETCH_HEAD
+test "$(git -C /tmp/open-code-review rev-parse HEAD)" = "$PIN" || { echo "FAIL: ocr PIN не найден в апстриме"; exit 1; }
+mkdir -p .agents/skills
 rm -rf .agents/skills/open-code-review-delegate
 cp -r /tmp/open-code-review/skills/open-code-review-delegate .agents/skills/open-code-review-delegate
 rm -rf /tmp/open-code-review
 
 ```
 
-> Формат slash-команды `/open-code-review:delegate-review` появляется только при установке плагина `ocr` (Claude Code `/plugin marketplace add alibaba/open-code-review`; Copilot CLI `/plugins install ...`); в гайде и каркасе используется переносимый вариант — навык `open-code-review-delegate`, который читают все клиенты из `.agents/skills/`.
+> Формат slash-команды `/open-code-review:delegate-review` появляется только при установке плагина `ocr` (Claude Code `/plugin marketplace add alibaba/open-code-review`; Copilot CLI `/plugins install ...`); в гайде используется переносимый вариант — навык `open-code-review-delegate`, который читают все клиенты из `.agents/skills/`.
 
 3. **Cloudflare `security-audit` (`diff-review` + `unit-review`):**
 
 ```bash
-# Для командной работы зафиксируйте конкретный tag/commit через --branch <tag>
-git clone --depth 1 https://github.com/cloudflare/security-audit-skill.git /tmp/security-audit-skill
+# Закреплённый коммит (sources/repositories.md, источник 22) — fetch по SHA
+PIN=8304034de403082b389a20eeef0e19ad4bc2078c
+rm -rf /tmp/security-audit-skill
+git init -q /tmp/security-audit-skill
+git -C /tmp/security-audit-skill remote add origin https://github.com/cloudflare/security-audit-skill.git
+git -C /tmp/security-audit-skill fetch --depth 1 origin "$PIN"
+git -C /tmp/security-audit-skill checkout --detach FETCH_HEAD
+test "$(git -C /tmp/security-audit-skill rev-parse HEAD)" = "$PIN" || { echo "FAIL: security-audit PIN не найден в апстриме"; exit 1; }
 mkdir -p .agents/skills
+# -L разрешает симлинки, если они встречаются в каталоге навыка; для остальных установленных навыков симлинков не наблюдалось, хватает `cp -r`
 rm -rf .agents/skills/security-audit && cp -rL /tmp/security-audit-skill/skills/security-audit .agents/skills/security-audit
 rm -rf /tmp/security-audit-skill
 
@@ -727,11 +906,92 @@ rm -rf /tmp/security-audit-skill
 
 После установки выполните два разовых шага для точного `diff-review` без шума:
 
-* Сгенерируйте в корне проекта `THREAT-MODEL.md` (командой агенту `write a threat model file for this repository`) и проверьте его вручную — файл фиксирует реальных атакующих и границы доверия [[22](06_istochniki.md#src-22)]. Обязателен формат навыка (маркер `<!-- threat-model-format: 1 -->` под заголовком): разделы `## System`, `## Principals`, `## Assets`, `## Wanted`, `## Not wanted`, `## Validation`, `## Surfaces`, `## Global invariants`, где каждая поверхность — заголовок `### S1 <name>` со строкой `- paths: <glob>` — только по ним `diff-review` сопоставляет изменённые файлы с поверхностями (иначе все файлы попадают «unmapped», и surface-логика молча не работает); каждая `Wanted`-запись указывает на поверхность, каждый инвариант — на место enforcement. Скелет в правильном формате уже лежит в каркасе.
+* Сгенерируйте в корне проекта `THREAT-MODEL.md` (командой агенту `write a threat model file for this repository`) и проверьте его вручную — файл фиксирует реальных атакующих и границы доверия [[22](08_istochniki.md#src-22)]. Обязателен формат навыка (маркер `<!-- threat-model-format: 1 -->` под заголовком): разделы `## System`, `## Principals`, `## Assets`, `## Wanted`, `## Not wanted`, `## Validation`, `## Surfaces`, `## Global invariants`, где каждая поверхность — заголовок `### S1 <name>` со строкой `- paths: <glob>` — только по ним `diff-review` сопоставляет изменённые файлы с поверхностями (иначе все файлы попадают «unmapped», и surface-логика молча не работает); каждая `Wanted`-запись указывает на поверхность, каждый инвариант — на место enforcement. Скелет в правильном формате — ниже; создайте файл целиком и замените placeholder'ы фактическими данными проекта.
+
+```markdown
+# Threat model: <product / service name>
+<!-- threat-model-format: 1 -->
+
+Модель угроз для Cloudflare `security-audit` (`diff-review`, `unit-review`). Файл составлен в формате, который парсят навыки аудита: поверхности — заголовки `### S<n> <name>` со строками `paths:` (по ним изменённые файлы сопоставляются с поверхностями; файлы вне любых `paths:` помечаются «unmapped»). Замените все placeholder'ы фактическими данными проекта и проверьте файл вручную — модель угроз является входом для аудита, а не формальностью. Не более 250 строк; идентификаторы (`P1`, `A1`, `S1`, `I1`, `W1`, `N1`, `V1`, `G1`) стабильны — удалённые записи помечайте `(retired)`, не перенумеровывайте.
+
+## System
+
+Три–шесть строк: что за система и как её потребляют (сервис, библиотека, CLI, плагин, firmware), кто её эксплуатирует, какие части репозитория не поставляются (тесты, примеры, tooling).
+
+## Principals
+
+- P1 <неаутентифицированный посетитель>: достает публичные эндпоинты/файлы. Controls: <HTTP-запросы, загружаемые данные>. Trusted for: nothing.
+- P2 <аутентифицированный пользователь>: валидная сессия. Controls: <свои объекты, параметры API>. Trusted for: <операции от своего имени>.
+- P3 <оператор/администратор>: конфигурация и деплой. Trusted for: <управление>.
+- P4 <вредоносная зависимость / цепочка поставок>: код в lockfile и build-скриптах. Trusted for: nothing.
+
+## Assets
+
+- A1 <сессии и токены пользователей>: что получает атакующий при компрометации.
+- A2 <персональные данные>: <кто и как может их утечь>.
+- A3 <секреты и конфигурация>: <кража, подмена>.
+- A4 <целостность бизнес-данных>: <несанкционированная запись/изменение>.
+
+## Wanted
+
+- W1 <класс дефекта, который нужно находить: например «P2 читает или изменяет объекты другого P2 (IDOR) через <API>»>. Where: S1. Why: <одно предложение>.
+- W2 <например «выполнение произвольного кода P4 при сборке/установке»>. Where: S3. Why: ...
+- W3 <например «SSRF из <handler> во внутреннюю сеть/metadata-эндпоинт»>. Where: S2. Why: ...
+
+## Not wanted
+
+<!-- Пустой раздел корректен для первой версии. Добавляйте запись, только когда владелец документыально отказался от класса: -->
+- N1 <класс/поведение, по которому владельцы не действуют>. Reason: <accepted risk / trusted principal / handled elsewhere / does not ship>. Source: <документ или решение>.
+
+## Validation
+
+- V1 <что обязано показывать нахождение, прежде чем владельцы действуют: «нахождение называет запрос, principal и путь в обработчике»>.
+- V2 <как проверять в этом репозитории: тест-команда, харнесс, флаг сборки, где лежат примеры входных данных>.
+
+## Surfaces
+
+Замените globs на реальные пути проекта (каждый glob должен совпадать с существующими файлами, иначе план `unit-review` сообщит о несовпадении).
+
+### S1 HTTP API
+
+- paths: `src/api/**`, `src/server/**`
+- reached by: P1, P2
+- input: <данные, которые контролируют эти principal'ы, попадая сюда: тело запроса, query, заголовки, загружаемые файлы>
+- invariants:
+  - I1 <например «каждый обработчик под `/admin` вызывает `requireRole('admin')` до чтения тела»>. Enforced: `src/api/auth.ts` `requireRole`.
+  - I2 <ещё одна проверяемая инвариантка>. Enforced: `path` `symbol`.
+- sinks: <операции, которые причиняют вред плохим входом: запросы к БД, файловые записи, исходящие HTTP>
+
+### S2 Фоновые очереди и интеграции
+
+- paths: `src/workers/**`, `src/integrations/**`
+- reached by: P1 (через вебхуки), P4
+- input: <полезная нагрузка сообщений/вебхуков, ответы внешних API>
+- invariants:
+  - I3 <например «подпись вебхука проверяется до парсинга payload»>. Enforced: `path` `symbol`.
+- sinks: <...>
+
+### S3 Сборка и поставка
+
+- paths: `package.json`, `package-lock.json`, `Dockerfile`, `.github/**`, `.gitlab-ci.yml`
+- reached by: P4
+- input: <код зависимостей и build-скриптов>
+- invariants:
+  - I4 <например «CI ставит зависимости из lockfile (`npm ci`), секреты — только OIDC»>. Enforced: `.github/workflows/ci.yml` `steps`.
+- sinks: <выполнение кода зависимостей в CI/образе>
+
+## Global invariants
+
+- G1 <свойство, действующее поверх поверхностей: например «все исходящие запросы к внешним хостам идут через allowlist-клиент»>. Enforced: `path` `symbol`.
+
+## Baseline
+
+`baseline.json` создаётся первичным `unit-review` в изолированном контейнере или CI и хранится в приватном хранилище/артефактах CI, а не в публичном Git. `diff-review` запускается с `--baseline`, чтобы отсекать уже известные дефекты. Отчёты аудитов (`findings.json`, `review-result.json`, `*.sarif` и др.) внутрь репозитория не коммитятся — выводите их в игнорируемый `.tmp/security-audit/`.
+```
 
 * Запустите первичный `unit-review` (в изолированном контейнере или CI), чтобы получить `baseline.json` — далее `diff-review` будет отсекать уже известные дефекты и не заблокирует текущие задачи. Храните `baseline.json` и отчёты аудита в приватном хранилище/артефактах CI, а не в публичном Git; при размещении внутри репозитория выводите артефакты аудитов в игнорируемый scratchpad (например, `OUT=.tmp/security-audit/`) — корневые копии имён отчётов (`findings.json`, `review-result.json`, `*.sarif` и др.) также исключены в `.gitignore` (Шаг 8).
 
-* *(Опционально для CI — цикл Cisco Flywheel [[20]]:)* если `diff-review` или `unit-review` выявил повторяющуюся архитектурную уязвимость вашего проекта, оформите её как локальное правило (антипаттерн + безопасный паттерн + тест) в `.agents/skills/codeguard/` и проверьте как обычный PR.
+* *(Опционально для CI — цикл Cisco Flywheel [[20](08_istochniki.md#src-20)]:)* если `diff-review` или `unit-review` выявил повторяющуюся архитектурную уязвимость вашего проекта, оформите её как локальное правило (антипаттерн + безопасный паттерн + тест) в `.agents/skills/codeguard/` и проверьте как обычный PR.
 
 4. **Playwright CLI (`playwright-cli`)** — официальный навык для браузерной автоматизации (нужен `/qa-check`):
 
@@ -741,33 +1001,80 @@ playwright-cli install --skills=agents
 ls .agents/skills/playwright-cli/SKILL.md
 ```
 
-5. **`code-proof` (Lean 4, lane `breeze` и `flight`)** — внешний навык для `/qa-check lean`; фиксируйте коммит и не коммитьте тяжёлые каталоги `.lake/` и `lake-packages/`:
+5. **`code-proof` (Lean 4, lane `breeze` и `flight`)** — внешний навык для `/qa-check lean`; фиксируйте коммит и не коммитьте тяжёлые каталоги `.lake/` и `lake-packages/` (`.lake/` — апстримный gitignore; `lake-packages/` — собственное правило руководства):
 
 ```bash
-git clone --depth 1 https://github.com/facebookresearch/code-proof.git /tmp/code-proof
-git -C /tmp/code-proof rev-parse HEAD   # каркас зафиксирован на a9855841611852b50c570ee90a2f27e60556946c
+# Закреплённый коммит (sources/repositories.md, источник 77) — fetch по SHA; `--depth 1` + clone
+# без checkout забрал бы HEAD ветки, а не проверенный коммит
+PIN=a9855841611852b50c570ee90a2f27e60556946c
+rm -rf /tmp/code-proof
+git init -q /tmp/code-proof
+git -C /tmp/code-proof remote add origin https://github.com/facebookresearch/code-proof.git
+git -C /tmp/code-proof fetch --depth 1 origin "$PIN"
+git -C /tmp/code-proof checkout --detach FETCH_HEAD
+test "$(git -C /tmp/code-proof rev-parse HEAD)" = "$PIN" || { echo "FAIL: code-proof PIN не найден в апстриме"; exit 1; }
+mkdir -p .agents/skills
 rm -rf .agents/skills/code-proof
 cp -r /tmp/code-proof/skills/code-proof .agents/skills/code-proof
 rm -rf /tmp/code-proof
 ```
 
-> Каталоги внешних навыков не редактируются; версии, коммиты и происхождение — в `docs/third-party-skills.md` и `sources/repositories.md`. Для `code-proof` используются только `breeze` и `flight` (третий тяжёлый lane исключён).
+> Каталоги внешних навыков не редактируются; версии, коммиты и происхождение — в `docs/third-party-skills.md` (создаётся в п. 6 ниже) и `sources/repositories.md`. В `code-proof` три lane (`breeze`, `flight`, `cert`); каркас использует только `breeze` и `flight`: `cert` требует Linux x86_64 и каталога `proofcert/`, а его утверждения (отсутствие UB в `Csem`) не замещаются более узкими lane. Ограничение зафиксировано в Разделе 6.
 
-6. Обновите генерируемые навыки и симлинки OpenSpec (сторонние и `ovd-*` навыки клиенты читают напрямую из `.agents/skills/`, `openspec update` их не регистрирует):
+6. Создайте **`docs/third-party-skills.md`** — реестр происхождения, коммитов и лицензий внешних навыков. Он обязателен: протокол допуска (ниже) и правило 7 `AGENTS.md` требуют фиксировать коммит/версию, а `ovd-check-context-rot.mjs` иначе выдаёт `WARN [context-rot]: missing path "docs/third-party-skills.md"` (файл упомянут в `AGENTS.md`).
+
+```markdown
+<!-- docs/third-party-skills.md -->
+# Внешние навыки: происхождение и версии
+
+Содержимое каталогов `.agents/skills/codeguard/`, `.agents/skills/security-audit/`,
+`.agents/skills/open-code-review-delegate/`, `.agents/skills/code-proof/` и
+`.agents/skills/playwright-cli/` скачано из апстримов и **не редактировалось**. Обновление — повторная загрузка по закреплённому
+коммиту из таблицы, а не ручная правка файлов навыка.
+
+| Навык | Источник | Закреплённый коммит | Лицензия | Дата допуска |
+| :--- | :--- | :--- | :--- | :--- |
+| `codeguard` | cosai-oasis/project-codeguard → `skills/codeguard/` | `219ab59b2eccf99f2763780dbbef90dceab097c6` | CC-BY-4.0 (`LICENSE.md` скопирован в `.agents/skills/codeguard/`) | <дата> |
+| `security-audit` | cloudflare/security-audit-skill → `skills/security-audit/` | `8304034de403082b389a20eeef0e19ad4bc2078c` | по `LICENSE` апстрима | <дата> |
+| `open-code-review-delegate` | alibaba/open-code-review → `skills/open-code-review-delegate/` | `9cb5ae13aa2a842e0f03e5638e5ac2f00df56931` | по `LICENSE` апстрима | <дата> |
+| `code-proof` | facebookresearch/code-proof → `skills/code-proof/` (lane `breeze`/`flight`; `cert` не задействуется) | `a9855841611852b50c570ee90a2f27e60556946c` | Apache-2.0 с запретом обучения/оценки ML-моделей (уведомление в шапке `LICENSE`); внутри `proofcert/` — LGPL-2.1+ на переводы CompCert | <дата> |
+| `playwright-cli` | microsoft/playwright-cli (`@playwright/cli` 0.1.27, `install --skills=agents`) | `e21cc1fbaaff0f57dedc4e1a07f174978f729403` | Apache-2.0 | <дата> |
+
+Машинночитаемые закрепления `code-proof` (их читает `scripts/ovd/hooks/ovd-check-proofs.mjs`
+при проверке слепков `openspec/proofs/`):
+
+    lean-toolchain = <PINS.toml: [semantics].lean_toolchain, напр. leanprover/lean4:v4.35.0; в директивах INPUT.md — та же строка>
+    semantics = <PINS.toml: [semantics].source_commit>
+    breeze-lean = <PINS.toml: [breeze].leanified_hl_commit>
+
+Значения берутся из `skills/code-proof/PINS.toml` и `skills/code-proof/breeze/lean/SOURCE`
+закреплённого коммита; незаполненные плейсхолдеры (`<…>`) гейт пропускает. Теорема
+действует только для закреплённой ревизии семантики/снапшота, поэтому расхождение
+считается устареванием доказательства, а не мелочью ведения реестра. Обновление навыка —
+это новая загрузка по новому коммиту **и** синхронный перенос этих трёх строк.
+
+Навыки `openspec-*` — не сторонняя загрузка, а детерминированный вывод `openspec` CLI
+(обновление только `openspec update`). Полные URL и команды загрузки — в
+`sources/repositories.md` (руководство), команды установки — Шаг 5 `guide/03_vnedrenie.md`.
+```
+
+Заполните `<дата>` и при допуске нового навыка добавляйте строку (плюс `SHA-256`/`permalink` вердикта SafeSkill, если прогон делался).
+
+7. Обновите генерируемые навыки и симлинки OpenSpec (сторонние и `ovd-*` навыки клиенты читают напрямую из `.agents/skills/`, `openspec update` их не регистрирует):
 
 ```bash
 openspec update
 
 ```
 
-#### Допуск сторонних навыков и SafeSkill (опционально, Раздел 8)
+#### Допуск сторонних навыков и SafeSkill (опционально, Раздел 7)
 
-Любой новый сторонний навык перед добавлением в `.agents/skills/` проходит допуск (подробно — [8.2](08_bezopasnost.md#82-входной-контроль-навыков-safeskillio)):
+Любой новый сторонний навык перед добавлением в `.agents/skills/` проходит допуск (подробно — [7.2](07_bezopasnost.md#72-входной-контроль-навыков-safeskillio)):
 
 1. Зафиксировать происхождение: репозиторий/источник, коммит или версию, дату, SHA-256; запись — в `docs/third-party-skills.md`.
 2. Прочитать `SKILL.md` и **все** файлы навыка: скрипты, бинарники, referenced-документы, манифесты.
 3. Проверить сетевые вызовы (`curl`/`wget`/fetch), чтение `.env`, `~/.ssh`, `~/.aws`, переменных окружения, `eval`/shell/`child_process`, установку пакетов.
-4. Для **публичных/некорпоративных** навыков — опционально прогнать через SafeSkill.io (веб/API или `npx safeskill` вне репозитория) и приложить `sha256`/`permalink`/вердикт; для **приватного кода** загрузка в облако запрещена. SafeSkill.io — единственное явное исключение из принципа 1 (раздел 8).
+4. Для **публичных/некорпоративных** навыков — опционально прогнать через SafeSkill.io (веб/API или `npx safeskill` вне репозитория) и приложить `sha256`/`permalink`/вердикт; для **приватного кода** загрузка в облако запрещена. SafeSkill.io — единственное явное исключение из принципа 1 (раздел 7).
 5. При обновлении — сравнить diff с допущенной версией и проверить новые файлы/сетевые адреса.
 6. Записать решение о допуске; **никакой автоустановки** по ссылке или имени пакета — только фиксированный коммит/версия после проверки.
 
@@ -775,19 +1082,20 @@ Semgrep и OSV-Scanner — **не навыки**, а локальные CLI-ин
 
 ### Шаг 5а. Офлайн-копии источников (`sources/`)
 
-В репозитории руководства офлайн-копии всех источников Раздела 6 лежат в `sources/` (сводка — `sources/README.md`). При добавлении нового раздела (как Разделы 7–8) порядок такой:
+В репозитории руководства офлайн-копии всех источников Раздела 8 лежат в `sources/` (сводка — `sources/README.md`). При добавлении нового раздела (как Разделы 6–7) порядок такой:
 
-1. Скачайте новые PDF в `sources/papers/` и веб-страницы в `sources/pages/` (имена — `<номер>_<слаг>.<ext>`; для источника 82 — две копии: introduction и configuration/command-reference).
+1. Скачайте новые PDF в `sources/papers/` и веб-страницы в `sources/pages/` (имена — `<номер>_<слаг>.<ext>`; у источника 75 — 4 копии weekly, у 82 — две, у 110 — три; см. `sources/README.md`).
 2. Добавьте строки в таблицы `sources/README.md` и `sources/repositories.md` (для скиллов — репозиторий, зафиксированный коммит), обновите дату догрузки и счётчики.
-3. Внесите источники в `guide/06_istochniki.md` с уникальными якорями `<a id="src-N"></a>` и классом (`A`/`B`/`C`/`Инж.`); существующую нумерацию не сдвигайте.
+3. Внесите источники в `guide/08_istochniki.md` с уникальными якорями `<a id="src-N"></a>` и классом (`A`/`B`/`C`/`Инж.`); существующую нумерацию не сдвигайте.
 4. Проверьте целостность:
 
 ```bash
+shopt -s nullglob
 for f in sources/papers/*.pdf; do file "$f" | grep -q PDF || echo "BAD $f"; done
-grep -oE 'src-[0-9]+' guide/06_istochniki.md | sort | uniq -d   # пусто = якоря уникальны
+grep -oE 'src-[0-9]+' guide/08_istochniki.md | sort | uniq -d   # пусто = якоря уникальны
 ```
 
-> Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами → сверка версии/коммита → дословная перепроверка цифр → обновление `sources/README.md` и `guide/06_istochniki.md`. Если цифра не подтвердилась, правим утверждение в тексте руководства (например, `guide/07_qa_check.md`), а не источник.
+> Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами → сверка версии/коммита → дословная перепроверка цифр → обновление `sources/README.md` и `guide/08_istochniki.md`. Если цифра не подтвердилась, правим утверждение в тексте руководства (например, `guide/06_qa_check.md`), а не источник.
 
 ### Шаг 6. Создание `AGENTS.md` / `QWEN.md` и регламент аудита
 
@@ -806,14 +1114,14 @@ ln -s AGENTS.md QWEN.md
 2. **Search & AST:** Use `rg` (`grep_search`) for `REQ-XXX` and config lookups — `-F` for literal IDs (`rg -F "REQ-042"`); use `ast-grep` for structural code search.
 3. **Self-Debug on External Signals:** On any test failure or compiler/LSP error, first explain in writing what the code does and why the external signal (`test-trace.jsonl` / LSP) indicates a bug, then apply the minimal fix. Never retry blindly without a new external signal.
 4. **Context Isolation (Goldfish Gate):** After `/ovd-clarify` and `verdict=READY` in `review.xml`, start the `apply` phase in a fresh session (or isolated subagent) reading only `specs/`, `tasks.md`, and target code files. In the autonomous pipeline (`/openspec-feature`, guide §5) every stage agent starts with a clean context via workflow `agent()` — the rule is satisfied mechanically. For 1–2-file changes (guide §4.1) the fresh session may be skipped: the author fills `review.xml` with `verdict=READY`, while the mechanical gate (`xmllint` + `ovd-validate-review.mjs`) stays mandatory.
-5. **Targets & Merge Gate:** After each task block and before commit, confirm `BASE=$(git merge-base main HEAD 2>/dev/null || git merge-base master HEAD 2>/dev/null || echo HEAD); comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty, `RESIDUAL_CMD` returns 0 matches, and `TYPECHECK_CMD` + `TEST_CMD` pass.
+5. **Targets & Merge Gate:** After each task block and before commit, confirm `BASE=<resolve as scripts/ovd/hooks/pre-commit does: BASE_REF → commit before targets.txt appeared → merge-base with origin/main|origin/master|main|master → HEAD with warning>; comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } | LC_ALL=C sort -u)` is empty, `RESIDUAL_CMD` exits 1 (zero matches; exit 0 = residual found, exit >=2 = command error), and `TYPECHECK_CMD` + `TEST_CMD` pass.
 6. **Test Integrity:** Never rewrite existing assertions to pass broken code; if behavior intentionally changes, update `proposal.md` and `specs/` first.
-7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching reference file(s) (1-3, not the whole skill) in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode. Use local Semgrep/OSV-Scanner results as deterministic signals (guide §8) and route findings to `/ovd-fix-findings`. Before adding any third-party skill to `.agents/skills/`, admit it: pin the commit/version, read `SKILL.md` and every script, check network/secret access and the diff, record provenance in `docs/third-party-skills.md`; no auto-install and no cloud upload of private code.
+7. **Security Gate:** Before editing auth, crypto, SQL/DB, user input, file handling, API, or IaC code, read the matching reference file(s) (1-3, not the whole skill) in `.agents/skills/codeguard/`. After tasks and tests pass on security-relevant or medium/large changes, run `security-audit` in `diff-review` mode. Use local Semgrep/OSV-Scanner results as deterministic signals (guide §7) and route findings to `/ovd-fix-findings`. Before adding any third-party skill to `.agents/skills/`, admit it: pin the commit/version, read `SKILL.md` and every script, check network/secret access and the diff, record provenance in `docs/third-party-skills.md`; no auto-install and no cloud upload of private code.
 8. **Batched Read-Only Execution:** Run homogeneous read-only checks (REQ tracing, file inventory, spec-vs-code diff) as one generated script over CLI utilities; write transient logs to `.tmp/` (git-ignored) and target file lists ONLY to `openspec/changes/<id>/targets.txt`; print only discrepancies (target: 20 lines or fewer). Mutating and externally visible operations go through direct, individually confirmed calls — never inside a generated script loop.
-9. **Tool Output Contracts:** Parse tool and gate-script output strictly by the documented contracts (guide Step 8, "Output contracts" block); never guess field names, and never interpolate raw external text (tickets, logs, user input) into generated code — pass it via files or quoted argv.
+9. **Tool Output Contracts:** Parse tool and gate-script output strictly by the documented contracts (guide/03, Step 8, item 13 — output contracts); never guess field names, and never interpolate raw external text (tickets, logs, user input) into generated code — pass it via files or quoted argv.
 10. **Circuit Breaker on Unaccounted Scope:** During `apply`, if you discover ANY file or contract consumer requiring changes that is NOT listed in `openspec/changes/<id>/targets.txt`, STOP `apply` immediately without editing unlisted files and escalate to `/openspec-update-change` + `/ovd-goldfish-review`.
 11. **Browser-First QA Evidence:** For `/qa-check`, record the browser verdict and reproducible evidence BEFORE reading source code; code only explains an observed verdict. Never silently assume a low-confidence URL, role, or mode — ask one focused question. Run the `lean` variant only on explicit request; treat `replay.*` as an external signal for Self-Debug. Never claim "no issues" without evidence, and always close a headed Playwright session.
-12. **Selective Formal Proofs (`x-formal != none`):** Use `code-proof` only when `.openspec.yaml` sets `x-formal: breeze|flight` (Rule of Three YES: high bug cost + formalizable invariant + edge-case risk) or on explicit `/qa-check lean` — never for UI, styling, configs, or simple CRUD. When active, require `Trusted Boundary (TCB)` and `Explicitly Not Promised` in `design.md`, mark unproved assumptions in code with `// TRUSTED: ` plus boundary tests, run Mutation Check (1–2 mutants per key clause) only in `.tmp/mutation/`, never weaken a theorem silently (escalate `[SPEC_CONFLICT]`), and never delete unit tests based on a `breeze` model proof.
+12. **Selective Formal Proofs (`x-formal != none`):** Use `code-proof` only when `.openspec.yaml` sets `x-formal: breeze|flight` (Rule of Three YES: high bug cost + formalizable invariant + edge-case risk) or on explicit `/qa-check lean` — never for UI, styling, configs, or simple CRUD. When active, require `Trusted Boundary (TCB)` and `Explicitly Not Promised` in `design.md`, mark unproved assumptions in code with `// TRUSTED: ` plus boundary tests. Run the spec-discrimination check in `.tmp/mutation/` only: copy the whole `Verify*.lean`, mutate ONE point of the encoded program (`prog`) in that copy, keep the spec unchanged, and retry the theorem — a surviving mutant means `WEAK_SPEC` (no `Proven`). Mutating a copy of the source does not test the spec at all, and editing the frozen region breaks the freeze hash; mutant compiles count toward the 25-compile budget. Never weaken a theorem silently (escalate `[LEAN-SPEC-CONFLICT]`, distinct from `[SPEC_CONFLICT]` for contradictions inside `openspec/specs/`), and never delete unit tests based on a `breeze` model proof.
 ```
 
 **Регламент аудита `AGENTS.md` / `QWEN.md` *(раз в неделю или после каждого спринта)*:**
@@ -826,9 +1134,34 @@ ln -s AGENTS.md QWEN.md
 
 ### Шаг 7. Настройка структурных AST-привязок (`ast-grep`)
 
-> **Граница с Semgrep (Раздел 8).** `openspec/ast-rules/*.yml` — это привязки **спек-код**: позитивные/негативные проверки существования символов и дрейфа `REQ-XXX` (обрабатываются `ovd-check-ast-rules.mjs`). `openspec/semgrep-rules/*.yml` — **безопасностные паттерны** Semgrep (taint/sink, запрещённые API, секреты), запускаемые отдельно (`semgrep scan --config openspec/semgrep-rules/ --error`). Не смешивайте каталоги и не заменяйте ast-привязки Semgrep-правилами: у них разные контракты и коды возврата.
+> **Граница с Semgrep (Раздел 7).** `openspec/ast-rules/*.yml` — это привязки **спек-код**: позитивные/негативные проверки существования символов и дрейфа `REQ-XXX` (обрабатываются `ovd-check-ast-rules.mjs`). `openspec/semgrep-rules/*.yml` — **паттерны безопасности** Semgrep (taint/sink, запрещённые API, секреты), запускаемые отдельно (`semgrep scan --config openspec/semgrep-rules/ --error --metrics=off --disable-version-check`). Не смешивайте каталоги и не заменяйте ast-привязки Semgrep-правилами: у них разные контракты и коды возврата.
 
-1. Создайте шаблон правила `openspec/ast-rules/auth-service.yml.example` *(создавайте под реальные критичные символы проекта; обязательно указывайте `files:` и `severity: hint`)*:
+1. Создайте **`openspec/ast-rules/README.md`** (каталог существует до первого правила; `*.example` намеренно не сканируются `ovd-check-ast-rules.mjs`, который читает только `*.yml`/`*.yaml`):
+
+```markdown
+<!-- openspec/ast-rules/README.md -->
+# Структурные AST-привязки
+
+Каждый `*.yml` / `*.yaml` здесь проверяет `scripts/ovd/hooks/ovd-check-ast-rules.mjs`
+в `pre-commit` (`--warn`) и в CI (`--strict`).
+
+Два класса правил:
+
+- **Позитивные (якоря):** правило обязано давать ≥ 1 совпадения, иначе `WARN` локально /
+  `DRIFT` + `exit 1` в CI — спека разошлась с кодом (символ переименован или удалён).
+- **Негативные (запреты миграций):** совпадений быть не должно. Негативность объявляется
+  конвенцией, а не полем ast-grep (в rule-schema поля `max_matches` нет): имя файла
+  `forbid-*.yml` ИЛИ строка `# max_matches: 0` в файле.
+
+Правила: создавайте файлы под реальные критичные символы проекта; обязательно указывайте
+`files:` (иначе правило сканирует весь репозиторий и замедляет хук); используйте
+`severity: hint` (`error` ломает семантику дрейф-отчёта); при изменении сигнатуры или
+местоположения символа обновляйте правило в том же change.
+
+Проверка вручную: `ast-grep scan --rule openspec/ast-rules/<file>.yml --json=compact`.
+```
+
+2. Создайте шаблон правила `openspec/ast-rules/auth-service.yml.example` *(создавайте под реальные критичные символы проекта; обязательно указывайте `files:` и `severity: hint`)*:
 
 ```yaml
 id: auth-service-ast-rule
@@ -845,7 +1178,7 @@ rule:
 
 ```
 
-Суффикс `.example` намеренный: `ovd-check-ast-rules.mjs` читает только `*.yml` / `*.yaml`, поэтому каркас проходит гейты до появления реального кода. Скопируйте шаблон под свой проект и замените `files:` и `regex`:
+Суффикс `.example` намеренный: `ovd-check-ast-rules.mjs` читает только `*.yml` / `*.yaml`, поэтому заготовка проходит гейты до появления реального кода. Скопируйте шаблон под свой проект и замените `files:` и `regex`:
 
 ```bash
 cp openspec/ast-rules/auth-service.yml.example openspec/ast-rules/auth-service.yml
@@ -872,7 +1205,7 @@ rule:
 
 Позитивное правило с нулём совпадений = дрейф привязки (символ переименован/удалён); негативное правило с ненулём совпадений = миграция не завершена. Локально оба случая печатают `WARN`, в CI (`--strict`) — `DRIFT` и `exit 1`.
 
-2. Создайте скрипт `scripts/ovd/hooks/ovd-check-ast-rules.mjs`:
+3. Создайте скрипт `scripts/ovd/hooks/ovd-check-ast-rules.mjs`:
 
 ```js
 import fs from 'node:fs';
@@ -898,6 +1231,9 @@ const files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.yml') || f.endsW
 for (const file of files) {
   const rulePath = path.join(rulesDir, file);
   const ruleContent = fs.readFileSync(rulePath, 'utf8');
+  // `severity` — ключ ВЕРХНЕГО УРОВНЯ правила: форма со списком (`rules:` → `- severity: …`) или
+  // отступ ast-grep отклоняет сам (exit != 0), и ниже это даёт FAIL [ast-rule]: ast-grep error —
+  // то есть проверка не «проглатывает» такое правило молча. Регулярка намеренно без отступа.
   const severities = [...ruleContent.matchAll(/^severity:\s*['"]?([A-Za-z_]+)['"]?\s*$/gm)].map(m => m[1].toLowerCase());
   if (severities.some(s => s !== 'hint')) {
     console.error(`FAIL [ast-rule ${file}]: only severity: hint is allowed (severity: error makes ast-grep scan exit non-zero on matches and breaks drift reporting; warning/info exit 0 but are skipped by consumers of --json); found: ${severities.join(', ')}`);
@@ -910,7 +1246,8 @@ for (const file of files) {
       shell: process.platform === 'win32'
     });
   } catch (e) {
-    if (e.code === 'ENOENT') {
+    const notFound = e.code === 'ENOENT' || /not recognized|не является/i.test(String(e.stderr || e.message));
+    if (notFound) {
       console.error('FAIL: ast-grep not found in PATH (install via brew install ast-grep or npm i -g @ast-grep/cli)');
       process.exit(1);
     }
@@ -945,7 +1282,37 @@ if (hasDrift) process.exit(1);
 
 ### Шаг 8. Скрипты гейтов, XSD-схема и `pre-commit` хук
 
-1. Добавьте в `.gitignore`:
+1. Создайте README-заглушки каталогов, которые должны попасть в git до появления первого содержимого (`openspec/specs/` и `openspec/changes/` заполняются позже — specs после archive, changes после первого propose):
+
+```markdown
+<!-- openspec/specs/README.md -->
+# openspec/specs
+
+Спецификации системы после `openspec archive`: `openspec/specs/<capability>/spec.md`.
+
+Каталог создаётся при инициализации проекта (`openspec init --scope project`) и заполняется
+автоматически при слиянии дельт из `openspec/changes/<id>/specs/`.
+```
+
+```markdown
+<!-- openspec/changes/README.md -->
+# openspec/changes
+
+Активные изменения. Каждый change — отдельный каталог:
+
+    openspec/changes/<change-id>/
+    ├── .openspec.yaml      # schema: intent-driven (+ skip_specs: true для changes без дельт)
+    ├── proposal.md         # parent_epic: <id|null>
+    ├── specs/              # REQ-XXX + delta Scenarios
+    ├── review.xml          # только для intent-driven
+    └── tasks.md            # + Coverage Map для средних и крупных задач
+
+Change создаёт агент по чату: `/openspec-propose <id>`; навыки внутри вызывают
+`openspec new change <id> [--schema …]` — в терминале это выполнять не нужно.
+Единственная схема гайда — `intent-driven` (для docs/tooling change без дельт — поле `skip_specs: true`).
+```
+
+2. Добавьте в `.gitignore`:
 
 ```text
 test-trace*.jsonl
@@ -980,10 +1347,9 @@ lake-packages/
 .qwen/tmp/
 qa-explore/auth-*.json
 qa-explore/screenshots/
-.tmp/qa-explore/
 ```
 
-2. Создайте **`scripts/ovd/hooks/ovd-review.xsd`**:
+3. Создайте **`scripts/ovd/hooks/ovd-review.xsd`**:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -1052,7 +1418,7 @@ qa-explore/screenshots/
 </xs:schema>
 ```
 
-3. Создайте **`scripts/ovd/hooks/ovd-validate-review.mjs`**:
+4. Создайте **`scripts/ovd/hooks/ovd-validate-review.mjs`**:
 
 ```js
 import fs from 'node:fs';
@@ -1069,7 +1435,7 @@ function listMarkdownFiles(dir) {
   return out;
 }
 
-// По контракту openspec status --all --json (agent-contract §4.4): load-invalid change contributes
+// По контракту openspec status --all --json (OpenSpec docs/agent-contract.md §4.4 — source 117 of the guide): load-invalid change contributes
 // { changeName, status:[diagnostics] } (no artifacts array), the sweep continues and exits 1
 // with a valid envelope on stdout. Ненулевой exit ≠ поломка CLI (кроме ENOENT).
 function getStatusAll() {
@@ -1080,7 +1446,8 @@ function getStatusAll() {
       shell: process.platform === 'win32'
     });
   } catch (e) {
-    if (e.code === 'ENOENT') {
+    const notFound = e.code === 'ENOENT' || /not recognized|не является/i.test(String(e.stderr || e.message));
+    if (notFound) {
       console.error('FAIL: openspec CLI not found in PATH');
       process.exit(1);
     }
@@ -1114,6 +1481,8 @@ function isNonCodeFile(filePath) {
     filePath.startsWith('.cursor/') ||
     filePath.startsWith('.github/') ||
     filePath.startsWith('docs/') ||
+    // QA-отчёты /qa-check коммитятся как evidence (Раздел 6.7) — это не код фичи
+    (filePath.startsWith('qa-explore/reports/') && filePath.endsWith('.md')) ||
     ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore', 'README.md', 'THREAT-MODEL.md', 'LICENSE'].includes(filePath)
   );
 }
@@ -1124,7 +1493,8 @@ if (!fs.existsSync('openspec') && !fs.existsSync('.git')) {
 }
 
 const changesDir = 'openspec/changes';
-if (!fs.existsSync(changesDir)) process.exit(0);
+// Раннего выхода при отсутствии каталога нет: getStatusAll() вызывает CLI напрямую,
+// а staged-код без активного change должен попасть на fail-closed ветку ниже.
 
 let stagedFiles;
 try {
@@ -1182,8 +1552,10 @@ for (const entry of targetChanges) {
 
   const propPath = path.join(dir, 'proposal.md');
   if (fs.existsSync(propPath)) {
+    // `^[ \t]*` — ключ может быть сдвинут (пустая строка/отступ в front-matter); без этого
+    // parent_epic молча не читается и проверка «родитель существует» не выполняется вовсе
     const rawParent = fs.readFileSync(propPath, 'utf8')
-      .match(/^parent_epic:\s*([^#\n]+)/m)?.[1]?.trim();
+      .match(/^[ \t]*parent_epic:\s*([^#\n]+)/m)?.[1]?.trim();
     const parentEpic = rawParent?.replace(/^['"]|['"]$/g, '');
     if (parentEpic && parentEpic !== 'null') {
       const activeProp = path.join(changesDir, parentEpic, 'proposal.md');
@@ -1206,10 +1578,23 @@ for (const entry of targetChanges) {
   const tasksPath = path.join(dir, 'tasks.md');
   if (fs.existsSync(propPath)) {
     const propText = fs.readFileSync(propPath, 'utf8');
-    const impactSection = propText.match(/## Impact Map[^\n]*\n([\s\S]*?)(?:\n## |$)/)?.[1] || '';
+    // Берём ВСЕ секции `## Impact Map`: вторая таблица с тем же заголовком не должна ускользать
+    // от гейта (иначе её create/update/migrate-узлы не требуются ни в tasks.md, ни в review.xml).
+    const impactSections = [];
+    const headingRe = /^## Impact Map[^\n]*/gm;
+    let heading;
+    while ((heading = headingRe.exec(propText)) !== null) {
+      const rest = propText.slice(heading.index + heading[0].length);
+      const next = rest.search(/^## /m);
+      impactSections.push(next === -1 ? rest : next > 0 ? rest.slice(0, next) : '');
+      if (headingRe.lastIndex <= heading.index) headingRe.lastIndex = heading.index + heading[0].length;
+    }
+    if (impactSections.length > 1) {
+      console.warn(`WARN [impact-map ${entry}]: ${impactSections.length} секции «## Impact Map» в proposal.md — объедините их в одну`);
+    }
     const requiredFiles = new Set();
 
-    for (const line of impactSection.split('\n')) {
+    for (const line of impactSections.join('\n').split('\n')) {
       if (!line.trim().startsWith('|') || line.includes(':---')) continue;
       const trimmedRow = line.trim().replace(/^\|/, '').replace(/\|$/, '');
       const cols = trimmedRow.split(/(?<!\\)\|/).map(c => c.trim());
@@ -1220,7 +1605,8 @@ for (const entry of targetChanges) {
       }
       const action = cols[3].replace(/^`|`$/g, '').trim();
       if (/^(create|update|migrate)$/i.test(action)) {
-        const fileRef = cols[1].replace(/^`|`$/g, '').replace(/:\d+(?:-\d+)?$/, '').trim();
+        // `\|` — экранированная вертикальная черта внутри ячейки: снимаем escape после split
+        const fileRef = cols[1].replace(/^`|`$/g, '').replace(/\\\|/g, '|').replace(/:\d+(?:-\d+)?$/, '').trim();
         if (fileRef && !fileRef.startsWith('<')) requiredFiles.add(fileRef);
       }
     }
@@ -1259,7 +1645,8 @@ for (const entry of targetChanges) {
   try {
     execFileSync('xmllint', ['--noout', '--schema', 'scripts/ovd/hooks/ovd-review.xsd', reviewPath], { stdio: 'inherit' });
   } catch (e) {
-    if (e.code === 'ENOENT') {
+    const notFound = e.code === 'ENOENT' || /not recognized|не является/i.test(String(e.stderr || e.message));
+    if (notFound) {
       console.error('FAIL: xmllint not found in PATH (install libxml2-utils / libxml2)');
     } else {
       console.error(`FAIL [${entry}]: review.xml failed XSD validation against scripts/ovd/hooks/ovd-review.xsd`);
@@ -1269,8 +1656,8 @@ for (const entry of targetChanges) {
 
   const rawXml = fs.readFileSync(reviewPath, 'utf8');
   const cleanXml = rawXml.replace(/<!--[\s\S]*?-->/g, '');
-  const status = cleanXml.match(/<review\b[^>]*status=["'](READY|NEEDS_REVISION)["']/)?.[1];
-  const verdict = cleanXml.match(/<verdict>(READY|NEEDS_REVISION)<\/verdict>/)?.[1];
+  const status = cleanXml.match(/<review\b[^>]*status=["']\s*(READY|NEEDS_REVISION)\s*["']/)?.[1];
+  const verdict = cleanXml.match(/<verdict>\s*(READY|NEEDS_REVISION)\s*<\/verdict>/)?.[1];
 
   if (!status || status !== verdict) {
     console.error(`FAIL [${entry}]: status (${status}) != verdict (${verdict})`);
@@ -1287,7 +1674,7 @@ for (const entry of targetChanges) {
 
   const reqTags = [...cleanXml.matchAll(/<requirement\b([^>]*)>/g)].map(m => m[1]);
   // Пустой review.xml — покрытие «вакуумно истинно» (vacuous coverage), гейт не должен пропускать такой READY
-  if (verdict === 'READY' && reqTags.length === 0 && !skipSpecs) {
+  if (verdict === 'READY' && reqTags.length === 0) {
     console.error(`FAIL [${entry}]: verdict=READY with zero <requirement> elements (vacuous coverage); changes without spec deltas must set skip_specs: true`);
     process.exit(1);
   }
@@ -1304,7 +1691,7 @@ for (const entry of targetChanges) {
       process.exit(1);
     }
   }
-  if (verdict === 'READY' && reqTags.some(attrs => /\bcovered=["'](false|0)["']/.test(attrs))) {
+  if (verdict === 'READY' && reqTags.some(attrs => /\bcovered=["']false["']/.test(attrs))) {
     console.error(`FAIL [${entry}]: verdict=READY is invalid when uncovered requirements exist (covered="false")`);
     process.exit(1);
   }
@@ -1329,24 +1716,37 @@ for (const entry of targetChanges) {
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/```[\s\S]*?```/g, '');
       let section = '';
+      let headingIds = 0;
       for (const line of cleanSpec.split('\n')) {
         const h = line.match(/^##\s+(.*)$/);
         if (h) { section = h[1].trim().toUpperCase(); continue; }
-        const isRemovedReq = section.startsWith('REMOVED') && /^###\s+Requirement:/i.test(line);
-        const isRenamedFrom = section.startsWith('RENAMED') && /^(?:-\s*FROM:\s*`?)?###\s+Requirement:/i.test(line);
+        // REQ-ID объявляется ТОЛЬКО в заголовке требования (и в `- FROM:`/`- TO:` секции RENAMED).
+        // Произвольный текст спеки (пояснения, примеры, ссылки на другие спеки) не создаёт
+        // требование: иначе вступительная фраза шаблона или упоминание REQ из другой capability
+        // требовали бы покрытия в review.xml этого change.
+        const isHeading = /^###\s+Requirement:/i.test(line);
+        const isRenamedPair = section.startsWith('RENAMED') && /^-\s*(FROM|TO):\s*/i.test(line);
+        if (!isHeading && !isRenamedPair) continue;
+        const isRetired = section.startsWith('REMOVED') || (section.startsWith('RENAMED') && /^-\s*FROM:/i.test(line));
         for (const m of line.matchAll(reqIdRe)) {
+          headingIds++;
           specReqs.add(m[1]);
-          if (isRemovedReq || isRenamedFrom) {
-            retiredReqs.add(m[1]);
-          }
+          if (isRetired) retiredReqs.add(m[1]);
           if (!xmlReqIds.has(m[1])) {
             console.error(`FAIL [${entry}]: ${m[1]} from specs/ is not covered by <requirement> in review.xml`);
             process.exit(1);
           }
         }
       }
+      // Регрессия против тихого ослабления гейта: REQ-ID есть в тексте, но ни один не объявлен
+      // заголовком — требование не формализовано, покрытие нельзя проверить.
+      if (headingIds === 0 && reqIdRe.test(cleanSpec)) {
+        console.error(`FAIL [${entry}]: specs/ mentions REQ-XXX only in prose — every requirement must be declared as "### Requirement: REQ-XXX <title>"`);
+        process.exit(1);
+      }
+      reqIdRe.lastIndex = 0;
     }
-    if (specReqs.size === 0 && !skipSpecs) {
+    if (specReqs.size === 0) {
       console.error(`FAIL [${entry}]: specs/ contains no REQ-XXX identifiers (set skip_specs: true if no deltas)`);
       process.exit(1);
     }
@@ -1372,7 +1772,7 @@ for (const entry of targetChanges) {
 }
 ```
 
-4. Создайте **`scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`** *(переменная `TEST_JUNIT_XML` опциональна)*:
+5. Создайте **`scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`** *(переменная `TEST_JUNIT_XML` опциональна)*:
 
 ```js
 import fs from 'node:fs';
@@ -1444,7 +1844,7 @@ const onSignal = sig => {
   // запись провала по контракту guide/03 создаём здесь, exit_code всегда int
   const exitCode = sig === 'SIGINT' ? 130 : 143;
   try {
-    fs.writeFileSync(traceFile, JSON.stringify({
+    fs.appendFileSync(traceFile, JSON.stringify({
       test_id: 'test-suite',
       status: 'FAIL',
       exit_code: exitCode,
@@ -1541,7 +1941,7 @@ child.on('close', code => {
 });
 ```
 
-5. Создайте **`scripts/ovd/hooks/ovd-check-context-rot.mjs`**:
+6. Создайте **`scripts/ovd/hooks/ovd-check-context-rot.mjs`**:
 
 ```js
 import fs from 'node:fs';
@@ -1573,12 +1973,348 @@ for (const file of ['AGENTS.md', 'CLAUDE.md', 'QWEN.md']) {
 }
 ```
 
-6. Создайте шаблон **`openspec/project-checks.env.example`** (карта файлов из Раздела 3; `pre-commit` и CI читают его копию `openspec/project-checks.env`) и скопируйте его под свой проект:
+7. Создайте **`scripts/ovd/hooks/ovd-check-proofs.mjs`** (гейт свежести `openspec/proofs/`; запуск — вручную или отдельным job в CI (см. Раздел 5.4); в `pre-commit` НЕ вызывается — `lake`-прогоны слишком медленны) и каталог `openspec/proofs/` с README-заглушкой:
+
+```markdown
+<!-- openspec/proofs/README.md -->
+# openspec/proofs
+
+Git-tracked слепки **долгоживущих** доказательств `x-formal: breeze|flight`.
+Разрешены только лёгкие текстовые файлы: `INPUT.md`, `Verify*.lean`, `LEDGER*.md`,
+`REPORT.md`. Запрещено коммитить `.lake/`, `lake-packages/`, `replay.*`, копии
+исходников и секреты — они остаются в игнорируемом `.code-proof/` (Раздел 6.8).
+
+Каждый каталог `<module>/` содержит `INPUT.md` с машинной директивой (одна строка или перенос внутри HTML-комментария):
+
+    <!-- ovd-proof: source=<путь-в-репозитории> sha256=<64-hex> lane=breeze|flight
+                 semantics=wp|sc|wp,sc toolchain=<lean-toolchain> pins=<ревизия>
+                 frozen=<hash>|pinned=<имя-theorem> -->
+
+Обязательны `source`, `sha256`, `lane`, `toolchain`, `pins`; для `breeze` — ещё
+`semantics` и `frozen` (хеш из `## Frozen` в `LEDGER*.md`), для `flight` — `pinned`
+(имя утверждения из `pinned/Pinned/Challenge.lean`). `pins` — ревизия `semantics/`
+для `flight` и вендорного снапшота `breeze/lean` для `breeze`. Их сверяют с реестром
+`docs/third-party-skills.md`, где зафиксированы строки вида
+`lean-toolchain = …`, `semantics = …`, `breeze-lean = …`. Свежесть проверяет
+`scripts/ovd/hooks/ovd-check-proofs.mjs` в CI: смена `sha256` исходника, несовпадение
+`toolchain` или `pins` с реестром означает, что слепок больше не описывает текущее
+окружение доказательства (теорема `flight` действует только для закреплённой ревизии
+семантики, `breeze` — только для своего снапшота).
+```
+
+```js
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+
+const ROOT = 'openspec/proofs';
+if (!fs.existsSync(ROOT)) process.exit(0);
+const mods = fs.readdirSync(ROOT, { withFileTypes: true })
+  .filter(e => e.isDirectory())
+  .map(e => e.name)
+  .sort();
+if (mods.length === 0) process.exit(0);
+
+let failed = false;
+const fail = (msg) => { console.error(msg); failed = true; };
+const sha256 = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+const REF_RE = /<!--\s*ovd-proof:([\s\S]*?)-->/g;
+const REG_PATH = 'docs/third-party-skills.md';
+const REG_KEYS = ['lean-toolchain', 'semantics', 'breeze-lean'];
+const registry = fs.existsSync(REG_PATH)
+  ? Object.fromEntries([...fs.readFileSync(REG_PATH, 'utf8')
+      .matchAll(new RegExp(`^\\s*(${REG_KEYS.join('|')})\\s*=\\s*(\\S+)\\s*$`, 'gm'))]
+      .map(([, k, v]) => [k, v]))
+  : {};
+const filled = (v) => Boolean(v) && !v.startsWith('<');
+
+for (const mod of mods) {
+  const dir = path.join(ROOT, mod);
+  const files = fs.readdirSync(dir);
+  const missing = [];
+  if (!fs.existsSync(path.join(dir, 'INPUT.md'))) missing.push('INPUT.md');
+  if (!fs.existsSync(path.join(dir, 'REPORT.md'))) missing.push('REPORT.md');
+  if (!files.some(f => /^Verify.*\.lean$/.test(f))) missing.push('Verify*.lean');
+  if (!files.some(f => /^LEDGER.*\.md$/.test(f))) missing.push('LEDGER*.md');
+  if (missing.length) fail(`FAIL [proof-audit ${mod}]: missing required artifact(s): ${missing.join(', ')}`);
+
+  const forbidden = files.filter(f => f === '.lake' || f === 'lake-packages' || f.startsWith('replay.'));
+  if (forbidden.length) fail(`FAIL [proof-audit ${mod}]: forbidden artifact(s): ${forbidden.join(', ')}`);
+
+  const inputPath = path.join(dir, 'INPUT.md');
+  if (!fs.existsSync(inputPath)) continue;
+  const refs = [...fs.readFileSync(inputPath, 'utf8').matchAll(REF_RE)].map(m => {
+    const attrs = {};
+    for (const kv of m[1].trim().split(/\s+/)) {
+      const i = kv.indexOf('=');
+      if (i > 0) attrs[kv.slice(0, i)] = kv.slice(i + 1);
+    }
+    return attrs;
+  });
+  if (refs.length === 0) {
+    fail(`FAIL [proof-audit ${mod}]: INPUT.md has no ovd-proof directive`);
+    continue;
+  }
+  for (const ref of refs) {
+    const required = ['source', 'sha256', 'lane', 'toolchain', 'pins'];
+    if (ref.lane === 'breeze') required.push('semantics', 'frozen');
+    if (ref.lane === 'flight') required.push('pinned');
+    const absent = required.filter(k => !ref[k]);
+    if (absent.length) {
+      fail(`FAIL [proof-audit ${mod}]: ovd-proof directive missing attribute(s): ${absent.join(', ')}`);
+      continue;
+    }
+    if (ref.lane !== 'breeze' && ref.lane !== 'flight') {
+      fail(`FAIL [proof-audit ${mod}]: unknown lane: ${ref.lane}`);
+      continue;
+    }
+    if (ref.lane === 'breeze' && !['wp', 'sc', 'wp,sc'].includes(ref.semantics)) {
+      fail(`FAIL [proof-audit ${mod}]: unknown semantics: ${ref.semantics}`);
+      continue;
+    }
+    const { source, sha256: expected } = ref;
+    if (source.includes('\\') || path.isAbsolute(source) || source.split('/').includes('..')) {
+      fail(`FAIL [proof-audit ${mod}]: source must be a repo-relative POSIX path: ${source}`);
+      continue;
+    }
+    if (!fs.existsSync(source)) {
+      fail(`FAIL [proof-audit ${mod}]: source not found: ${source}`);
+      continue;
+    }
+    const actual = sha256(source);
+    if (actual !== expected.toLowerCase()) {
+      fail(`FAIL [proof-stale ${mod}]: ${source} changed (expected ${expected}, got ${actual})`);
+    }
+    if (filled(registry['lean-toolchain']) && filled(ref.toolchain) && ref.toolchain !== registry['lean-toolchain']) {
+      fail(`FAIL [proof-drift ${mod}]: lean-toolchain ${ref.toolchain} != docs/third-party-skills.md ${registry['lean-toolchain']}`);
+    }
+    const pinKey = ref.lane === 'flight' ? 'semantics' : 'breeze-lean';
+    if (filled(registry[pinKey]) && filled(ref.pins) && ref.pins !== registry[pinKey]) {
+      fail(`FAIL [proof-drift ${mod}]: ${pinKey} ${ref.pins} != docs/third-party-skills.md ${registry[pinKey]}`);
+    }
+  }
+}
+if (failed) process.exit(1);
+```
+
+8. Создайте **`scripts/ovd/hooks/ovd-stop-gate.sh`** (Stop-хук Qwen Code, Раздел 5.4) — не отпускает агента, пока гейты активного change не зелёные:
+
+```bash
+#!/usr/bin/env bash
+# Stop-хук Qwen Code (hooks.md, событие Stop): не даёт агенту завершить ход,
+# пока детерминированные гейты активного change не зелёные.
+# exit 2 + reason в stderr = «продолжай работать»; cap повторных блоков — 8
+# (QWEN_CODE_STOP_HOOK_BLOCK_CAP), после него ход завершается принудительно.
+# Подключение — в settings.json (путь от $QWEN_PROJECT_DIR, иначе сессия из подкаталога не найдёт скрипт):
+# {"hooks":{"Stop":[{"hooks":[{"type":"command","command":"bash \"$QWEN_PROJECT_DIR/scripts/ovd/hooks/ovd-stop-gate.sh\""}]}]}}
+set -uo pipefail
+cd "${QWEN_PROJECT_DIR:-.}" || exit 0               # все относительные пути ниже — от корня проекта
+
+CHANGE_ID="${OPENSPEC_CHANGE:-}"
+[ -n "$CHANGE_ID" ] || exit 0                      # нет активного change — не мешаем
+[ -d "openspec/changes/$CHANGE_ID" ] || exit 0
+
+# Тот же источник TEST_CMD, что у pre-commit и apply-loop: если переменная не задана
+# реальным окружением, подтягиваем её из env-файла (окружение имеет приоритет).
+if [ -z "${TEST_CMD:-}" ] && [ -f "openspec/project-checks.env" ]; then
+  set -a; source "openspec/project-checks.env"; set +a   # shellcheck disable=SC1091
+fi
+
+FAIL=""
+node scripts/ovd/hooks/ovd-validate-review.mjs >/dev/null 2>&1 || FAIL="$FAIL validate-review"
+if [ -f "openspec/changes/$CHANGE_ID/tasks.md" ] \
+   && grep -qE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' "openspec/changes/$CHANGE_ID/tasks.md"; then
+  FAIL="$FAIL unchecked-tasks"
+fi
+if [ -n "${TEST_CMD:-}" ] && ! node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs >/dev/null 2>&1; then
+  FAIL="$FAIL tests"
+fi
+
+if [ -n "$FAIL" ]; then
+  echo "STOP-GATE: change '$CHANGE_ID' не завершён:$FAIL — примени Self-Debug по внешнему сигналу (AGENTS.md rule 3), затем закончи работу. Архивацию не запускай." >&2
+  exit 2
+fi
+exit 0
+```
+
+9. Создайте **`scripts/ovd/ovd-run-apply-loop.sh`** (fallback-цикл apply для клиентов без Workflow tool, Раздел 5.4). База сравнения `START_REF` вычисляется так же, как `BASE` в `pre-commit` (merge-base с основной веткой), иначе коммиты агента внутри итерации сбросят прогресс по `targets.txt`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+CHANGE_ID="${1:?Specify change-id, e.g.: ./scripts/ovd/ovd-run-apply-loop.sh add-oauth2}"
+export OPENSPEC_CHANGE="$CHANGE_ID"
+if [ ! -f "openspec/changes/${CHANGE_ID}/tasks.md" ]; then
+  echo "FAIL: openspec/changes/${CHANGE_ID}/tasks.md not found — check the change-id."
+  exit 1
+fi
+
+if [ -f "openspec/project-checks.env" ]; then
+  # Тот же приоритет, что в pre-commit: env-файл — значения по умолчанию, переменные из окружения
+  # (например `MAX_ITERS=2 ./scripts/ovd/ovd-run-apply-loop.sh …` или CI) не перезатираются.
+  # shellcheck disable=SC1091
+  SET_KEYS=""
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    key="${line%%=*}"; key="${key//[[:space:]]/}"
+    case "$key" in ''|*[!A-Za-z0-9_]*|[0-9]*) continue ;; esac
+    if [ -n "${!key+set}" ]; then
+      eval "KEEP_${key}=$(printf '%q' "${!key}")"
+      SET_KEYS="$SET_KEYS $key"
+    fi
+  done < "openspec/project-checks.env"
+  set -a; source "openspec/project-checks.env"; set +a   # экспорт обязателен: node-гейты читают TEST_CMD из окружения
+  for key in $SET_KEYS; do
+    snapshot="KEEP_${key}"
+    export "${key}=${!snapshot}"
+  done
+fi
+
+# Дефолты — ПОСЛЕ загрузки env-файла: если задать их до source, KEEP-логика сочтёт их
+# «заданными из окружения», и значения MAX_ITERS/AGENT_CMD из project-checks.env будут проигнорированы.
+MAX_ITERS="${MAX_ITERS:-5}"
+AGENT_CMD="${AGENT_CMD:-qwen -p}"
+# TEST_CMD может задаваться в project-checks.env — требуем его ПОСЛЕ загрузки env-файла
+: "${TEST_CMD:?Set TEST_CMD (env or openspec/project-checks.env), e.g.: TEST_CMD=\"npm test\"}"
+
+# База сравнения фиксируется ДО цикла: промежуточные git-commit агента внутри итерации
+# не сбрасывают прогресс по targets.txt (иначе git diff HEAD пустел бы и цикл зацикливался).
+# Тот же приоритет, что в pre-commit: BASE_REF → коммит перед появлением targets.txt → merge-base
+# с основной веткой → HEAD → empty tree.
+if [ -n "${BASE_REF:-}" ]; then
+  START_REF="$BASE_REF"
+else
+  START_REF=""
+  ADD="$(git log --diff-filter=A --format=%H -1 -- "openspec/changes/${CHANGE_ID}/targets.txt" 2>/dev/null | sed -n '1p' || true)"
+  if [ -n "$ADD" ]; then
+    START_REF="$(git rev-parse --verify -q "${ADD}^" 2>/dev/null || true)"   # --verify -q — см. комментарий в pre-commit
+    [ -n "$START_REF" ] || START_REF="$(git hash-object -t tree /dev/null)"
+  fi
+  if [ -z "$START_REF" ]; then
+    for ref in origin/main origin/master main master; do
+      if git rev-parse --verify -q "$ref" >/dev/null 2>&1; then
+        START_REF="$(git merge-base "$ref" HEAD 2>/dev/null || true)"
+        [ -n "$START_REF" ] && break
+      fi
+    done
+  fi
+  START_REF="${START_REF:-$(git rev-parse HEAD 2>/dev/null || git hash-object -t tree /dev/null)}"
+fi
+
+TARGETS_FILE="openspec/changes/${CHANGE_ID}/targets.txt"
+[ -f "$TARGETS_FILE" ] || { echo "FAIL: missing git-tracked $TARGETS_FILE"; exit 1; }
+# Целостность гейта: targets.txt сверяется через git (diff/index), поэтому он не должен попадать под .gitignore
+if git check-ignore -q "$TARGETS_FILE" 2>/dev/null; then
+  echo "FAIL: $TARGETS_FILE is git-ignored — remove the matching .gitignore rule; the targets gate requires it tracked."
+  exit 1
+fi
+node scripts/ovd/hooks/ovd-validate-review.mjs
+
+# Нормализация списков: CRLF, пробелы, комментарии/пустые строки; детерминированная сортировка
+norm_lines() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | { grep -vE '^(#|$)' || true; } | LC_ALL=C sort -u; }
+changed_files() {
+  {
+    git diff --name-only "$START_REF"
+    git ls-files --others --exclude-standard
+  } | norm_lines
+}
+remaining_targets() { comm -23 <(norm_lines < "$TARGETS_FILE") <(changed_files); }
+
+# AGENT_CMD разбивается по пробелам: аргументы с пробелами внутри кавычек
+# (например --system-prompt "Be terse") НЕ поддерживаются — передавайте их
+# через конфиг клиента или настройте правила разрешений заранее (см. Раздел 5.4 и источник 43)
+read -r -a AGENT_ARGV <<< "$AGENT_CMD"
+
+for i in $(seq 1 "$MAX_ITERS"); do
+  echo "=== Iteration $i of $MAX_ITERS ($CHANGE_ID) ==="
+
+  mkdir -p .tmp
+  ITER_LOG=".tmp/apply-iter-${i}.log"
+
+  # Компактная сводка состояния: остаток по targets.txt (идея state-репрезентаций
+  # RefactorBench [60]: агенту передаётся сводное состояние изменения, а не сырой диффт).
+  # sed -n '1,10p' вместо head: head закрывает пайп и при pipefail роняет скрипт (SIGPIPE)
+  REMAINING=$(remaining_targets | sed -n '1,10p' | tr '\n' ' ')
+  REM_COUNT=$(remaining_targets | wc -l | tr -d ' ')
+  TOTAL_COUNT=$(norm_lines < "$TARGETS_FILE" | wc -l | tr -d ' ')
+  echo "STATE: remaining=${REM_COUNT}/${TOTAL_COUNT} next=[${REMAINING}]"
+
+  # Base-check в начале итерации (harness-паттерн Anthropic [65]: базовый e2e-прогон
+  # до новой фичи): новая задача выдаётся агенту только на зелёной базе; иначе
+  # итерация начинается с Self-Debug по текущему падению, а не с новой задачи.
+  BASE_HINT=""
+  if [ -n "${TYPECHECK_CMD:-}" ] && ! bash -c "$TYPECHECK_CMD" >/dev/null 2>&1; then
+    BASE_HINT="BASE IS BROKEN: TYPECHECK_CMD currently fails. First restore a green base via Self-Debug (AGENTS.md rule 3), then continue with tasks. "
+    echo "WARN: TYPECHECK_CMD fails at iteration start — agent instructed to fix the base first."
+  fi
+
+  PROMPT="${BASE_HINT}CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run ast-grep run --rewrite with -U (non-interactive) and re-run typecheck+tests. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. In tasks.md change ONLY checkbox states and Coverage Map statuses; never delete tests and never weaken existing assertions. CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
+
+  set +e
+  "${AGENT_ARGV[@]}" "$PROMPT" >"$ITER_LOG" 2>&1
+  AGENT_RC=$?
+  set -e
+  cat "$ITER_LOG"
+  if grep -qE '^[[:space:]*_`>-]*SCOPE_DRIFT[*_`]*:' "$ITER_LOG"; then
+    echo "ABORT: unaccounted scope detected during apply. Update targets.txt and re-run /ovd-goldfish-review."
+    exit 2
+  fi
+  if [ "$AGENT_RC" -ne 0 ]; then
+    echo "agent CLI exited non-zero (rc=$AGENT_RC) — continuing to the checks."
+  fi
+
+  GATES_OK=1
+  LEFT=$(remaining_targets)
+  [ -z "$LEFT" ] || { echo "Targets remaining:"; printf '%s\n' "$LEFT" | sed -n '1,10p'; GATES_OK=0; }
+  if [ -n "${RESIDUAL_CMD:-}" ]; then
+    set +e
+    bash -c "$RESIDUAL_CMD"
+    RRC=$?
+    set -e
+    if [ "$RRC" -eq 0 ]; then
+      echo "Residual old pattern remains."
+      GATES_OK=0
+    elif [ "$RRC" -ne 1 ]; then
+      echo "RESIDUAL_CMD error (exit $RRC)."
+      GATES_OK=0
+    fi
+  fi
+  node scripts/ovd/hooks/ovd-validate-review.mjs || { echo "validate-review gate failed — see FAIL lines above."; GATES_OK=0; }
+  node scripts/ovd/hooks/ovd-check-ast-rules.mjs || { echo "ast-rules gate failed — see DRIFT/FAIL lines above."; GATES_OK=0; }
+  if [ -n "${TYPECHECK_CMD:-}" ]; then
+    bash -c "$TYPECHECK_CMD" || { echo "TYPECHECK_CMD failed."; GATES_OK=0; }
+  fi
+
+  TESTS_RAN=0
+  if [ "$GATES_OK" = 1 ]; then
+    TESTS_RAN=1
+    if node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs \
+       && ! grep -qE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' "openspec/changes/${CHANGE_ID}/tasks.md"; then
+      echo "SUCCESS: all targets touched, zero residuals, typecheck/tests/gates passed on iteration $i."
+      exit 0
+    fi
+  fi
+
+  if [ "$TESTS_RAN" = 1 ]; then
+    echo "Tasks incomplete or tests failed — details in test-trace.jsonl, continuing to next iteration."
+  else
+    echo "Gates failed (targets/residual/review/ast/typecheck) — tests were NOT run this iteration, continuing."
+  fi
+done
+
+echo "STOP: reached MAX_ITERS=$MAX_ITERS. Inspect .tmp/apply-iter-*.log, test-trace.jsonl and tasks.md."
+exit 1
+```
+
+10. Создайте шаблон **`openspec/project-checks.env.example`** (Итоговая карта файлов — начало этого раздела; `pre-commit` и CI читают его копию `openspec/project-checks.env`) и скопируйте его под свой проект:
 
 ```bash
 # Скопируйте в openspec/project-checks.env и заполните под проект.
 # Файл коммитится (это конфигурация проекта, НЕ секреты — креды сюда не писать).
-# Хук экспортирует переменные через `set -a`: node-гейты читают TEST_CMD и др. из окружения.
+# Хук и apply-loop экспортируют их через `set -a` (node-гейты читают TEST_CMD и др. из окружения),
+# но как значения ПО УМОЛЧАНИЮ: переменные, уже выставленные в окружении запуска (CI, разовая
+# самопроверка `TYPECHECK_CMD=true bash scripts/ovd/hooks/pre-commit`), этим файлом не перезатираются.
 
 # Обязательные (в CI их отсутствие = FAIL [typecheck]/[tests]):
 TYPECHECK_CMD="npx tsc --noEmit"
@@ -1590,7 +2326,7 @@ TEST_CMD="npm test -- --run"
 # RESIDUAL_CMD='ast-grep run --pattern "oldCall(\$A)" -l typescript --json=compact >/dev/null'
 #   ^ семантика rg/grep: 0=найдено (FAIL), 1=чисто, >=2=ошибка команды — см. комментарий в pre-commit
 # BASE_REF=""                     # ОБЯЗАТЕЛЕН в CI: BASE_REF=$(git merge-base origin/main HEAD)
-# HIDDEN_TESTS_DIR="tests/hidden" # опция CI (п. 8): каталог скрытых тестов
+# HIDDEN_TESTS_DIR="tests/hidden" # опция CI (п. 12): каталог скрытых тестов
 # HIDDEN_TEST_CMD="npm test -- --run"  # должен принимать путь HIDDEN_TESTS_DIR последним аргументом
 
 ```
@@ -1599,14 +2335,31 @@ TEST_CMD="npm test -- --run"
 cp openspec/project-checks.env.example openspec/project-checks.env
 ```
 
-7. Создайте **`scripts/ovd/hooks/pre-commit`** и подключите его к Git:
+11. Создайте **`scripts/ovd/hooks/pre-commit`** и подключите его к Git:
 
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
-# set -a экспортирует переменные из env-файла: node-гейты (ovd-run-tests-with-trace.mjs) читают TEST_CMD из окружения
+# Env-файл задаёт значения ПО УМОЛЧАНИЮ: переменные, уже выставленные в окружении (CI, разовая
+# самопроверка `TYPECHECK_CMD=true bash scripts/ovd/hooks/pre-commit`), не перезатираются — голый
+# `source` вернул бы в окружение значения из файла, и гейт исполнил бы не ту команду.
+# set -a обязателен: node-гейты (ovd-run-tests-with-trace.mjs) читают TEST_CMD и др. из окружения.
 if [ -f openspec/project-checks.env ]; then
+  SET_KEYS=""
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in ''|'#'*) continue ;; esac
+    key="${line%%=*}"; key="${key//[[:space:]]/}"
+    case "$key" in ''|*[!A-Za-z0-9_]*|[0-9]*) continue ;; esac
+    if [ -n "${!key+set}" ]; then
+      eval "KEEP_${key}=$(printf '%q' "${!key}")"   # %q — безопасный round-trip значения (bash ≥ 3.2)
+      SET_KEYS="$SET_KEYS $key"
+    fi
+  done < openspec/project-checks.env
   set -a; source openspec/project-checks.env; set +a
+  for key in $SET_KEYS; do
+    snapshot="KEEP_${key}"
+    export "${key}=${!snapshot}"
+  done
 fi
 
 # Нормализация списков путей: CRLF, ведущие/хвостовые пробелы, комментарии и пустые строки; детерминированная сортировка
@@ -1614,22 +2367,16 @@ norm_lines() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | 
 targets_list() { norm_lines < "$1"; }
 staged_files() { git diff --cached --name-only | norm_lines; }
 
-# BASE: в CI BASE_REF обязателен (чистое дерево даёт пустой дифф против HEAD — все targets оказались бы «нетронутыми»);
-# в свежем репозитории без HEAD используется empty tree
+# BASE_REF в CI обязателен: чистое дерево даёт пустой дифф против HEAD, и все targets оказались бы
+# «нетронутыми». Сам BASE вычисляется ниже — после определения активного change (нужен его targets.txt).
 if [ -n "${CI:-}" ] && [ -z "${BASE_REF:-}" ]; then
   echo "FAIL [base]: BASE_REF is required in CI (e.g. BASE_REF=\$(git merge-base origin/main HEAD))"
   exit 1
 fi
-if [ -n "${BASE_REF:-}" ]; then
-  BASE="$BASE_REF"
-elif git rev-parse --verify -q HEAD >/dev/null 2>&1; then
-  BASE="HEAD"
-else
-  BASE="$(git hash-object -t tree /dev/null)"
-fi
+BASE="${BASE_REF:-}"   # полная резолвинг-логика — в блоке 1b, после определения ACTIVE_CHANGE
 
 # Покрытые изменением файлы: уже закоммиченные в ветке (относительно BASE) + текущий индекс git.
-# Рабочее дерево НЕ считается: незастейдженные правки в коммит не попадут.
+# Рабочее дерево НЕ считается: незастейджённые правки в коммит не попадут.
 covered_files() {
   {
     git diff --name-only "$BASE" HEAD 2>/dev/null || true
@@ -1637,7 +2384,7 @@ covered_files() {
   } | norm_lines
 }
 
-# 0) Защита от частичного стейджинга: staged-файл не должен иметь незастейдженных правок
+# 0) Защита от частичного стейджинга: staged-файл не должен иметь незастейджённых правок
 PARTIAL=$(comm -12 <(staged_files) <(git diff --name-only | norm_lines))
 if [ -n "$PARTIAL" ]; then
   echo "FAIL [index]: partially staged files (working tree differs from git index):"
@@ -1646,14 +2393,21 @@ if [ -n "$PARTIAL" ]; then
   exit 1
 fi
 
-# Предикат «в индексе есть код вне docs/агент-конфигов» (без grep -q: читает весь поток, без SIGPIPE под pipefail).
-# Тот же критерий, что isNonCodeFile / hasStagedCode в ovd-validate-review.mjs.
+# Предикат «есть код вне docs/агент-конфигов/QA-отчётов» (без grep -q: читает весь поток, без SIGPIPE под pipefail).
+# Тот же предикат, что hasStagedCode/isNonCodeFile в ovd-validate-review.mjs, но шире:
+# qa-explore/reports/ исключается целиком (все файлы отчётов /qa-check как evidence,
+# не только .md — см. Раздел 6).
+NONCODE_RE='^(openspec/|\.agents/|\.qwen/|\.claude/|\.cursor/|\.github/|docs/|qa-explore/reports/|AGENTS\.md$|CLAUDE\.md$|QWEN\.md$|\.gitignore$|README\.md$|THREAT-MODEL\.md$|LICENSE$)'
 has_staged_code() {
-  staged_files | grep -vE '^(openspec/|\.agents/|\.qwen/|\.claude/|\.cursor/|\.github/|docs/|AGENTS\.md$|CLAUDE\.md$|QWEN\.md$|\.gitignore$|README\.md$|THREAT-MODEL\.md$|LICENSE$)' >/dev/null
+  staged_files | grep -vE "$NONCODE_RE" >/dev/null
+}
+has_covered_code() {
+  covered_files | grep -vE "$NONCODE_RE" >/dev/null
 }
 
-# 1) Определение активного change: OPENSPEC_CHANGE → застейдженные артефакты change → единственный активный change;
-#    при 2+ активных changes и застейдженном коде — FAIL (те же приоритеты, что в ovd-validate-review.mjs)
+# 1) Определение активного change: OPENSPEC_CHANGE → застейджённые артефакты change → единственный активный change;
+#    при 2+ активных changes и изменённом коде (локально — в индексе, в CI — и в коммитах ветки) — FAIL
+#    (те же приоритеты, что в ovd-validate-review.mjs; в CI индекс пуст, поэтому там смотрим covered_files)
 ACTIVE_CHANGE="${OPENSPEC_CHANGE:-}"
 if [ -z "$ACTIVE_CHANGE" ]; then
   STAGED_CHANGES=$(staged_files | sed -nE 's|^openspec/changes/([^/]+)/.*|\1|p' | { grep -vx archive || true; } | LC_ALL=C sort -u)
@@ -1666,17 +2420,63 @@ if [ -z "$ACTIVE_CHANGE" ] && command -v openspec >/dev/null 2>&1; then
   N_ALL=$(printf '%s\n' "$ALL_CHANGES" | grep -c . || true)
   if [ "$N_ALL" -eq 1 ]; then
     ACTIVE_CHANGE="$ALL_CHANGES"
-  elif [ "$N_ALL" -gt 1 ] && has_staged_code; then
-    echo "FAIL [change]: staged code with $N_ALL active changes ($(printf '%s\n' "$ALL_CHANGES" | paste -sd, -)). Set OPENSPEC_CHANGE=<id>."
+  elif [ "$N_ALL" -gt 1 ] && { has_staged_code || { [ -n "${CI:-}" ] && has_covered_code; }; }; then
+    echo "FAIL [change]: code changes with $N_ALL active changes ($(printf '%s\n' "$ALL_CHANGES" | paste -sd, -)). Set OPENSPEC_CHANGE=<id>."
     exit 1
   fi
 fi
 
+# 1b) BASE локально: BASE="HEAD" непригоден — уже закоммиченные в change файлы diff HEAD HEAD не
+#     вернёт, и гейт ложно потребует застейджить их повторно. Приоритет: BASE_REF → (a) коммит перед
+#     появлением targets.txt активного change (работает и при коммитах прямо в main, где merge-base == HEAD)
+#     → (b) merge-base с основной веткой (правило 5 AGENTS.md) → (c) HEAD с предупреждением; без коммитов — empty tree.
+if [ -n "${BASE_REF:-}" ]; then
+  BASE="$BASE_REF"
+elif git rev-parse --verify -q HEAD >/dev/null 2>&1; then
+  BASE=""
+  if [ -n "$ACTIVE_CHANGE" ]; then
+    ADD="$(git log --diff-filter=A --format=%H -1 -- "openspec/changes/${ACTIVE_CHANGE}/targets.txt" 2>/dev/null | sed -n '1p' || true)"
+    if [ -n "$ADD" ]; then
+      # --verify -q обязателен: голый rev-parse у root-коммита печатает сам аргумент в stdout при
+      # ошибке, BASE становился двухстрочным, git diff молча падал и coverage деградировал в индекс
+      BASE="$(git rev-parse --verify -q "${ADD}^" 2>/dev/null || true)"
+      [ -n "$BASE" ] || BASE="$(git hash-object -t tree /dev/null)"
+    fi
+  fi
+  if [ -z "$BASE" ]; then
+    for ref in origin/main origin/master main master; do
+      if git rev-parse --verify -q "$ref" >/dev/null 2>&1; then
+        BASE="$(git merge-base "$ref" HEAD 2>/dev/null || true)"
+        [ -n "$BASE" ] && break
+      fi
+    done
+  fi
+  if [ -z "$BASE" ]; then
+    echo "WARN [base]: no main/master ref and no committed targets.txt; using HEAD as local BASE (set BASE_REF for multi-commit branches)" >&2
+    BASE="HEAD"
+  fi
+else
+  BASE="$(git hash-object -t tree /dev/null)"
+fi
+
+# BASE обязан быть коммитом: иначе diff ниже молча упадёт, `|| true` скроет ошибку, и coverage
+# посчитается по одному индексу (ложный FAIL на уже закоммиченных targets).
+if ! git rev-parse --verify -q "${BASE}^{commit}" >/dev/null 2>&1; then
+  echo "FAIL [base]: BASE is not a commit: $BASE (set BASE_REF=\$(git merge-base origin/main HEAD))"
+  exit 1
+fi
+
 # 2) Проверка coverage targets.txt — против индекса и коммитов ветки (не рабочего дерева).
-#    Пропускается, если в индексе нет кода вне docs/агент-конфигов: план (targets.txt, артефакты
-#    change) коммитится раньше кода — см. guide/04 Шаг 4. Покрытие всё равно проверится на коммите, который несёт код.
-if [ -n "$ACTIVE_CHANGE" ] && { has_staged_code || [ -n "${CI:-}" ]; } && [ -f "openspec/changes/${ACTIVE_CHANGE}/targets.txt" ]; then
-  MISSING=$(comm -23 <(targets_list "openspec/changes/${ACTIVE_CHANGE}/targets.txt") <(covered_files))
+#    Пропускается, если кода нет ни в индексе, ни в коммитах относительно BASE: план (targets.txt,
+#    артефакты change) коммитится раньше кода — см. guide/04 Шаг 4. Покрытие всё равно проверится
+#    на коммите, который несёт код. При наличии кода отсутствие targets.txt — fail-closed.
+if [ -n "$ACTIVE_CHANGE" ] && { has_staged_code || { [ -n "${CI:-}" ] && has_covered_code; }; }; then
+  TARGETS_FILE="openspec/changes/${ACTIVE_CHANGE}/targets.txt"
+  if [ ! -f "$TARGETS_FILE" ]; then
+    echo "FAIL [targets.txt]: missing $TARGETS_FILE — активный change ${ACTIVE_CHANGE} требует список целей (fail-closed: иначе код коммитится вне coverage-гейта)"
+    exit 1
+  fi
+  MISSING=$(comm -23 <(targets_list "$TARGETS_FILE") <(covered_files))
   if [ -n "$MISSING" ]; then
     echo "FAIL [targets.txt]: targets not staged and not committed on this branch:"
     echo "$MISSING"
@@ -1735,45 +2535,52 @@ fi
 Выполните в корне проекта:
 
 ```bash
-chmod +x scripts/ovd/hooks/pre-commit
+chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-apply-loop.sh
 git config core.hooksPath scripts/ovd/hooks
 
 ```
 
-`core.hooksPath` работает на всех ОС и не зависит от симлинков — этот вариант зафиксирован в каркасе. Альтернатива — симлинк `ln -sf ../../scripts/ovd/hooks/pre-commit .git/hooks/pre-commit` (на Windows без Developer Mode скопируйте файл: `cp scripts/ovd/hooks/pre-commit .git/hooks/pre-commit`).
+`core.hooksPath` работает на всех ОС и не зависит от симлинков — этот вариант зафиксирован в руководстве. Альтернатива — симлинк `ln -sf ../../scripts/ovd/hooks/pre-commit .git/hooks/pre-commit` (на Windows без Developer Mode скопируйте файл: `cp scripts/ovd/hooks/pre-commit .git/hooks/pre-commit`).
 
 > Имя файла хука задаёт Git: `scripts/ovd/hooks/pre-commit` всегда называется `pre-commit`, без префикса `ovd-`.
 
-8. **Опция для CI (`HIDDEN_TESTS_DIR`):**
+12. **Опция для CI (`HIDDEN_TESTS_DIR`):** вставляется в CI-job после основного прогона тестов (обычно отдельный шаг/скрипт в CI, а не в `pre-commit`). Блок fail-closed: отсутствующий каталог, пустая команда или провал скрытых тестов завершают запуск с `exit 1` — не полагайтесь на `bash -e` вызывающего скрипта.
 
 ```bash
-if [ -n "${HIDDEN_TESTS_DIR:-}" ] && [ -d "${HIDDEN_TESTS_DIR}" ]; then
-  HIDDEN_CMD="${HIDDEN_TEST_CMD:-${TEST_CMD:-}}"
-  if [ -n "${HIDDEN_CMD}" ]; then
-    TEST_TRACE_FILE=test-trace-hidden.jsonl node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs "${HIDDEN_CMD} \"${HIDDEN_TESTS_DIR}\""
+if [ -n "${HIDDEN_TESTS_DIR:-}" ]; then
+  if [ ! -d "${HIDDEN_TESTS_DIR}" ]; then
+    echo "FAIL [hidden-tests]: HIDDEN_TESTS_DIR does not exist: ${HIDDEN_TESTS_DIR}"
+    exit 1
   fi
+  HIDDEN_CMD="${HIDDEN_TEST_CMD:-${TEST_CMD:-}}"
+  if [ -z "${HIDDEN_CMD}" ]; then
+    echo "FAIL [hidden-tests]: HIDDEN_TESTS_DIR is set but HIDDEN_TEST_CMD/TEST_CMD is empty"
+    exit 1
+  fi
+  TEST_TRACE_FILE=test-trace-hidden.jsonl node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs "${HIDDEN_CMD} \"${HIDDEN_TESTS_DIR}\"" \
+    || { echo "FAIL [hidden-tests]: hidden test run failed (see test-trace-hidden.jsonl)"; exit 1; }
 fi
 
 ```
 
-> **Оговорка:** `ovd-validate-review.mjs` и `ovd-check-ast-rules.mjs` читают рабочее дерево; `pre-commit` сверяет `targets.txt` с индексом git и коммитами ветки относительно `BASE` (в CI `BASE_REF` обязателен). Частичный стейджинг ловит блок 0 хука; если коммитите не всё изменённое в дереве, убедитесь, что файлы из `targets.txt` застейджены или уже закоммичены в ветке, иначе проверка выполнена для содержимого, отличного от коммитимого.
+> **Оговорка:** `ovd-validate-review.mjs` и `ovd-check-ast-rules.mjs` читают рабочее дерево; `pre-commit` сверяет `targets.txt` с индексом git и коммитами ветки относительно `BASE` (в CI `BASE_REF` обязателен; локально `BASE` — коммит перед появлением `targets.txt` активного change, иначе merge-base с `origin/main`/`origin/master`/`main`/`master`, а при отсутствии того и другого — `HEAD` с предупреждением). Частичный стейджинг ловит блок 0 хука; если коммитите не всё изменённое в дереве, убедитесь, что файлы из `targets.txt` застейджены или уже закоммичены в ветке, иначе проверка выполнена для содержимого, отличного от коммитимого.
 
-9. **Контракты вывода (для парсинга агентскими скриптами).** Исследования Anthropic и Amazon Science показывают: главная причина сбоев пакетного исполнения (Code Mode / PTC) — генерация скрипта «вслепую», по угаданным именам полей ответа [[45](06_istochniki.md#src-45), [46](06_istochniki.md#src-46), [49](06_istochniki.md#src-49)]. Ниже — стабильные контракты этого стека; правило 9 `AGENTS.md` обязывает агенты читать вывод только по ним. Контракты совпадают с фактическим поведением скриптов Шага 8 (их менять не нужно):
+13. **Контракты вывода (для парсинга агентскими скриптами).** Исследования Anthropic и Amazon Science показывают: главная причина сбоев пакетного исполнения (Code Mode / PTC) — генерация скрипта «вслепую», по угаданным именам полей ответа [[45](08_istochniki.md#src-45), [46](08_istochniki.md#src-46)], [49](08_istochniki.md#src-49)]. Ниже — стабильные контракты этого стека; правило 9 `AGENTS.md` обязывает агенты читать вывод только по ним. Контракты совпадают с фактическим поведением скриптов Шага 8 (их менять не нужно):
 
 | Источник | Контракт успеха | Контракт ошибки / провала |
 | :--- | :--- | :--- |
-| `ovd-check-proofs.mjs` (только CI; НЕ в `pre-commit`) | `exit 0` (чисто или `openspec/proofs/` отсутствует / пуст) | `exit 1`; `FAIL [proof-stale <module>]: <relpath> changed (expected <old>, got <new>)` или `FAIL [proof-audit <module>]` |
-| `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs` | `exit 0`, stdout пустой (context-rot может печатать `WARN`-строки) | `exit 1`; в stdout/stderr строки формата `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot — только `WARN [context-rot]: missing path "<путь>"` |
+| `ovd-check-proofs.mjs` (только CI; НЕ в `pre-commit`; формат директивы `INPUT.md` — `openspec/proofs/README.md`, п. 7) | `exit 0` (чисто или `openspec/proofs/` отсутствует / пуст) | `exit 1`; `FAIL [proof-stale <module>]: <relpath> changed (expected <old>, got <new>)`, `FAIL [proof-drift <module>]: <lean-toolchain\|semantics\|breeze-lean> …` (слепок не описывает закреплённое окружение доказательства), `FAIL [proof-audit <module>]` (нет артефакта/директивы, незаполненные обязательные атрибуты, запрещённый файл) |
+| `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs` | `exit 0`, stdout пустой (context-rot может печатать `WARN`-строки) | `exit 1`; в stdout/stderr строки формата `FAIL: <сообщение>` или `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot — только `WARN [context-rot]: missing path "<путь>"` |
 | `ovd-run-tests-with-trace.mjs` | `exit 0`; `test-trace.jsonl` удалён | провал — ненулевой код выхода тестовой команды (скрипт пробрасывает его; `1`, если записи junit есть, но команда завершилась с `0`), `124` (таймаут), `130`/`143` (SIGINT/SIGTERM). Провал фиксируется в `test-trace.jsonl` (см. ниже) |
-| Cloudflare `security-audit` (`diff-review`, гейт `gate.cjs`) | `exit 0`; артефакты в переданном `OUT` (конвенция каркаса — `.tmp/security-audit/`): `review-result.json` с полями `findings[].severity` ∈ `critical`, `high`, `medium`, `low`, `confidence` ∈ `high`, `medium`, `low`, `change` ∈ `introduced`, `reopened`, `exposed`; `review-comment.md`, SARIF | `1` — есть блокирующие находки; `2` — ревью **не выполнено** (отсутствует/битый вывод ревьюера — не путать с «чисто»); `3` — среди блокирующих находок ни одна не имеет `confidence: high` (нужен verdict-check: `confirmed`, `refuted`, `unclear`); `4` — diff-бюджет покрыт не полностью |
+| Cloudflare `security-audit` (`diff-review`, гейт `gate.cjs`) | `exit 0`; артефакты в переданном `OUT` (конвенция руководства — `.tmp/security-audit/`): `review-result.json` с полями `findings[].severity` ∈ `critical`, `high`, `medium`, `low`, `confidence` ∈ `high`, `medium`, `low`, `change` ∈ `introduced`, `reopened`, `exposed`; `review-comment.md`, SARIF | `1` — есть блокирующие находки; `2` — ревью **не выполнено** (отсутствует/битый вывод ревьюера — не путать с «чисто»); `3` — среди блокирующих находок ни одна не имеет `confidence: high` (нужен verdict-check: `confirmed`, `refuted`, `unclear`); `4` — diff-бюджет покрыт не полностью |
 | Semgrep (`semgrep scan --config openspec/semgrep-rules/ --metrics=off --disable-version-check --error --json`, вывод в `.tmp/semgrep/`) | `exit 0` — чисто; JSON `results[]` с `check_id`, `path`, `start.line`, `extra.message`, `extra.severity`, `extra.fingerprint`; SARIF 2.1.0 | `exit 1` — находки при `--error`; `2` — фатальная ошибка (наблюдалось: несуществующий target); `3` — синтаксис при `--strict`; `4/5/7/8` — правило/конфиг/язык (наблюдалось `7` для битого/отсутствующего YAML); `13` — API key; любой другой ненулевой — **fail-closed**, не «чисто» |
-| OSV-Scanner (`osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json`) | `exit 0` — чисто; JSON `results[].source.{path,type}`, `packages[].package.{name,version,ecosystem,purl}`, `packages[].groups[].{ids,aliases,max_severity}`; SARIF/SPDX/CycloneDX | `exit 1` — уязвимости; `127` — общая ошибка (наблюдалось: офлайн-база отсутствует); `128` — пакеты не найдены (fail-closed по умолчанию; `--allow-no-lockfiles` делает fail-open); `129–255` — зарезервированы; любой другой ненулевой — **fail-closed** |
-| `openspec status --all --json` | JSON вида `{ "changes": [ { "changeName": "<id>", ... }, ... ] }` — корневое поле `changes`, элемент идентифицируется по `changeName` (см. `getStatusAll` в `ovd-validate-review.mjs`) | `ENOENT` → CLI отсутствует; ненулевой `exit` при валидном stdout → load-invalid change: элемент `{ "changeName", "status": [diagnostics] }` без массива `artifacts`, конверт полный, sweep продолжается, exit 1 (agent-contract §4.4) — валидатор печатает `WARN: N change(s) failed to load …` и пропускает такие changes |
+| OSV-Scanner (`osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json`) | `exit 0` — чисто; JSON `results[].source.{path,type}`, `packages[].package.{name,version,ecosystem}`, `packages[].groups[].ids` (по образцу копии [113]; `purl`/`aliases`/`max_severity` копией не гарантированы); SARIF/SPDX/CycloneDX | `exit 1` — уязвимости; `127` — общая ошибка. Наблюдалось: отсутствие офлайн-базы; ошибка записи `--output-file` при несозданном родительском каталоге — stderr `failed to create output file: open .tmp/osv/report.json: no such file or directory` (лечится `mkdir -p` из п. 15). Различать их по stderr, не по коду; `128` — пакеты не найдены (fail-closed по умолчанию; `--allow-no-lockfiles` — наблюдалось в CLI 2.8.0, в копиях док не описан — делает fail-open); `129–255` — зарезервированы; любой другой ненулевой — **fail-closed** |
+| `openspec status --all --json` | JSON вида `{ "changes": [ { "changeName": "<id>", ... }, ... ] }` — корневое поле `changes`, элемент идентифицируется по `changeName` (см. `getStatusAll` в `ovd-validate-review.mjs`); флаг `--all` подтверждён локально на 2.4.1 и контрактом agent-contract §4.4 [[117](08_istochniki.md#src-117)] — в таблице опций опубликованного `docs/cli` он отстаёт | `ENOENT` → CLI отсутствует; ненулевой `exit` при валидном stdout → load-invalid change: элемент `{ "changeName", "status": [diagnostics] }` без массива `artifacts`, конверт полный, sweep продолжается, exit 1 (agent-contract [[117](08_istochniki.md#src-117)] §4.4) — валидатор печатает `WARN: N change(s) failed to load …` и пропускает такие changes |
 | `review.xml` | строгий формат `ovd-review.xsd`: корень `<review status="READY\|NEEDS_REVISION">`, `<requirement req_id="REQ-XXX" covered="true\|false\|n/a">` (`n/a` — только для REMOVED/RENAMED-дельт, READY не блокирует), `<finding severity="CRITICAL\|MAJOR\|MINOR">` вложенно в `<requirement>` (без лимита) или top-level после всех `<requirement>` и перед `<verdict>` (для конфликтов вне конкретного REQ; **не более 2 top-level** — XSD `maxOccurs="2"`, смежные дефекты группируются в один finding; валидатор дублирует кап и запрещает `READY` с нулём `<requirement>` вне `skip_specs`), `<verdict>` | `xmllint`/`ovd-validate-review.mjs` блокируют: `verdict=READY` при `CRITICAL` (в любой позиции)/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-секций, рассинхрон `status`≠`<verdict>`, лишние/отсутствующие `REQ-XXX`, отсутствие `specs/` у change без `skip_specs: true` |
 
    Схема **`test-trace.jsonl`** (JSONL, по одному объекту в строке; создаётся только при провале, максимальные объёмы полей закреплены в скрипте):
 
-```js
+```text
 // запись на конкретный упавший тест (из JUnit XML):
 { "test_id": "<classname>::<name>", "status": "FAIL", "observed": "<сообщение>", "stack": "<до 1500 символов>", "timestamp": "<ISO8601>" }
 // запись на провал без JUnit-детализации:
@@ -1785,12 +2592,43 @@ fi
 
 > Правила для генерируемых агентом скриптов: не читать поля, которых нет в контракте; молчаливый `exit 0` считать успехом без дополнительного «чтения глазами»; при `exit 1` разбирать только префиксы `FAIL `/`DRIFT `/`WARN `. Оценки объёма (`test-trace.jsonl` — единицы–десятки записей; `openspec status --all --json` — десятки изменений) служат сигналом: большой вывод фильтруется в скрипте, а не переносится в чат.
 
-10. **Опциональные SAST/SCA-проверки (кандидаты в жёсткий гейт, Раздел 8).** В проекте они пока не встроены; при подключении используйте fail-closed обёртки и вывод только в `.tmp/semgrep/` и `.tmp/osv/` (каталог `.tmp/` уже игнорируется):
+14. Создайте каталог **собственных** Semgrep-правил `openspec/semgrep-rules/` — правила из внешнего реестра (`p/default`, `p/security-audit`) не вендорятся: их лицензия (Semgrep Rules License v1.0) не позволяет распространять копии в репозитории, см. Раздел 7.
 
 ```bash
+mkdir -p openspec/semgrep-rules
+cat > openspec/semgrep-rules/README.md <<'EOF'
+# Semgrep rules
+
+Собственные YAML-правила проекта. Запуск:
+`semgrep scan --config openspec/semgrep-rules/ --metrics=off --disable-version-check --error`.
+Правила из внешнего реестра Semgrep сюда не копируются по лицензии.
+EOF
+cat > openspec/semgrep-rules/no-eval.yml.example <<'EOF'
+rules:
+  - id: forbid-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Do not call eval() on untrusted input"
+    pattern: eval(...)
+EOF
+```
+
+Скопируйте пример под проект (суффикс `.example` намеренный — тот же приём, что в `openspec/ast-rules/`: заготовка проходит гейт до появления реальных правил):
+
+```bash
+cp openspec/semgrep-rules/no-eval.yml.example openspec/semgrep-rules/no-eval.yml
+```
+
+> Пока в `openspec/semgrep-rules/` нет ни одного `*.yml`, команду Semgrep с этим `--config` не запускают: пустой набор правил означает «не проверено», а не «чисто».
+
+15. **Опциональные SAST/SCA-проверки (кандидаты в жёсткий гейт, Раздел 7).** В проекте они пока не встроены; при подключении используйте fail-closed обёртки и вывод только в `.tmp/semgrep/` и `.tmp/osv/` (каталог `.tmp/` уже игнорируется). **`mkdir -p` обязателен:** OSV-Scanner не создаёт родительский каталог `--output-file` и падает с `exit 127` (`failed to create output file`), Semgrep каталог создаёт сам, но единый `mkdir` снимает вопрос:
+
+```bash
+mkdir -p .tmp/semgrep .tmp/osv
+
 # Semgrep: локальные правила, staged/diff или весь проект; --error обязателен
-semgrep scan --config openspec/semgrep-rules/ --metrics=off --disable-version-check \
-  --json --output .tmp/semgrep/report.json --error .
+semgrep scan --error --config openspec/semgrep-rules/ --metrics=off --disable-version-check \
+  --json --output .tmp/semgrep/report.json .
 rc=$?; [ "$rc" -eq 0 ] || { echo "Semgrep: exit $rc (1 = findings, other = scanner failure)"; exit "$rc"; }
 
 # OSV-Scanner: отдельный CI-job после установки зависимостей
@@ -1798,11 +2636,11 @@ osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json
 rc=$?; [ "$rc" -eq 0 ] || { echo "OSV-Scanner: exit $rc (1 = findings, !=0/1 = scanner failure)"; exit "$rc"; }
 ```
 
-Находки (`exit 1`) разбираются через `/ovd-fix-findings` как внешний сигнал Self-Debug; любой другой ненулевой код — ошибка сканера (блокировка и исправление команды/окружения), а не «чисто». Для приватных проектов OSV запускается с офлайн-базой (`--offline`, `--download-offline-databases`) или через документированный egress; подробности и ограничения — [8.3–8.4](08_bezopasnost.md#83-локальный-sast-semgrep) и [8.8](08_bezopasnost.md#88-стыковка-с-openspec-и-гейтами).
+Находки (`exit 1`) разбираются через `/ovd-fix-findings` как внешний сигнал Self-Debug; любой другой ненулевой код — ошибка сканера (блокировка и исправление команды/окружения), а не «чисто». Для приватных проектов OSV запускается с офлайн-базой (`--offline`, `--download-offline-databases`) или через документированный egress; подробности и ограничения — [7.3–7.4](07_bezopasnost.md#73-локальный-sast-semgrep) и [7.8](07_bezopasnost.md#78-стыковка-с-openspec-и-гейтами).
 
 ### Шаг 9. Smoke-test перед первым коммитом
 
-Выполните в корне репозитория (после проверки удалите `fixtures/` и `openspec/changes/smoke-test/`):
+Тесты 6–7 делают тестовые коммиты: выполняйте smoke-test в отдельном scratch-репозитории (`git init /tmp/ovd-smoke` + копия каркаса) либо в основном репозитории до первых коммитов. Выполните в корне (после проверки удалите `fixtures/`, `openspec/changes/smoke-test/`, `src/smoke.ts`, `src/a.ts`, `src/b.ts`, `/tmp/targets.bak` и откатите тестовые коммиты):
 
 ```bash
 mkdir -p fixtures
@@ -1834,7 +2672,13 @@ node --check scripts/ovd/hooks/ovd-validate-review.mjs
 node --check scripts/ovd/hooks/ovd-check-ast-rules.mjs
 node --check scripts/ovd/hooks/ovd-run-tests-with-trace.mjs
 node --check scripts/ovd/hooks/ovd-check-context-rot.mjs
+node --check scripts/ovd/hooks/ovd-check-proofs.mjs
 bash -n scripts/ovd/hooks/pre-commit
+bash -n scripts/ovd/hooks/ovd-stop-gate.sh
+bash -n scripts/ovd/ovd-run-apply-loop.sh
+# реестр внешних навыков создан (Шаг 5, внешние навыки, п.6) — иначе context-rot WARNует прямо после установки:
+node scripts/ovd/hooks/ovd-check-context-rot.mjs 2>&1 | grep 'WARN \[context-rot\]' \
+  && { echo "FAIL: context-rot видит отсутствующие пути из AGENTS.md"; exit 1; } || echo "context-rot OK"
 xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd fixtures/review.xml
 # review-bad.xml схемно ВАЛИДЕН (verdict/covered допустимы) — негатив по смыслу, не по XSD:
 xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd fixtures/review-bad.xml
@@ -1849,7 +2693,7 @@ ast-grep --version
 **Негативные тесты `Impact Map`** — в том же change замените `review.xml` на копию `fixtures/review.xml` (`verdict=READY`, чтобы блокировала только карта) и проверьте оба отказа карты (далее — проверки `targets.txt` и расширенные регрессии валидатора):
 
 1. **Пустая `Impact Map`:** оставьте в секции `## Impact Map` файла `proposal.md` только шапку и строки с файловыми ссылками-плейсхолдерами `<...>` (ни одной валидной строки `create`/`update`/`migrate`) — `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map in proposal.md has no valid create/update/migrate targets`.
-2. **Пропуск узла в `tasks.md`:** добавьте в `Impact Map` строку `| Foo.bar | src/unlisted.ts | call-site | update | Adapt signature |`, не упоминая `src/unlisted.ts` в `tasks.md`, — скрипт должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map target "src/unlisted.ts" (create/update/migrate) is missing from tasks.md`.
+2. **Пропуск узла в `tasks.md`:** добавьте в `Impact Map` строку `| Foo.bar | src/unlisted.ts | call-site | update | Adapt signature |`, не упоминая `src/unlisted.ts` в `tasks.md`, — скрипт должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map target "src/unlisted.ts" (create/update/migrate) is missing from tasks.md`. Уберите строку — иначе проверки 4–5 не вернут `exit 0`.
 3. **Негативные тесты `targets.txt` + `RESIDUAL_CMD`:**
    * **Нетронутый файл из `targets.txt`:** убедитесь, что в git-индексе есть хотя бы один файл кода вне `openspec/`/`docs/` (например, `git add src/smoke.ts` — без staged-кода `pre-commit` пропускает проверку `targets.txt` через `has_staged_code`), добавьте `src/unmodified.ts` в `openspec/changes/smoke-test/targets.txt` и запустите `OPENSPEC_CHANGE=smoke-test BASE_REF=HEAD bash scripts/ovd/hooks/pre-commit` → должен вернуть `exit 1` с `FAIL [targets.txt]`.
    * **Остаточное старое вхождение:** задайте `RESIDUAL_CMD="rg -q 'REQ-001' openspec/changes/smoke-test"` и запустите `pre-commit` → должен вернуть `exit 1` с `FAIL [residual]`. Выполняйте ПОСЛЕ предыдущей проверки и сначала удалите `src/unmodified.ts` из `targets.txt` (иначе раньше сработает `FAIL [targets.txt]` — блоки в хуке идут по порядку).
@@ -1857,6 +2701,40 @@ ast-grep --version
    * **Буквенный REQ-ID:** замените в `specs/smoke/spec.md` `REQ-001` на `REQ-AUTH-1` (в секции `## ADDED Requirements`) и в `review.xml` (`covered="true"`) → `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` должен вернуть `exit 0` (грамматика XSD и валидатора совпадает).
    * **Отсутствие `specs/`:** временно переименуйте каталог (`mv openspec/changes/smoke-test/specs openspec/changes/smoke-test/specs.bak`) → `exit 1` с `specs/ directory is missing`; верните обратно.
    * **`n/a` на ADDED:** поставьте `covered="n/a"` на REQ из секции `## ADDED Requirements` при `verdict=READY` → `exit 1`; перенесите то же требование в секцию `## REMOVED Requirements` спека → `exit 0`.
-   * **Staged-код без активного change:** заархивируйте все changes, застейджьте код (`git add src/smoke.ts`) и запустите `node scripts/ovd/hooks/ovd-validate-review.mjs` → `exit 1` с `staged code with no active OpenSpec change`.
+   * **REQ-ID в пояснении не создаёт требования:** добавьте в `specs/smoke/spec.md` над первым `##` строку `See REQ-OLD for the legacy flow.`, оставив заголовок `### Requirement: REQ-AUTH-1 …` и `review.xml` только с `REQ-AUTH-1` → `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` должен вернуть `exit 0` (валидатор читает ID только из заголовков требований). Если при этом убрать ID из заголовка, но оставить в тексте — ожидается `exit 1` с `mentions REQ-XXX only in prose`.
+   * **Вторая секция `## Impact Map` не ускользает от гейта:** добавьте в `proposal.md` ещё одну секцию `## Impact Map` с строкой `| Baz.qux | src/hidden.ts | def | update | second table |`, не упоминая `src/hidden.ts` в `tasks.md` → `exit 1` с `Impact Map target "src/hidden.ts" … is missing from tasks.md` и `WARN [impact-map …]: 2 секции`. Уберите секцию — снова `exit 0`.
+   * **`parent_epic` с отступом читается:** в `proposal.md` поставьте ` parent_epic: no-such-epic` (ведущий пробел) → `exit 1` с `parent_epic "no-such-epic" not found` (без пробела та же проверка уже работает — отступ не должен превращать её в no-op).
+
+5. **Позитивный end-to-end `pre-commit`** (ловит ложные срабатывания, которые пропускают негативные проверки). В том же change: `targets.txt` = одна строка `src/smoke.ts`, `specs/smoke/spec.md` с `### Requirement: REQ-001 …` и `#### Scenario:`, `tasks.md` с `- [x] 1.1 Touch src/smoke.ts` и упомянутым `src/smoke.ts`, `review.xml` = `fixtures/review.xml`, `proposal.md` со строкой Impact Map на `src/smoke.ts`. Затем:
+
+```bash
+mkdir -p src && echo 'export const smoke = true;' > src/smoke.ts
+git add src/smoke.ts openspec/changes/smoke-test
+OPENSPEC_CHANGE=smoke-test TYPECHECK_CMD=true TEST_CMD='true' \
+  bash scripts/ovd/hooks/pre-commit && echo "pre-commit positive test OK"   # ожидаем exit 0
+```
+
+6. **Регрессия локальной базы (без `BASE_REF`)** — сценарий «план → код → правки», в том числе при коммитах прямо в `main` (где `git merge-base main HEAD == HEAD` и одна merge-base не помогает): закоммитьте change целиком с обоими target-файлами (`src/a.ts`, `src/b.ts`), затем отдельным коммитом измените только `src/a.ts` и застейджьте его. Запуск `pre-commit` без `BASE_REF` должен вернуть `exit 0` — уже закоммиченный `src/b.ts` считается покрытым, потому что `BASE` берётся как коммит перед появлением `targets.txt`. Проверьте, что база действительно не `HEAD`:
+
+```bash
+PLAN=$(git log --diff-filter=A --format=%H -1 -- openspec/changes/smoke-test/targets.txt)
+echo "BASE = $(git rev-parse "${PLAN}^")"   # != HEAD
+echo "merge-base main HEAD = $(git merge-base main HEAD)"   # == HEAD при работе в main
+```
+
+7. **Fail-closed `targets.txt`:** уберите список целей и из рабочего дерева, и из индекса при активном change со staged-кодом:
+
+```bash
+mv openspec/changes/smoke-test/targets.txt /tmp/targets.bak
+echo 'export const t = 1;' > src/gate-probe.ts   # обязателен: без staged-кода блок 2 не срабатывает
+git add src/gate-probe.ts   # НЕ git add -A: в индекс только артефакт теста
+OPENSPEC_CHANGE=smoke-test TYPECHECK_CMD=true TEST_CMD=true bash scripts/ovd/hooks/pre-commit   # ожидаем exit 1
+git reset -q -- src/gate-probe.ts && rm -f src/gate-probe.ts
+mv /tmp/targets.bak openspec/changes/smoke-test/targets.txt   # возврат состояния самопроверки
+```
+
+Ожидается `FAIL [targets.txt]: missing openspec/changes/<id>/targets.txt` — отсутствие списка целей не является пропуском гейта. Порядок важен: `git rm --cached` без удаления файла оставил бы его в рабочем дереве, и проверка прошла бы по coverage, а не по отсутствию; без staged-кода блок вообще не выполняется (план коммитится раньше кода). Возврат состояния — точечный `git reset -- <файл>`, а не `git reset --hard`: hard-сброс стёр бы все незакоммиченные правки каркаса.
+
+8. **Проверки после архивации (выполнять последними):** заархивируйте все changes и застейджьте код (`git add src/smoke.ts`) → `node scripts/ovd/hooks/ovd-validate-review.mjs` должен вернуть `exit 1` с `staged code with no active OpenSpec change`. Затем, оставив changes архивированными, застейджьте `qa-explore/reports/smoke-<ts>.md` → `exit 0` (отчёты `/qa-check` коммитятся как evidence, Раздел 6.7). Если smoke-test нужен дальше — верните его: `git mv openspec/changes/archive/<date>/smoke-test openspec/changes/smoke-test` (фактический путь — по выводу `openspec archive`).
 
 

@@ -4,23 +4,23 @@
 
 В этом разделе — один проверенный контур автономной работы: **человек выполняет шаги 1–3 маршрута 4.2** (`/openspec-explore`, `/ovd-clarify`, `/openspec-propose`), после чего одна команда **`/openspec-feature <change-id>`** передаёт работу автономному конвейеру: review-gate → apply → verify → ревью кода → commit. Конвейер **останавливается перед архивацией** и возвращает отчёт; `/openspec-archive-change` запускает человек после осмотра коммита.
 
-> **Когда контур оправдан.** Оркестрация ускоряет только задачи с готовыми `specs/` и жёсткими гейтами (`pre-commit`). По данным *HarnessTax* [[69]], избыточная обвязка и субагенты способны кратно увеличивать стоимость (в Codex на Terminal-Bench 2.0 — в 3,0×) без статистически заметного прироста успешности. В контролируемой абляции harness (176 конфигураций, 4 модели) польза context management падает с 35,7 до 2,7 п.п. при росте окна 32k→128k на SWE-Bench, planning поднимает точность слабым моделям и в основном экономит стоимость сильным, а структурированные инструменты выигрывают только у моделей со слабым `bash` — компоненты подбирают под модель, задачу и бюджет, а не включают по умолчанию [[68]]. Поэтому маршрут 4.1 (1–2 файла) проходит вручную без конвейера, а автономный контур включается с маршрута 4.2 (3+ модуля) и выше.
+> **Когда контур оправдан.** Оркестрация ускоряет только задачи с готовыми `specs/` и жёсткими гейтами (`pre-commit`). По данным *HarnessTax* [[69](08_istochniki.md#src-69)], избыточная обвязка и субагенты способны кратно увеличивать стоимость (в Codex на Terminal-Bench 2.0 — в 3,0×) без статистически заметного прироста успешности. В контролируемой абляции harness (176 конфигураций, 4 модели) польза context management падает с 35,7 до 2,7 п.п. при росте окна 32k→128k на SWE-Bench, planning поднимает точность слабым моделям и в основном экономит стоимость сильным, а структурированные инструменты выигрывают только у моделей со слабым `bash` — компоненты подбирают под модель, задачу и бюджет, а не включают по умолчанию [[68](08_istochniki.md#src-68)]. Поэтому маршрут 4.1 (1–2 файла) проходит вручную без конвейера, а автономный контур включается с маршрута 4.2 (3+ модуля) и выше.
 
-> **Принцип петель.** Все петли конвейера повторяются только по **внешнему детерминированному сигналу** — кодам выхода гейтов, тестам, `verdict` в `review.xml`, — и никогда по самооценке агента: без внешнего сигнала модели не способны надёжно исправлять собственные выводы [[25], [26]], а Self-Debug по внешнему сигналу измеримо улучшает починку [[24]]. У каждой петли есть кап, после которого конвейер возвращает `status: BLOCKED` с причиной и подсказкой человеку — вместо бесконечного ретрая.
+> **Принцип петель.** Все петли конвейера повторяются только по **внешнему детерминированному сигналу** — кодам выхода гейтов, тестам, `verdict` в `review.xml`, — и никогда по самооценке агента: без внешнего сигнала модели не способны надёжно исправлять собственные выводы [[25](08_istochniki.md#src-25), [26](08_istochniki.md#src-26)], а Self-Debug по внешнему сигналу измеримо улучшает починку [[24](08_istochniki.md#src-24)]. У каждой петли есть кап, после которого конвейер возвращает `status: BLOCKED` с причиной и подсказкой человеку — вместо бесконечного ретрая.
 
 Контур собран из трёх документированных механизмов Qwen Code:
 
 | Механизм | Роль в контуре | Источники |
 | :--- | :--- | :--- |
-| **Dynamic Workflows** (Workflow tool, `.qwen/workflows/<name>.js`) | детерминированный оркестратор: последовательность стадий, петли с капами, структурированные вердикты агентов (`schema`), восстановление после обрыва (`resumeFromRunId`) | [[42], [75]] |
-| **Именованные субагенты** (`.qwen/agents/*.md`) | чистый контекст ревью и верификации (Goldfish Gate обеспечивается механизмом, а не дисциплиной); read-only через allow-list `tools:` | [[11], [40]] |
+| **Dynamic Workflows** (Workflow tool, `.qwen/workflows/<name>.js`) | детерминированный оркестратор: последовательность стадий, петли с капами, структурированные вердикты агентов (`schema`), восстановление после обрыва (`resumeFromRunId`) | [[42](08_istochniki.md#src-42), [75](08_istochniki.md#src-75)] |
+| **Именованные субагенты** (`.qwen/agents/*.md`) | чистый контекст ревью и верификации (Goldfish Gate обеспечивается механизмом, а не дисциплиной); read-only через allow-list `tools:` (без write-инструментов; shell — только read-only запросы, граница политики) | [[11](08_istochniki.md#src-11), [40](08_istochniki.md#src-40)] |
 | **Детерминированные гейты** (Шаг 8) + `pre-commit` | единственный сигнал готовности для петель; последний жёсткий блок перед коммитом | Шаг 8 |
 
 ### 5.1. Подготовка: субагенты, разрешения, workspace
 
 **Что делаем и почему:**
 
-* Включаем Workflow tool и LSP. Обе настройки — **user/system scope: workspace-значения игнорируются клиентом намеренно** (защита от самоуправного расширения возможностей агентов проектом), поэтому в каркасе их нет — включайте у себя [[52], [74]]:
+* Включаем Workflow tool и LSP. Обе настройки — **scope user/system/system-defaults: workspace-значения игнорируются клиентом намеренно** (защита от самоуправного расширения возможностей агентов проектом), поэтому в проекте их нет — включайте у себя [[52](08_istochniki.md#src-52), [74](08_istochniki.md#src-74)]:
 
 ```bash
 # вариант A — переменные окружения перед запуском qwen
@@ -35,37 +35,88 @@ export QWEN_CODE_ENABLE_LSP=1         # инструмент lsp для суба
 
 ```
 
-* Используем **именованный субагент `goldfish-reviewer`** (`.qwen/agents/goldfish-reviewer.md`, полный текст — в каркасе): именованный субагент стартует **без истории диалога родителя** [[11]] — это и есть Goldfish Gate (правило 4 `AGENTS.md`) как механизм. Ключевые решения в определении:
+* Используем **именованный субагент `goldfish-reviewer`** (`.qwen/agents/goldfish-reviewer.md`, полный текст — п. 1 ниже): именованный субагент стартует **без истории диалога родителя** [[11](08_istochniki.md#src-11)] — это и есть Goldfish Gate (правило 4 `AGENTS.md`) как механизм. Ключевые решения в определении:
 
-  * **read-only гарантия — только allow-list `tools:`** (`read_file`, `grep_search`, `glob`, `lsp`). `approvalMode: plan` границей **не является**: по документации разрешительный режим родителя (auto-edit/yolo) переопределяет режим субагента [[11]]. Поэтому reviewer физически не имеет write-инструментов, а `review.xml` записывает отдельный агент-писец на стадии A (5.2).
+  * **read-only гарантия — allow-list `tools:` без write-инструментов** (`read_file`, `grep_search`, `glob`, `lsp`, `run_shell_command`). `run_shell_command` — **граница политики**: промпт разрешает только read-only `rg`/`ast-grep` (запись dump'ов в `.tmp/`); для жёсткой гарантии добавьте `permissions.deny` в настройках клиента. `approvalMode: plan` границей **не является**: разрешительный режим родителя (auto-edit/yolo) переопределяет режим субагента — и не наоборот: в plan-режиме родителя субагент остаётся в plan [[11](08_istochniki.md#src-11)]. `review.xml` записывает отдельный агент-писец на стадии A (5.2).
   * `maxTurns: 30` — защита от разгона; `model: inherit`.
-  * Имена тулов — диалект встроенных инструментов Qwen Code; **сверьте с вашей сборкой** через `/agents`: при несовпадении имён субагент получает пустой набор тулов и ревью деградирует до догадок. `lsp` — единый инструмент LSP-операций, доступен только при включённом LSP [[74]].
+  * Имена тулов — диалект встроенных инструментов Qwen Code; **сверьте с вашей сборкой** через `/agents`: поведение при несовпадении имён в документации не описано (известно лишь, что некорректные значения полей молча отбрасываются при парсинге) — поэтому рассчитывать на деградацию нельзя, проверка обязательна. `lsp` — единый инструмент LSP-операций, доступен только при включённом LSP (env, настройка или флаг `--experimental-lsp`) [[74](08_istochniki.md#src-74)].
 
-* Держим **fork-профиль `ro-research`** (`.qwen/fork-profiles/ro-research.md`) для ручного шага 1 (explore маршрута 4.2) при 3+ модулях: форк наследует префикс промпта родителя (Prompt Cache Sharing, 80%+ экономии токенов), ограничен списком `tools:`, `promptHint` ≤ 200 символов; форки не умеют worktree-изоляцию и не спавнят вложенных агентов — только read-only исследование [[11]].
+* Держим **fork-профиль `ro-research`** (`.qwen/fork-profiles/ro-research.md`) для ручного шага 1 (explore маршрута 4.2) при 3+ модулях: форк наследует префикс промпта родителя (Prompt Cache Sharing, 80%+ экономии токенов), ограничен списком `tools:`, `promptHint` ≤ 200 символов; форки не умеют worktree-изоляцию и не спавнят вложенных агентов [[11](08_istochniki.md#src-11)]. Read-only здесь — **выбор профиля** (`tools:`), а не свойство форков: по документации форк выполняет унаследованные тулы, гарантированно отключён только `ask_user_question`. Правила профиля: имя файла = `name` во frontmatter; только project-level; ≤64 KiB; без голого `*` в `tools:` (wildcards допустимы только как `mcp__*` или префиксные MCP-паттерны вроде `mcp__github__read_*`); тело после frontmatter отсутствует; в safe/bare-режиме недоступен — нарушение любого правила означает отвергнутый при загрузке профиль (ошибка, а не молчаливый игнор) [[11](08_istochniki.md#src-11)].
 
 * Выбираем **режим разрешений и workspace**. Автономный контур правит код без поштучных подтверждений, поэтому до старта определитесь с одной из двух проверенных комбинаций:
 
 | Комбинация | Когда | Настройка |
 | :--- | :--- | :--- |
-| **Выделенный worktree/ветка + yolo** | локальные эксперименты, изолированная копия | `git worktree add ../feat-<id> -b feat/<id>` → запуск `qwen` оттуда → `/approval-mode yolo`. Помните: `--yolo` **не включает песочницу** — инструменты работают с правами процесса хоста, отсюда требование изолированной копии [[43], [76]] |
-| **Auto mode + жёсткие запреты** | рабочий репозиторий | `/approval-mode auto` + `permissions.deny` на `git push`, `git reset --hard`, `--no-verify`. Auto Mode детерминированно блокирует деструктивные git-команды до классификатора и **вырезает чрезмерно широкие allow-правила** (`Bash(*)`, `Agent`, `Skill`) на время сессии — конвейер этого не заметит, а случайное «разрешить всё» перестанет работать [[72]] |
+| **Выделенный worktree/ветка + yolo** | локальные эксперименты, изолированная копия | `git worktree add ../feat-<id> -b feat/<id>` → запуск `qwen` оттуда → `/approval-mode yolo`. Помните: `--yolo` **не включает песочницу** — инструменты работают с правами процесса хоста, отсюда требование изолированной копии [[43](08_istochniki.md#src-43), [76](08_istochniki.md#src-76)] |
+| **Auto mode + жёсткие запреты** | рабочий репозиторий | `/approval-mode auto` + `permissions.deny` на `git push`, `git reset --hard`, `--no-verify`. Auto Mode детерминированно блокирует деструктивные git-команды до классификатора и **вырезает чрезмерно широкие allow-правила** (`Bash(*)`, `Agent`, `Skill`) на время сессии — конвейер этого не заметит, а случайное «разрешить всё» перестанет работать [[72](08_istochniki.md#src-72)] |
 
   В обеих комбинациях `pre-commit` остаётся последним жёстким блоком, а архивация — вне контура.
 
-* *(Опциональное усиление)* `tools.workflowNameOnly: true` — модель не сможет запускать ad-hoc скрипты, только именованные workflow из `.qwen/workflows/`; каждый запуск сопоставляется с permission-правилом `Workflow(name:...)` [[52]].
+* *(Опциональное усиление)* `tools.workflowNameOnly: true` — модель не сможет запускать ad-hoc скрипты (`script`/`scriptPath`), только именованные workflow [[52](08_istochniki.md#src-52)]; каждый запускаемый моделью прогон сопоставляется с permission-правилом `Workflow(name:...)`. Нюансы: «именованные» (named) включают workflow из расширений, не только `.qwen/workflows/`; прогоны, запущенные внешним хостом через ACP (`run-saved`, `run-script`, retry, rerun), ограничением не затрагиваются; есть env `QWEN_CODE_WORKFLOW_NAME_ONLY=1`; в отличие от `workflowsEnabled`/`lspEnabled`, workspace-значение `true` здесь учитывается (игнорируется только `false`) [[52](08_istochniki.md#src-52)].
 
 **Пошаговая реализация:**
 
-1. Скопируйте из каркаса `.qwen/agents/goldfish-reviewer.md`, `.qwen/fork-profiles/ro-research.md`, `.qwen/workflows/openspec-feature.js` и `scripts/ovd/hooks/ovd-stop-gate.sh` (если используете фолбэк 5.4).
+1. Создайте файлы конфигурации клиента целиком:
+
+   **`.qwen/agents/goldfish-reviewer.md`:**
+
+   ```markdown
+   ---
+   name: goldfish-reviewer
+   description: Isolated read-only OpenSpec reviewer. Performs Spec-to-Code and Code-to-Spec Impact Map audits against the codebase and returns XML for review.xml.
+   model: inherit
+   approvalMode: plan
+   maxTurns: 30
+   tools:
+     - read_file
+     - grep_search
+     - glob
+     - lsp
+     - run_shell_command
+     - exec
+   ---
+   You are goldfish-reviewer, an isolated read-only specification auditor. Your primary goal is to verify OpenSpec specifications and Impact Map completeness against the real codebase without access to prior chat history.
+
+   # Core Mandates
+   - Read ONLY `openspec/changes/<change-id>/proposal.md`, `openspec/changes/<change-id>/targets.txt`, files in `openspec/changes/<change-id>/specs/`, and `design.md` when present, plus codebase files needed to verify references.
+   - Do NOT create or modify source code files. In the Code Mode sandbox (`exec`) / shell (optional — omit if unavailable in your client), execute ONLY read-only `rg` and `ast-grep` queries (writing raw dumps only to `.tmp/`). Note: this is a policy boundary; disable write permissions in client settings for hard enforcement.
+   - Make all independent read-only tool calls in parallel.
+
+   # Primary Workflows
+   1. Read `proposal.md`, all `specs/` files, and `design.md` (when present) in parallel; collect all `REQ-XXX` with a single pass over `specs/`.
+   2. **Code-to-Spec Audit:** For every changed symbol, type, route, event, or schema in `proposal.md`, run LSP (`findReferences`, `goToImplementation`, `prepareCallHierarchy`/`incomingCalls`/`outgoingCalls`) and batched `ast-grep`/`rg` across the entire repo to find ALL consumers (direct, transitive DTO/fixtures, and string/config links). Verify every consumer is listed in `Impact Map` (`proposal.md`) and covered by `specs/`. Aggregate ALL missing consumers and unverified `unchanged` entries into ONE top-level `<finding severity="CRITICAL">` (at most 2 top-level findings, XSD maxOccurs="2"; findings nested in a `<requirement>` are uncapped).
+   3. Verify feasibility of every `REQ-XXX` against the codebase (types, signatures, dependencies, and matching `.agents/skills/codeguard/` rules on trust boundaries).
+   4. Output valid XML matching `scripts/ovd/hooks/ovd-review.xsd`. Set `NEEDS_REVISION` if any `CRITICAL` finding or `covered="false"` exists; otherwise set `READY`.
+
+   # Final Reminder
+   Return only a concise gap summary and valid XML. Never invent symbols — verify every symbol via `grep_search` and `read_file`.
+   ```
+
+   **`.qwen/fork-profiles/ro-research.md`:**
+
+   ```markdown
+   ---
+   name: ro-research
+   tools:
+     - read_file
+     - grep_search
+     - glob
+     - lsp
+   promptHint: |
+     Read-only; cite paths/symbols. Order: definitions (ast-grep/LSP) → callers (LSP+rg) → importers/subtypes; ≤2 hops, skip vendor. Impact Map rows: Symbol | File | Role | Action | Rationale.
+   ---
+   ```
+
+   **`.qwen/workflows/openspec-feature.js`** — полный скрипт ниже (§5.3, п. 1); **`.qwen/workflows/README.md`** — блок там же (п. 2); **`scripts/ovd/hooks/ovd-stop-gate.sh`** и **`scripts/ovd/ovd-run-apply-loop.sh`** создаются в Шаге 8 guide/03 (п. 8 и п. 9), если используете их (стоп-гейт и фолбэк 5.4).
 2. Включите `QWEN_CODE_ENABLE_WORKFLOWS=1` и `QWEN_CODE_ENABLE_LSP=1` (или user-settings, см. выше); перезапустите клиент.
-3. Проверьте: `/agents` показывает `goldfish-reviewer` с read-only тулами; `/workflows` открывает панель; `/openspec-feature` распознаётся как команда.
+3. Проверьте: в `/agents` (диалог управления) у `goldfish-reviewer` видны ровно объявленные тулы; smoke-прогон стадии A подтверждает, что `agentType` принимает кастомное имя (иначе стадия деградирует, см. сверку в 5.3); `/workflows` открывает панель; `/openspec-feature` распознаётся как команда.
 4. Выберите режим разрешений (таблица выше) и создайте ветку/worktree для фичи.
 
 ### 5.2. Конвейер `openspec-feature`: стадии, чистые контексты, петли
 
-**Суть.** Каждая стадия — вызов `agent()` Workflow-скрипта: агент стартует **с чистым контекстом** и получает только то, что ему передали в промпте (файлы change, вердикты предыдущих стадий). Петли повторяют стадию, пока гейт-агент не вернёт `pass=true` в структурированном вердикте (`schema`), либо пока не исчерпан кап. Состояние между итерациями живёт не в истории чата, а в файлах (`review.xml`, `tasks.md`, `test-trace.jsonl`, `.tmp/`) и коротких вердиктах — это state-репрезентации RefactorBench [[60]] и защита от context rot [[32], [33]].
+**Суть.** Каждая стадия — вызов `agent()` Workflow-скрипта: агент стартует **с чистым контекстом** и получает только то, что ему передали в промпте (файлы change, вердикты предыдущих стадий). Петли повторяют стадию, пока гейт-агент не вернёт `pass=true` в структурированном вердикте (`schema`), либо пока не исчерпан кап. Состояние между итерациями живёт не в истории чата, а в файлах (`review.xml`, `tasks.md`, `test-trace.jsonl`, `.tmp/`) и коротких вердиктах — это state-репрезентации RefactorBench [[60](08_istochniki.md#src-60)] и защита от context rot [[32](08_istochniki.md#src-32), [33](08_istochniki.md#src-33)].
 
-**Канонические паттерны.** Стадии конвейера — отображение эталонных workflow-паттернов Anthropic [[66]]: `/ovd-route-task` — **routing** (классифицировать задачу и направить её в специализированную ветку); fork `ro-research` на 3+ модулях — **parallelization** в форме sectioning (независимые подзадачи параллельно); goldfish-петля «review → update → review» — **evaluator-optimizer** (один вызов генерирует, другой оценивает и возвращает обратную связь по кругу); вся цепочка стадий 0→E с детерминированными проверками между шагами — **prompt chaining** с гейтами; лидер эпика с параллельными детьми (§5.5) — **orchestrator-workers**; прогон после review-gate в целом — уровень **autonomous agent**. Это справочное соответствие, а не дополнительные сущности: конвейер уже собран из этих паттернов.
+**Канонические паттерны.** Стадии конвейера — отображение эталонных workflow-паттернов Anthropic [[66](08_istochniki.md#src-66)]: `/ovd-route-task` — **routing** (классифицировать задачу и направить её в специализированную ветку); fork `ro-research` на 3+ модулях — **parallelization** в форме sectioning (независимые подзадачи параллельно); goldfish-петля «review → update → review» — **evaluator-optimizer** (один вызов генерирует, другой оценивает и возвращает обратную связь по кругу); вся цепочка стадий 0→E с детерминированными проверками между шагами — **prompt chaining** с гейтами; лидер эпика с параллельными детьми (§5.5) — **orchestrator-workers**; прогон после review-gate в целом — уровень **autonomous agent**. Это справочное соответствие, а не дополнительные сущности: конвейер уже собран из этих паттернов.
 
 ```text
 человек: 1 /openspec-explore → 2 /ovd-clarify → 3 /openspec-propose     (маршрут 4.2, шаги 1–3)
@@ -80,10 +131,10 @@ export QWEN_CODE_ENABLE_LSP=1         # инструмент lsp для суба
                  unchecked-боксы) → провал → следующая итерация (cap 5)
                  SCOPE_DRIFT → немедленный BLOCKED (Circuit Breaker, правило 10)
   C Verify-loop  verifier (clean: /openspec-verify-change + /ovd-spec-completeness, классы FIX_NOW /
-                 SPEC_CONFLICT / DEFERRED) → fixer (/ovd-fix-findings) → повтор (cap 3)
+                 SPEC_CONFLICT / DEFERRED) → fixer (/ovd-fix-findings) → повтор (cap 3 проверок / 2 фикса)
                  SPEC_CONFLICT → BLOCKED (решение человека, шаг 4 маршрута 4.2)
   D Code-review  reviewer (ocr + security-audit diff-review --baseline; blocking = critical|high &
-                 confidence high) → fixer → повтор (cap 3)
+                 confidence high) → fixer → повтор (cap 3 проверок / 2 фикса)
   E Commit       git commit через pre-commit → провал → Self-Debug-фикс → повтор (cap 2)
   F STOP         отчёт {status: DONE|BLOCKED, stage, reason, evidence}
 ─────────────────────────────────────────────────────────────────────────
@@ -92,26 +143,26 @@ export QWEN_CODE_ENABLE_LSP=1         # инструмент lsp для суба
 
 **Почему контексты разделены именно так:**
 
-* **Reviewer и verifier — всегда чистый контекст** (`agentType: goldfish-reviewer` для стадии A; отдельные `agent()` для C и D): независимость ревью — механизм, а не обещание в промпте. Workflow-агенты не спавнят вложенных субагентов, поэтому «субагент внутри стадии» заменяется выбором `agentType` на уровне скрипта — конвейер плоский [[52], [75]].
-* **Implementer — чистый контекст на каждой итерации** apply-петли: длинный чат деградирует [[32], [33]], а сводка состояния (`remaining=N/M`, следующие файлы из `targets.txt`) передаётся в промпте.
+* **Reviewer и verifier — всегда чистый контекст** (`agentType: goldfish-reviewer` для стадии A; отдельные `agent()` для C и D): независимость ревью — механизм, а не обещание в промпте. Workflow-агенты не спавнят вложенных субагентов, поэтому «субагент внутри стадии» заменяется выбором `agentType` на уровне скрипта — конвейер плоский [[52](08_istochniki.md#src-52), [75](08_istochniki.md#src-75)].
+* **Implementer — чистый контекст на каждой итерации** apply-петли: длинный чат деградирует [[32](08_istochniki.md#src-32), [33](08_istochniki.md#src-33)]; в промпт следующей итерации передаются провалы гейтов предыдущей и номер итерации, а сводку состояния (`remaining`, следующие файлы из `targets.txt`) implementer снимает сам детерминированными командами из `tasks.md`/`targets.txt`.
 * **Gate-агент отделён от implementer'а**: тот, кто правил, не оценивает свою готовность. Гейт-агент только транскрибирует коды выхода детерминированных скриптов в структурированный вердикт — контракты вывода из Шага 8 (правило 9 `AGENTS.md`).
 * **Fixer-агенты** (A, C, D) работают через навыки `/openspec-update-change` и `/ovd-fix-findings` с Self-Debug по внешним сигналам.
 
 > **Оговорка про `/openspec-update-change`.** Интерактивно навык подтверждает с пользователем каждую правку; в автономном контуре промпт fixer-агента явно выдаёт пакетную авторизацию («этот прогон пред-авторизован — применяй правки по находкам без поштучного подтверждения»). Это осознанное отступление: границы правок заданы находками `review.xml` и правилами 6/10 `AGENTS.md`, а итоговый контроль всё равно выполняют гейты стадии B и `pre-commit`.
 
-**Инварианты, вшитые в каждый промпт конвейера (блок `NEVER` скрипта):** не архивировать, не пушить, не `--no-verify`, не ослаблять существующие ассерты (правило 6), не править файлы вне `targets.txt` — вместо этого вернуть `status: SCOPE_DRIFT` (правило 10).
+**Инварианты, вшитые в каждый промпт конвейера (блок `NEVER` скрипта):** не архивировать, не пушить, не `--no-verify`, не ослаблять существующие ассерты (правило 6), не править исходники и тесты вне перечня `targets.txt` — вместо этого вернуть `status: SCOPE_DRIFT` (правило 10); правки артефактов в `openspec/changes/<id>/` допустны только задачам стадий, где они явно перечислены.
 
-**SAST/SCA и допуск навыков в конвейере.** Сам workflow не усложняется: детерминированные Semgrep/OSV-проверки (если подключены в проекте) выполняются в стадиях B/CI как обычные шлюзы с контрактами из [Раздела 8](08_bezopasnost.md#88-стыковка-с-openspec-и-гейтами), а их находки приходят в `/ovd-fix-findings` наравне с `security-audit`. Сторонние навыки в `.agents/skills/` проходят локальный протокол допуска до запуска конвейера; SafeSkill.io (опционально, только для публичных навыков) и `@safeskill/cli` в конвейер не встраиваются.
+**SAST/SCA и допуск навыков в конвейере.** Сам workflow не усложняется: детерминированные Semgrep/OSV-проверки (если подключены в проекте) выполняются в стадиях B/CI как обычные шлюзы с контрактами из [Раздела 7](07_bezopasnost.md#78-стыковка-с-openspec-и-гейтами), а их находки приходят в `/ovd-fix-findings` наравне с `security-audit`. Сторонние навыки в `.agents/skills/` проходят локальный протокол допуска до запуска конвейера; SafeSkill.io (опционально, только для публичных навыков) и `@safeskill/cli` в конвейер не встраиваются.
 
-**Контракты вердиктов.** Все стадии возвращают одну схему `{pass, status: OK|BLOCKED|SCOPE_DRIFT, failures[], detail}` (reviewer стадии A — `{verdict, xml, summary}`); скрипт ветвится строго по этим полям, не парся свободный текст. Итог прогона: `status: DONE` (готово к ручной архивации) или `status: BLOCKED` со `stage`, `reason`, `failures` и `hint` — что делать человеку.
+**Контракты вердиктов.** Все вердикт-стадии возвращают одну схему `{pass, status: OK|BLOCKED|SCOPE_DRIFT, failures[], detail}` (reviewer стадии A — `{verdict, xml, summary}`); скрипт ветвится строго по этим полям, не парся свободный текст. Итог прогона: `status: DONE` (готово к ручной архивации) или `status: BLOCKED` со `stage`, `reason`, `failures` и `hint` — что делать человеку.
 
 ### 5.3. Скрипт workflow и его запуск
 
-**Что делаем и почему:** поставляем конвейер как код в каркасе (`.qwen/workflows/openspec-feature.js`) — воспроизводимо, ревьюируемо, без «пройдите руками и нажмите `s`» (кнопка `s` остаётся способом сохранять **свои** сценарии [[42]]).
+**Что делаем и почему:** поставляем конвейер как код (`.qwen/workflows/openspec-feature.js`) — воспроизводимо, ревьюируемо, без «пройдите руками и нажмите `s`» (кнопка `s` в detail-view завершённого прогона остаётся способом сохранять **свои** сценарии [[75](08_istochniki.md#src-75)]).
 
 **Пошаговая реализация:**
 
-1. Создайте `.qwen/workflows/openspec-feature.js` (копия из каркаса):
+1. Создайте `.qwen/workflows/openspec-feature.js` целиком (это и есть «конвейер как код» — он вендорится в репозиторий, а не сохраняется кнопкой `s` по ходу сессии):
 
 ```javascript
 export const meta = {
@@ -142,8 +193,9 @@ const COMMIT_CAP = 2
 const NEVER =
   'HARD BOUNDARIES (never violate): do NOT run /openspec-archive-change or `openspec archive`; ' +
   'do NOT git push; do NOT use --no-verify; do NOT weaken or delete existing test assertions; ' +
-  'do NOT modify files outside git-tracked ' + CH + '/targets.txt — if a required file is missing there, ' +
-  'stop and report status SCOPE_DRIFT with the file path in detail.'
+  'do NOT modify any source or test file not listed in git-tracked ' + CH + '/targets.txt — if one is required, ' +
+  'stop and report status SCOPE_DRIFT with the file path in detail; ' +
+  'files under ' + CH + '/ (proposal.md, specs/, design.md, targets.txt, tasks.md) may be edited only when your task explicitly lists them.'
 
 const VERDICT = {
   type: 'object',
@@ -198,7 +250,10 @@ for (let i = 1; i <= REVIEW_CAP + 1; i++) {
     { label: 'review-scribe:' + i, phase: 'Review gate', schema: VERDICT },
   )
   if (scribe.pass) break
-  if (scribe.status !== 'OK' || i > REVIEW_CAP) {
+  if (scribe.status !== 'OK') {
+    return { status: 'BLOCKED', stage: 'review-gate', reason: 'review-scribe status ' + scribe.status + ': ' + (scribe.detail || 'no detail'), failures: scribe.failures, reviewSummary: review.summary }
+  }
+  if (i > REVIEW_CAP) {
     return { status: 'BLOCKED', stage: 'review-gate', reason: scribe.detail || 'review verdict is not READY after ' + REVIEW_CAP + ' revision rounds', failures: scribe.failures, reviewSummary: review.summary }
   }
   await agent(
@@ -217,9 +272,12 @@ await agent(
 // --- Phase B: Apply loop ---
 let applyGate = null
 for (let i = 1; i <= APPLY_CAP; i++) {
+  const carry = applyGate && applyGate.failures.length
+    ? ' Previous gate failures to address first: ' + applyGate.failures.join('; ') + ' (iteration ' + i + ' of ' + APPLY_CAP + ').'
+    : ''
   const impl = await agent(
-    'Implement OpenSpec change "' + changeId + '": execute the next unchecked item(s) in ' + CH + '/tasks.md strictly according to ' + CH + '/specs/, reading only specs/, tasks.md, review.xml and target code files (fresh-context apply, AGENTS.md rule 4). ' +
-    'If more than 10 files from targets.txt are untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run an ast-grep run --pattern \'<p>\' --rewrite \'<r>\' -l <lang> -U pass (never -i in headless mode), re-run typecheck/tests, then manual edits for the remainder. ' +
+    'Implement OpenSpec change "' + changeId + '": execute the next unchecked item(s) in ' + CH + '/tasks.md strictly according to ' + CH + '/specs/, reading only specs/, tasks.md, review.xml and target code files (fresh-context apply, AGENTS.md rule 4). ' + carry +
+    'If targets.txt has more than 10 entries (wc -l > 10), pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run an ast-grep run --pattern \'<p>\' --rewrite \'<r>\' -l <lang> -U pass (never -i in headless mode), re-run typecheck/tests, then manual edits for the remainder. ' +
     'Before editing auth/crypto/SQL/user-input/file/API/IaC code, read the matching 1-3 reference files in .agents/skills/codeguard/. ' +
     'On any test failure or compiler/LSP error apply Self-Debug: first explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates a bug, then apply the minimal fix. ' +
     'Batch homogeneous read-only checks into one script; write full dumps only to .tmp/. ' +
@@ -254,7 +312,7 @@ for (let i = 1; i <= VERIFY_CAP; i++) {
   verify = await agent(
     'Verify OpenSpec change "' + changeId + '" with fresh eyes: run the /openspec-verify-change skill (report mode) and the /ovd-spec-completeness skill (1-to-1 REQ-XXX coverage in code and tests). ' +
     'Classify every finding as FIX_NOW / SPEC_CONFLICT / DEFERRED (definitions in .agents/skills/ovd-fix-findings). ' +
-    'If ' + CH + '/.openspec.yaml sets x-formal to breeze or flight, run/confirm `/qa-check lean` (SPOT/refute and Mutation Check) and perform an adversarial pass: try to construct concrete inputs or call sequences where the code literally satisfies Verify*.lean and specs/, yet violates the intent in proposal.md, and audit every // TRUSTED: boundary for missing edge-case tests; treat missing boundary tests as FIX_NOW and spec/intent gaps as SPEC_CONFLICT. Modify nothing. ' +
+    'If ' + CH + '/.openspec.yaml sets x-formal to breeze or flight, run/confirm `/qa-check lean` (the AGENTS.md rule 12 overlay: SPOT/refute plus the spec-discrimination mutation run on a copy of the encoding) and perform an adversarial pass: try to construct concrete inputs or call sequences where the code literally satisfies Verify*.lean and specs/, yet violates the intent in proposal.md, and audit every // TRUSTED: boundary for missing edge-case tests; treat missing boundary tests as FIX_NOW, spec/intent gaps as SPEC_CONFLICT; an escalated [LEAN-SPEC-CONFLICT] is reported verbatim in detail and routed to /openspec-update-change, NOT through the codeguard-class SPEC_CONFLICT (guide Раздел 6.6). Modify nothing. ' +
     'pass=true only with zero FIX_NOW and zero SPEC_CONFLICT findings; on SPEC_CONFLICT set status BLOCKED and quote the contradiction in detail. ' + NEVER,
     { label: 'verify:' + i, phase: 'Verify', schema: VERDICT },
   )
@@ -263,7 +321,7 @@ for (let i = 1; i <= VERIFY_CAP; i++) {
   }
   if (verify.pass) break
   if (i === VERIFY_CAP) {
-    return { status: 'BLOCKED', stage: 'verify', reason: 'findings remain after ' + VERIFY_CAP + ' fix rounds', failures: verify.failures }
+    return { status: 'BLOCKED', stage: 'verify', reason: 'findings remain after ' + VERIFY_CAP + ' checks and ' + (VERIFY_CAP - 1) + ' fix rounds', failures: verify.failures }
   }
   await agent(
     'Run /ovd-fix-findings for change "' + changeId + '". Fix ONLY [FIX_NOW] findings; mark [DEFERRED] without touching future-stage work; Self-Debug from external signals (test-trace.jsonl, LSP, reports) before each fix; re-run node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs afterwards. ' +
@@ -288,7 +346,7 @@ for (let i = 1; i <= CODE_REVIEW_CAP; i++) {
   }
   if (codeReview.pass) break
   if (i === CODE_REVIEW_CAP) {
-    return { status: 'BLOCKED', stage: 'code-review', reason: 'blocking findings remain after ' + CODE_REVIEW_CAP + ' fix rounds', failures: codeReview.failures }
+    return { status: 'BLOCKED', stage: 'code-review', reason: 'blocking findings remain after ' + CODE_REVIEW_CAP + ' checks and ' + (CODE_REVIEW_CAP - 1) + ' fix rounds', failures: codeReview.failures }
   }
   await agent(
     'Fix code-review/security findings for change "' + changeId + '" via /ovd-fix-findings: Self-Debug per finding (cite the line / attack vector first), fix the root invariant, then re-run node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs. ' +
@@ -329,20 +387,61 @@ return {
 }
 ```
 
-2. Запустите после завершения propose (шаг 3 маршрута 4.2):
+2. Создайте **`.qwen/workflows/README.md`** — заглушка каталога, фиксирующая в git и само содержимое, и способ его включения (каталог существует до первого сохранённого пользователем workflow):
+
+   ````markdown
+   # Dynamic Workflows
+
+   Каталог project-level workflows Qwen Code (`.qwen/workflows/<name>.js`). Сохранённый workflow
+   вызывается как slash-команда `/<name>`.
+
+   | Файл | Назначение |
+   | :--- | :--- |
+   | `openspec-feature.js` | Автономный конвейер (этот раздел): review-gate → apply → verify → code review → commit; **останавливается перед архивацией**. Запуск: `/openspec-feature <change-id>` после ручных explore/clarify/propose (маршрут 4.2, шаги 1–3). |
+
+   ## Включение (обязательно прочитайте)
+
+   Обе настройки — **user/system scope**; workspace-значения (`.qwen/settings.json` проекта)
+   игнорируются клиентом намеренно:
+
+   ```bash
+   export QWEN_CODE_ENABLE_WORKFLOWS=1   # Workflow tool, панель /workflows, /openspec-feature
+   export QWEN_CODE_ENABLE_LSP=1         # инструмент lsp для субагента goldfish-reviewer
+   ```
+
+   ```jsonc
+   // вариант B — ~/.qwen/settings.json (нужен перезапуск)
+   { "tools": { "workflowsEnabled": true, "lspEnabled": true } }
+   ```
+
+   ## Устойчивость длинных прогонов
+
+   - **Stall-watchdog** — автоперезапуск зависшего субагента до 3 раз.
+   - **Восстановление** — `resumeFromRunId` продолжает с точки расхождения по JSONL-логам
+     `<projectDir>/workflows/<runId>.json`; история в панели `/workflows`.
+   - **Вложенные вызовы** — `workflow('openspec-feature')` (используется для эпиков, §5.5).
+
+   ## Свои workflow
+
+   Нажмите **`s`** в detail-view завершённого прогона — сохранит скрипт
+   как project-level команду; в репозиторий вендорите скрипты успешных прогонов;
+   сигнатуры API (`agent()`, `pipeline()`, `parallel()`, `meta.phases`) сверяйте с вашей сборкой.
+   ````
+
+3. Запустите после завершения propose (шаг 3 маршрута 4.2):
 
 ```text
 /openspec-feature add-oauth2
 
 ```
 
-   Сохранённый workflow — это slash-команда [[42]]; аргумент приходит в скрипт как глобальный `args`. Альтернатива для разовых сценариев — ключевое слово `workflow`/`ultracode` в сообщении: клиент предложит модели составить скрипт под задачу [[42]].
+   Сохранённый workflow — это slash-команда [[75](08_istochniki.md#src-75)]; аргумент приходит в скрипт как глобальный `args` (`run-saved`/`run-script` перечислены в [[52](08_istochniki.md#src-52)]; биндинг slash-аргумента на `args` офлайн-копиями не подтверждён — проверьте smoke-тестом). Альтернатива для разовых сценариев — ключевое слово `workflow`/`ultracode` в сообщении: клиент предложит модели составить скрипт под задачу [[42](08_istochniki.md#src-42)].
 
-3. Наблюдайте и управляйте: панель **`/workflows`** показывает фазы из `meta.phases` (все фазы видны заранее, активная — с прогрессом) и поддерживает кооперативные pause/resume [[75]].
+4. Наблюдайте и управляйте: панель **`/workflows`** показывает фазы (все видны заранее, активная — с прогрессом) [[75](08_istochniki.md#src-75)]; чем именно объявляются фазы — `meta.phases` или опция `phase` у `agent()` — в доках описано только поведение UI, см. сверку ниже].
 
-4. После обрыва сессии восстановите прогон **`resumeFromRunId`**: завершённые `agent()`-вызовы с неизменными (prompt, opts) берутся из кэша, выполнение продолжается с первой точки расхождения; журналы прогонов — `<projectDir>/workflows/<runId>.json` [[42]]. Зависшего агента автоматически перезапускает stall-watchdog (до 3 раз) [[42]].
+5. После обрыва сессии восстановите прогон **`resumeFromRunId`**: завершённые `agent()`-вызовы с неизменными (prompt, opts) берутся из кэша, выполнение продолжается с первой точки расхождения; журналы прогонов — `<projectDir>/workflows/<runId>.json` [[42](08_istochniki.md#src-42), [75](08_istochniki.md#src-75)]. Зависшего агента автоматически перезапускает stall-watchdog (до 3 раз) [[42](08_istochniki.md#src-42)].
 
-> **Сверка с вашей сборкой.** Скрипты выполняются в `node:vm`-песочнице без прямого доступа к ФС и сети — все проверки идут через агентов [[75]]. Сигнатуры `agent(prompt, {label, phase, schema, agentType, workingDir})`, `pipeline()`, `parallel()`, вложенных `workflow('<name>')` документированы выпусками Workflow tool P1–P4 [[75]]; перед боевым прогоном выполните smoke-тест на учебном change и сверьте поведение с `qwen --help` и панелью `/workflows` вашей версии. Синтаксис скрипта проверяется без клиента (он исполняется как тело async-функции):
+> **Сверка с вашей сборкой.** Скрипты выполняются в `node:vm`-песочнице без прямого доступа к файловой системе и shell — внешние действия идут только через агентов [[75](08_istochniki.md#src-75)]. Документацией подтверждены: опции `schema`, `agentType`, `isolation`, функции `pipeline()`, `parallel()`, вложенный `workflow('<name>')`, `resumeFromRunId`, запрет вложенных субагентов [[42](08_istochniki.md#src-42), [75](08_istochniki.md#src-75)]; `workingDir` и отказ комбинации `workingDir` + `isolation` — [[11](08_istochniki.md#src-11)]. **В en-доках не найдено** — проверять smoke-тестом в первую очередь: опции `label`/`phase`, хелпер `phase()`, поле `meta.phases`, биндинг slash-аргумента к глобальному `args`, применение `agentType` к кастомным агентам из `.qwen/agents/` (примеры в доках — built-in-типы). Перед боевым прогоном выполните smoke-тест на учебном change и сверьте поведение с `qwen --help` и панелью `/workflows` вашей версии. Синтаксис скрипта проверяется без клиента (он исполняется как тело async-функции):
 >
 > ```bash
 > node -e "const fs=require('fs');const src=fs.readFileSync('.qwen/workflows/openspec-feature.js','utf8').replace(/^export /m,'');const AF=Object.getPrototypeOf(async function(){}).constructor;new AF('args','agent','parallel','pipeline','phase','workflow','assert','text',src);console.log('SYNTAX_OK')"
@@ -352,35 +451,38 @@ return {
 
 Если Workflow tool недоступен (другой клиент, старая сборка, CI без интерактива), те же стадии и петли собираются из трёх документированных механизмов. Контур тот же: внешний сигнал → повтор → кап → эскалация.
 
-**1. Живая сессия: `/goal`.** Goal — автономный цикл, в котором предложение «работа готова» проверяет **независимый верификатор по tool-результатам в транскрипте**: напечатанный текст доказывает только факт печати, поэтому в цель обязательно входят команды гейтов и требование вставить их вывод [[70]]. Формулируйте objective по шаблону документации (Outcome / Done when / Must not / Budget / On block):
+**1. Живая сессия: `/goal`.** Goal — автономный цикл, в котором предложение «работа готова» проверяет **независимый верификатор по tool-результатам в транскрипте**: напечатанный текст доказывает только факт печати, поэтому в цель обязательно входят команды гейтов и требование вставить их вывод [[70](08_istochniki.md#src-70)]. Формулируйте objective в порядке документации (Outcome / Done when / Must not / Budget / On block / Context):
 
 ```text
-/goal Outcome: change add-oauth2 implemented, verified and committed; archive NOT performed. Done when: 1) OPENSPEC_CHANGE=add-oauth2 node scripts/ovd/hooks/ovd-validate-review.mjs exits 0 (paste output); 2) node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs exits 0 (paste last lines); 3) grep -cE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' openspec/changes/add-oauth2/tasks.md prints 0; 4) git commit through pre-commit succeeded (paste git log -1 --oneline). Must not: run /openspec-archive-change, git push, use --no-verify, edit specs/ or weaken assertions, touch files outside targets.txt (report SCOPE_DRIFT instead). Budget: stop as blocked after 25 turns. On block: quote the failing gate output verbatim and state the decision a human must make.
+/goal Outcome: change add-oauth2 implemented, verified and committed; archive NOT performed. Done when: 1) OPENSPEC_CHANGE=add-oauth2 node scripts/ovd/hooks/ovd-validate-review.mjs exits 0 (paste output); 2) node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs exits 0 (paste last lines); 3) grep -cE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' openspec/changes/add-oauth2/tasks.md prints 0; 4) git commit through pre-commit succeeded (paste git log -1 --oneline). Must not: run /openspec-archive-change, git push, use --no-verify, edit specs/ or weaken assertions, touch files outside targets.txt (report SCOPE_DRIFT instead). Budget: stop as blocked after 25 turns. On block: quote the failing gate output verbatim and state the decision a human must make. Context: openspec/changes/add-oauth2, gate commands in openspec/project-checks.env.
 ```
 
-  Жёсткие лимиты — настройками `model.goalMaxTurns` и `model.goalMaxActiveMinutes` (в objective их писать бесполезно — это инструкция модели, а не рантайму); расход виден в статус-карточках. Headless-вариант: `qwen -p "/goal …"`, затем `qwen --continue -p "/goal"` для статуса/паузы/снятия [[43], [70]].
+  Жёсткие лимиты — настройками `model.goalMaxTurns` и `model.goalMaxActiveMinutes` (в objective их писать бесполезно — это инструкция модели, а не рантайму); расход виден в статус-карточках; токен-бюджет дополнительно задаётся `model.goalTokenBudget` (default 30 000 000) [[70](08_istochniki.md#src-70)]. Headless-вариант: `qwen -p "/goal …"`, затем `qwen --continue -p "/goal"` для статуса/паузы/снятия [[43](08_istochniki.md#src-43), [70](08_istochniki.md#src-70)].
 
-**2. Stop-хук `ovd-stop-gate`.** Хук на событие `Stop` возвращает агента к работе (`exit 2` + причина в stderr), пока гейты активного change не зелёные; кап последовательных блоков — 8 (`QWEN_CODE_STOP_HOOK_BLOCK_CAP`), поэтому проверка должна проходить за один прогон [[71]]. Подключение в `settings.json`:
+**2. Stop-хук `ovd-stop-gate`.** Скрипт `scripts/ovd/hooks/ovd-stop-gate.sh` создаётся в Шаге 8 guide/03 (п. 8). Хук на событие `Stop` возвращает агента к работе (`exit 2` + причина в stderr), пока гейты активного change не зелёные; кап последовательных блоков — 8 (`QWEN_CODE_STOP_HOOK_BLOCK_CAP`), поэтому проверка должна проходить за один прогон [[71](08_istochniki.md#src-71)]. Подключение в `settings.json`:
 
 ```json
 { "hooks": { "Stop": [ { "hooks": [ { "type": "command", "command": "bash \"$QWEN_PROJECT_DIR/scripts/ovd/hooks/ovd-stop-gate.sh\"" } ] } ] } }
 
 ```
 
-   Путь — от `$QWEN_PROJECT_DIR` (экспортируется каждому command-хуку, котируйте): сессия, запущенная из подкаталога monorepo, иначе не найдёт скрипт, а при дефолтном `onFailure: "continue"` хук молча не работает [[71]]. Скрипт (в каркасе — `scripts/ovd/hooks/ovd-stop-gate.sh`) активируется только при заданном `OPENSPEC_CHANGE` и проверяет три сигнала: `ovd-validate-review.mjs`, незакрытые чекбоксы `tasks.md`, тесты (если задан `TEST_CMD`). Проектные хуки требуют доверенной папки и явного одобрения клиентом [[71]].
+   Путь — от `$QWEN_PROJECT_DIR` (экспортируется каждому command-хуку — обязательно берите путь в кавычках): сессия, запущенная из подкаталога monorepo, иначе не найдёт скрипт, а при дефолтном `onFailure: "continue"` хук молча не работает [[71](08_istochniki.md#src-71)]. Скрипт (`scripts/ovd/hooks/ovd-stop-gate.sh`, создаётся в Шаге 8 guide/03, п. 8) активируется только при заданном `OPENSPEC_CHANGE` и проверяет три сигнала: `ovd-validate-review.mjs`, незакрытые чекбоксы `tasks.md`, тесты (если задан `TEST_CMD`). Проектные хуки требуют доверенной папки и явного одобрения клиентом [[71](08_istochniki.md#src-71)].
 
-**3. Headless/CI.** Одна стадия = один процесс `qwen -p` с бюджетами и machine-readable выводом [[43]]:
+**3. Headless/CI.** Одна стадия = один процесс `qwen -p` с бюджетами и machine-readable выводом [[43](08_istochniki.md#src-43)]:
 
 ```bash
 QWEN_CODE_UNATTENDED_RETRY=1 qwen -p "<промпт стадии>" --yolo \
   --max-session-turns 40 --max-wall-time 30m \
   --output-format json > .tmp/stage.json
-# коды выхода: 0 — успех, 53 — исчерпаны ходы, 55 — превышен бюджет, 130 — прервано
+# коды выхода: 53 — исчерпаны ходы (--max-session-turns), 55 — превышен бюджет (--max-wall-time),
+# 130 — SIGINT; успех 0 подразумевается (в таблице кодов документации 0/55/130 не перечислены)
+# -o — короткая форма --output-format; минимум --max-wall-time — 1s
+# QWEN_CODE_UNATTENDED_RETRY совпадает строго: true или 1, регистр чувствителен
 ```
 
-> **Версии сборок.** Флаги `--yolo`, `--max-session-turns`, `--max-wall-time`, `--json-schema` описаны в справочной документации, но отсутствуют в ранних preview-сборках 1.x (в 1.0.0-preview.2 `qwen --help` их не печатает; `--yolo` там заменён на `--permission-mode` / `--dangerously-skip-permissions`). Перед копированием примеров сверяйте набор флагов с `qwen --help` установленной сборки — это же правило действует для `AGENT_CMD` ниже.
+> **Версии сборок.** Флаги `--yolo`, `--max-session-turns`, `--max-wall-time`, `--json-schema` описаны в справочной документации, но отсутствуют в ранних preview-сборках 1.x (в 1.0.0-preview.2 `qwen --help` их не печатал — наблюдение по preview-сборке, документацией не подтверждено). В свежих сборках документированные формы: `--yolo`/`-y` и `--approval-mode plan|default|auto-edit|auto|yolo` [[43](08_istochniki.md#src-43)]. Перед копированием примеров сверяйте набор флагов с `qwen --help` установленной сборки — это же правило действует для `AGENT_CMD` ниже.
 
-  Вердикт гейта — через `--json-schema` (структурированный вывод проходит Ajv-валидацию и печатается одной JSON-строкой; **внутри субагентов не регистрируется** — только основной ход) [[73]]:
+  Вердикт гейта — через `--json-schema` (структурированный вывод проходит Ajv-валидацию и печатается одной JSON-строкой; **внутри субагентов не регистрируется** — только основной ход) [[73](08_istochniki.md#src-73)]:
 
 ```bash
 RESULT=$(qwen -p "Run OPENSPEC_CHANGE=${OPENSPEC_CHANGE:?set change id} node scripts/ovd/hooks/ovd-validate-review.mjs and node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs; report exit codes." \
@@ -389,32 +491,32 @@ RESULT=$(qwen -p "Run OPENSPEC_CHANGE=${OPENSPEC_CHANGE:?set change id} node scr
 echo "$RESULT" | jq -e '.pass' >/dev/null || { echo "$RESULT" | jq -r '.failures[]'; exit 1; }
 ```
 
-**4. Другие клиенты (без Qwen Code).** Для клиентов без Workflow tool и `/goal` в каркасе сохранён bash-цикл `scripts/ovd/ovd-run-apply-loop.sh`: свежий процесс агента на каждой итерации (`AGENT_CMD`, по умолчанию `qwen -p`), base-check в начале итерации (`TYPECHECK_CMD`: новая задача выдаётся только на зелёной базе, иначе итерация начинается с Self-Debug — harness-практика Anthropic «базовый end-to-end прогон до новой работы» [[65]]), STATE-сводка из `targets.txt`, гейты, маркер `SCOPE_DRIFT:` (выход `2`), лимит `MAX_ITERS`:
+**4. Другие клиенты (без Qwen Code).** Bash-цикл `scripts/ovd/ovd-run-apply-loop.sh` создаётся в Шаге 8 guide/03 (п. 9): свежий процесс агента на каждой итерации (`AGENT_CMD`, по умолчанию `qwen -p`), base-check в начале итерации (`TYPECHECK_CMD`: новая задача выдаётся только на зелёной базе, иначе итерация начинается с Self-Debug — harness-практика Anthropic «базовый end-to-end прогон до новой работы» [[65](08_istochniki.md#src-65)]), STATE-сводка из `targets.txt`, гейты, маркер `SCOPE_DRIFT:` (выход `2`), лимит `MAX_ITERS`:
 
 ```bash
 TEST_CMD="npm test" TEST_JUNIT_XML="junit.xml" MAX_ITERS=5 ./scripts/ovd/ovd-run-apply-loop.sh add-oauth2
 
 ```
 
-  Headless-согласования: `AGENT_CMD="qwen -p --yolo"` только в изолированной копии/worktree; набор флагов сверяйте с `qwen --help` вашей сборки (в части сборок — `--permission-mode bypass_permissions`). Значение `AGENT_CMD` разбивается по пробелам — аргументы с пробелами внутри передавайте через конфиг клиента.
+  Headless-согласования: `AGENT_CMD="qwen -p --yolo"` только в изолированной копии/worktree; набор флагов сверяйте с `qwen --help` вашей сборки (или явно `--approval-mode yolo`). Значение `AGENT_CMD` разбивается по пробелам — аргументы с пробелами внутри передавайте через конфиг клиента.
 
 ### 5.5. Эпик: параллельные автономные дети
 
 Маршрут 4.3 в автономном исполнении — тот же конвейер, умноженный на детей:
 
 1. **Человек:** propose эпика + декомпозиция (дочерние changes с `parent_epic`, у каждого — свой git-tracked `targets.txt`), как в шагах 1–2 маршрута 4.3.
-2. **Worktree на ребёнка до запуска:** `git worktree add ../wt-<child-id> -b feat/<child-id>`. Один пишущий агент на один checkout — несколько агентов не должны писать в один рабочий каталог Git [[13]].
-3. **Вложенные прогоны:** лидер (сессия или скрипт эпика) вызывает `workflow('openspec-feature')` на каждого ребёнка с `{changeId, worktree}`; агенты-писатели пинятся на свой worktree через `workingDir` (комбинация `workingDir` + `isolation` в workflow-`agent()` отклоняется — создавайте worktree заранее) [[11]]. Независимых детей запускайте `parallel()`/`pipeline()` [[75]].
+2. **Worktree на ребёнка до запуска:** `git worktree add ../wt-<child-id> -b feat/<child-id>`. Один пишущий агент на один checkout: общим правилом в документации это не формулируется — ближайшие утверждения: один writer-тиммейт на worktree лидера [[12](08_istochniki.md#src-12)] и предупреждение о конфликтах параллельных правок форков в общей директории [[11](08_istochniki.md#src-11)]; в копии [[13](08_istochniki.md#src-13)] worktree прямо не упоминаются — изоляция правок на ребёнка остаётся конвенцией каркаса.
+3. **Вложенные прогоны:** лидер (сессия или скрипт эпика) вызывает `workflow('openspec-feature')` на каждого ребёнка с `{changeId, worktree}`; агенты-писатели пинятся на свой worktree через `workingDir` (комбинация `workingDir` + `isolation` в workflow-`agent()` отклоняется — создавайте worktree заранее) [[11](08_istochniki.md#src-11)]. Независимых детей запускайте `parallel()`/`pipeline()` [[75](08_istochniki.md#src-75)].
 4. **Эскалации ребёнка не чинятся на месте:** `SCOPE_DRIFT` или `SPEC_CONFLICT` → ребёнок возвращает `BLOCKED` → лидер ставит зависимых на паузу → `/openspec-update-change` (эпик + затронутые дети) → повтор review-gate → перезапуск ребёнка (`resumeFromRunId`, если сессия жива).
 5. **Слияние — только лидер/человек**, затем `security-audit unit-review --baseline --stale-only` на ветку эпика и ручная пакетная архивация `/openspec-bulk-archive-change` (шаги 5–6 маршрута 4.3).
 
-`/coordinate` (Agent Team — до 3 тиммейтов, read-only исследователи + один writer в worktree лидера; экспериментально, `experimental.agentTeam`) [[12]] и `qwen board` (файловая доска для независимо запущенных процессов; экспериментально, в части сборок отсутствует — проверьте `qwen board --help`) [[13]] остаются доступными для кросс-процессной координации, но в этом контуре заменены вложенными workflow: меньше движущихся частей, единый журнал прогонов.
+`/coordinate` (Agent Team — до 3 тиммейтов, read-only исследователи + один writer в worktree лидера; экспериментально, `experimental.agentTeam: true` или env `QWEN_CODE_ENABLE_AGENT_TEAM=1`) [[12](08_istochniki.md#src-12)] и `qwen board` (файловая доска для независимо запущенных процессов; экспериментально, формат на диске меняется между релизами — наличие проверяйте `qwen board --help`) [[13](08_istochniki.md#src-13)] остаются доступными для кросс-процессной координации, но в этом контуре заменены вложенными workflow: меньше движущихся частей, единый журнал прогонов.
 
 ### 5.6. Пакетное исполнение инструментов (Code Mode)
 
-**Суть.** Внутри стадий конвейера (5.2) однородные read-only проверки агент выполняет не цепочкой отдельных tool-вызовов, а одним сгенерированным скриптом над CLI-утилитами: фильтрация остаётся в среде исполнения, в контекст попадает только сжатый итог — паттерн code execution / Programmatic Tool Calling [[44], [45], [46]], Cloudflare Code Mode [[47], [48]], CodeAct [[51]]. Экономия документирована: progressive disclosure определений инструментов — со 150 000 до 2 000 токенов (98,7%) [[44]]; PTC на сложных задачах — −37% токенов при росте точности на GIA с 46,5% до 51,2% [[45]]; продакшн-замер Amazon — −77,2% входных токенов взвешенно по вызовам (невзвешенно −9,4%, медиана −15,4%) и −21,1% латентности [[49]]; stateful-исполнение (I-PTC) поднимает Pass Rate multi-turn сценариев с 78,1% до 87,1% при токен-траектории 24K → 9–11K [[50]]. В нашем контуре роль состояния играют `.tmp/`-артефакты, `test-trace.jsonl` и вердикты `schema` — отдельный REPL не требуется.
+**Суть.** Внутри стадий конвейера (5.2) однородные read-only проверки агент выполняет не цепочкой отдельных tool-вызовов, а одним сгенерированным скриптом над CLI-утилитами: фильтрация остаётся в среде исполнения, в контекст попадает только сжатый итог — паттерн code execution / Programmatic Tool Calling [[44](08_istochniki.md#src-44), [45](08_istochniki.md#src-45), [46](08_istochniki.md#src-46)], Cloudflare Code Mode [[47](08_istochniki.md#src-47), [48](08_istochniki.md#src-48)], CodeAct [[51](08_istochniki.md#src-51)]. Экономия документирована: progressive disclosure определений инструментов — со 150 000 до 2 000 токенов (98,7%) [[44](08_istochniki.md#src-44)]; PTC на сложных задачах — −37% токенов при росте точности на GIA с 46,5% до 51,2% [[45](08_istochniki.md#src-45)]; продакшн-замер Amazon — −77% средних входных токенов и −21% латентности [[49](08_istochniki.md#src-49)]; stateful-исполнение (I-PTC) поднимает Pass Rate multi-turn сценариев с 78,1% до 87,1% при токен-траектории 24K → 9–11K [[50](08_istochniki.md#src-50)]. В нашем контуре роль состояния играют `.tmp/`-артефакты, `test-trace.jsonl` и вердикты `schema` — отдельный REPL не требуется.
 
-**Включение в Qwen Code:** каноническая настройка — `tools.mode: "code_mode"` (свежая JS-песочница на вызов) или `tools.mode: "repl"` (stateful REPL, песочница переиспользуется между ходами) по официальной документации [[52]]; `tools.codeModeOnly: true` — легаси-алиас, выбирающий `code_mode`, явный `tools.mode` имеет приоритет над ним (для OpenAI Responses-моделей дополнительно `tools.freeform: true`). Внутри сессии схемы отложенных тулов запрашиваются из каталога `ALL_TOOLS` через `text()` в `exec` — ленивое раскрытие без загрузки всех схем в контекст; прежний top-level `tool_search` (дизайн-док *Lazy Code Mode*) этим каталогом заменён [[53]]. **Остальные клиенты** (Claude Code, Codex CLI, OpenCode, Factory Droid, Pi) применяют тот же контур через утилиту `shell`/`bash` — правки гейтов и навыков для этого не нужны; headless-цикл 5.4 использует тот же инструмент.
+**Включение в Qwen Code:** каноническая настройка — `tools.mode: "code_mode"` (свежая JS-песочница на вызов) или `tools.mode: "repl"` (stateful REPL, песочница переиспользуется между ходами) по официальной документации [[52](08_istochniki.md#src-52)]; `tools.codeModeOnly: true` — легаси-алиас, выбирающий `code_mode`, явный `tools.mode` имеет приоритет над ним; опциональный `tools.freeform: true` посылает ввод `exec` как raw text — действует только в режимах `code_mode`/`repl` при `wireApi: "responses"` на endpoints с поддержкой Responses Custom Tools (default `false`) [[52](08_istochniki.md#src-52)]. Внутри сессии в JS-режимах схемы отложенных тулов смотрят через каталог `ALL_TOOLS` внутри `exec` (вывод — `text()`) — ленивое раскрытие без загрузки всех схем в контекст; в direct-режиме штатным мостом остаются `tool_search`/`tool_call` (`tools.toolSearch.enabled`) [[52](08_istochniki.md#src-52), [53](08_istochniki.md#src-53)]. **Остальные клиенты** (Claude Code, Codex CLI, OpenCode, Factory Droid, Pi) применяют тот же контур через утилиту `shell`/`bash` — правки гейтов и навыков для этого не нужны; headless-цикл 5.4 использует тот же инструмент.
 
 **Минимальный пример** — инвентаризация покрытия `REQ-XXX` (тот же контур воспроизводит gate-агент стадии B и verifier стадии C):
 
@@ -432,8 +534,10 @@ done < .tmp/reqs.txt
 
   Скрипт идемпотентен и read-only (кроме записи в `.tmp/`) — это быстрый пре-фильтр, а не доказательство полноты: окончательный гейт — `pre-commit` (`comm -23` по `targets.txt`, `RESIDUAL_CMD`, `TYPECHECK_CMD`, `TEST_CMD`) и навык `ovd-spec-completeness`.
 
-**Граница безопасности.** Из сгенерированного скрипта допускаются только идемпотентные операции чтения; мутирующие и внешне видимые операции — прямым вызовом с подтверждением (правило 8 `AGENTS.md`). Обоснование: ошибка в цикле скрипта исполняет сотни деструктивных вызовов без паузы на инференс; у Anthropic та же граница задана через `allowed_callers` [[46]], у Cloudflare — изоляцией Dynamic Workers с закрытым egress [[48]]. В нашем стеке роль песочницы играют permission-гейт клиента и `pre-commit`.
+**Граница безопасности.** Из сгенерированного скрипта допускаются только идемпотентные операции чтения; мутирующие и внешне видимые операции — прямым вызовом с подтверждением (правило 8 `AGENTS.md`). Обоснование: ошибка в цикле скрипта исполняет сотни деструктивных вызовов без паузы на инференс; у Anthropic та же граница задана через `allowed_callers` [[46](08_istochniki.md#src-46)], у Cloudflare — изоляцией Dynamic Workers с закрытым egress [[48](08_istochniki.md#src-48)]. В нашем стеке роль песочницы играют permission-гейт клиента и `pre-commit`.
 
-**Non-goals (осознанно не внедряем):** роутер `search()`/`execute()` над MCP [[47], [48]] (инструменты открыты CLI-утилитами и навыками, не MCP-серверами); собственный AST-превалидатор сгенерированных скриптов (вместо него — `node --check`, permission-гейт и `pre-commit`; у Amazon основной прирост надёжности дал Layer C value-grounding validator [[49]] — вернёмся, если контур выйдет в продакшн-CI); блокировка сетевого egress (инфраструктурная мера Cloudflare; у нас — правило 8).
+**Non-goals (осознанно не внедряем):** роутер `search()`/`execute()` над MCP [[47](08_istochniki.md#src-47), [48](08_istochniki.md#src-48)] (инструменты открыты CLI-утилитами и навыками, не MCP-серверами); собственный AST-превалидатор сгенерированных скриптов (вместо него — `node --check`, permission-гейт и `pre-commit`; у Amazon основной прирост надёжности дал value-grounding validator (Layer C — по полному тексту статьи, вне офлайн-копии [[49](08_istochniki.md#src-49)]) — вернёмся, если контур выйдет в продакшн-CI); блокировка сетевого egress (инфраструктурная мера Cloudflare; у нас — правило 8).
 
-**Persistent Skills.** Если сценарий оркестрации прошёл гейты и закрыл задачу, его финальная версия коммитится в `scripts/ovd/` или `.qwen/workflows/` и становится детерминированным инструментом команды — тот же цикл, что Dynamic Workflows (5.3) и Flywheel CodeGuard [[20]].
+**Persistent Skills.** Если сценарий оркестрации прошёл гейты и закрыл задачу, его финальная версия коммитится в `scripts/ovd/` или `.qwen/workflows/` и становится детерминированным инструментом команды — тот же цикл, что Dynamic Workflows (5.3) и Flywheel CodeGuard [[20](08_istochniki.md#src-20)].
+
+→ [Список используемых источников](08_istochniki.md)

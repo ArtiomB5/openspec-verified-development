@@ -12,7 +12,7 @@
 
 → [guide/01_instrumenty.md](guide/01_instrumenty.md)
 
-## 2. Матрица 21 проблемы и решений
+## 2. Матрица 21 проблемы и 21 решения
 
 → [guide/02_matrica_problem.md](guide/02_matrica_problem.md)
 
@@ -28,14 +28,14 @@
 
 → [guide/05_orkestraciya.md](guide/05_orkestraciya.md) — [5.1](guide/05_orkestraciya.md#51-подготовка-субагенты-разрешения-workspace), [5.2](guide/05_orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли), [5.3](guide/05_orkestraciya.md#53-скрипт-workflow-и-его-запуск), [5.4](guide/05_orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci), [5.5](guide/05_orkestraciya.md#55-эпик-параллельные-автономные-дети), [5.6](guide/05_orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
 
-## 6. Список используемых источников
+## 6. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
 
-→ [guide/06_istochniki.md](guide/06_istochniki.md) — офлайн-копии в [`sources/`](sources/README.md).
+→ [guide/06_qa_check.md](guide/06_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: используются `breeze`/`flight` из трёх lane, `cert` вне контура; `flight` требует Linux с cgroup v2).
 
-## 7. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
+## 7. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
 
-→ [guide/07_qa_check.md](guide/07_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: `breeze`/`flight`).
+→ [guide/07_bezopasnost.md](guide/07_bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.
 
-## 8. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
+## 8. Список используемых источников
 
-→ [guide/08_bezopasnost.md](guide/08_bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.
+→ [guide/08_istochniki.md](guide/08_istochniki.md) — офлайн-копии в [`sources/`](sources/README.md).

@@ -1,4 +1,4 @@
-# 6. Список используемых источников
+# 8. Список используемых источников
 
 ← [Содержание](../README.md#содержание)
 
@@ -48,7 +48,7 @@
 
 23. <a id="src-23"></a>Cloudflare Blog: *Open-sourcing the new security-audit skill* — https://blog.cloudflare.com/new-security-audit-skill/
 
-24. <a id="src-24"></a>*Teaching Large Language Models to Self-Debug* (Google DeepMind / UC Berkeley, ICLR 2024, класс A) — https://arxiv.org/abs/2304.05128
+24. <a id="src-24"></a>*Teaching Large Language Models to Self-Debug* (Google / UC Berkeley, ICLR 2024, класс A) — https://arxiv.org/abs/2304.05128
 
 25. <a id="src-25"></a>*Large Language Models Cannot Self-Correct Reasoning Yet* (ICLR 2024, класс A) — https://arxiv.org/abs/2310.01798
 
@@ -85,20 +85,35 @@
 41. <a id="src-41"></a>*Anchoring specs to code with ast-grep* (M. Coles, 2026, класс C) — https://coles.codes/posts/anchoring-specs-to-code-with-ast-grep/
 
 42. <a id="src-42"></a>Qwen Code — Command (Dynamic) Workflows: сохранённые workflow-скрипты — https://qwenlm.github.io/qwen-code-docs/en/users/common-workflow/
+
 43. <a id="src-43"></a>Qwen Code — Headless Mode — https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/
+
 44. <a id="src-44"></a>Anthropic Engineering: *Code execution with MCP: Building more efficient agents* (ноябрь 2025, класс **Инж.**) — https://www.anthropic.com/research/code-execution-with-mcp
+
 45. <a id="src-45"></a>Anthropic: *Introducing advanced tool use on the Claude Developer Platform* (ноябрь 2025, класс **Инж.**) — https://www.anthropic.com/research/advanced-tool-use
+
 46. <a id="src-46"></a>Claude Platform Docs: *Programmatic tool calling* (класс **Инж.**, официальный референс API) — https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling
+
 47. <a id="src-47"></a>Cloudflare Engineering: *Code Mode: the better way to use MCP* (сентябрь 2025, класс **Инж.**) — https://blog.cloudflare.com/code-mode/
+
 48. <a id="src-48"></a>Cloudflare Engineering: *Code Mode: give agents an entire API in 1,000 tokens* (февраль 2026, класс **Инж.**) — https://blog.cloudflare.com/code-mode-mcp/
+
 49. <a id="src-49"></a>Amazon Science: *Deploying programmatic tool calling with pre-execution validation for production agentic systems* (N. Nguyen, H. Habibzadeh, A. Magdy Eid; 2026, класс **B** — эмпирическое продакшн-исследование 26 528 вызовов) — https://www.amazon.science/publications/deploying-programmatic-tool-calling-with-pre-execution-validation-for-production-agentic-systems
+
 50. <a id="src-50"></a>*I-PTC: Interactive Programmatic Tool Calling for Stateful Tool-Augmented Agents* (arXiv:2611.01446, ноябрь 2026, класс **C** — препринт) — https://arxiv.org/abs/2611.01446
+
 51. <a id="src-51"></a>*Executable Code Actions Elicit Better LLM Agents* (CodeAct; ICML 2024, класс **A**) — https://arxiv.org/abs/2402.01030
-52. <a id="src-52"></a>Qwen Code — Configuration/Settings: `tools.codeModeOnly`, `tools.mode: "repl"` (класс **Инж.**, официальная документация) — https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
+
+52. <a id="src-52"></a>Qwen Code — Configuration/Settings: Code Mode (`tools.mode: "direct" | "code_mode" | "repl"`, легаси `tools.codeModeOnly`, `tools.freeform` при `wireApi: "responses"`; класс **Инж.**, официальная документация, копия обновлена 2026-12-24) — https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
+
 53. <a id="src-53"></a>Qwen Code — дизайн-док *Discovering tools inside Code Mode* (каталог `ALL_TOOLS` + `text()` внутри `exec` для отложенных схем инструментов; заменил top-level `tool_search` из *Lazy Code Mode*; класс **Инж.**) — https://github.com/QwenLM/qwen-code/blob/main/docs/design/code-mode-tool-catalog.md
+
 54. <a id="src-54"></a>OpenSpec Installation (standalone/npm/Homebrew/Nix, `openspec update`, `.openspec-target`) — https://openspec.dev/docs/installation
+
 55. <a id="src-55"></a>OpenSpec Set up your project (`openspec init`, scope global/project, состав `openspec/` и навыков) — https://openspec.dev/docs/setup
+
 56. <a id="src-56"></a>OpenSpec Change metadata (`.openspec.yaml`: `schema`, `skip_specs`, `retire_capabilities`, `x-*`) — https://openspec.dev/docs/configuration/change-metadata
+
 57. <a id="src-57"></a>OpenSpec Schema `spec-driven` (artifacts `proposal → specs → design → tasks`, условность `design.md`) — https://openspec.dev/docs/schemas/spec-driven
 
 ### Дополнительные источники (для углублённого изучения; в основном тексте цитируются все)
@@ -126,10 +141,10 @@
 75. <a id="src-75"></a>Qwen Code — Weekly updates по Workflow tool: P1 — JS-скрипты в `node:vm`-песочнице (2026-06-11, PR #4732) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-11/; P2 `parallel()`/`pipeline()` (#4947), P3 `schema`/`agentType`/`model`/`isolation` (#5034), P4 `meta` + `/workflows` + phase-tree (#5094) (2026-06-18) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-18/; Dynamic Workflows: сохранение по `s`, `resumeFromRunId`, stall-watchdog, вложенные `workflow()` (#5600) (2026-06-25) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-25/; список фаз заранее (#17782) (2026-11-26) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-11-26/
 76. <a id="src-76"></a>Qwen Code — Approval Mode (режимы `plan` / `default` / `auto-edit` / `auto` / `yolo`; `--yolo` не включает песочницу) — https://qwenlm.github.io/qwen-code-docs/en/users/features/approval-mode/
 
-### Источники Раздела 7 (`/qa-check`: браузерная проверка и формальная верификация)
+### Источники Раздела 6 (`/qa-check`: браузерная проверка и формальная верификация)
 
 
-77. <a id="src-77"></a>`facebookresearch/code-proof` — agent skill для Lean 4 (два lane: `breeze` и `flight`; Apache-2.0; файлы из CompCert — LGPL-2.1+ (уточните `LICENSE` на зафиксированном коммите `a985584`), класс **Инж.**) — https://github.com/facebookresearch/code-proof
+77. <a id="src-77"></a>`facebookresearch/code-proof` — agent skill для Lean 4 (три lane: `breeze`, `flight`, `cert`; в каркасе используются `breeze` и `flight`; Apache-2.0 с уведомлением о запрете использования для обучения/оценки ML-моделей, `proofcert/` — LGPL-2.1+ на переводы CompCert 3.17; закреплённый коммит `a985584` и содержимое `PINS.toml` — в `sources/repositories.md`; офлайн-снапшоты закреплённого коммита (`SKILL.md`, `BREEZE.md`, `FLIGHT.md`, `PINS.toml`, `preflight.sh`, `memguard.sh`, `prerequisites.json`, `LICENSE`) — в `sources/pages/77_code-proof-*` (сверены 2026-12-24), класс **Инж.**) — https://github.com/facebookresearch/code-proof
 
 78. <a id="src-78"></a>*Leanified Hoare Logic* (Meta Superintelligence Labs; arXiv:2612.19763v1, 2026-12-12, класс **C**) — https://arxiv.org/abs/2612.19763
 
@@ -153,9 +168,9 @@
 
 88. <a id="src-88"></a>*When Correct Patches Become Vulnerable: Red Teaming LLM-Based Program Repair Agents* (SWExploit; Correct-ASR 0,91, COLM 2026; arXiv:2509.25894v1, класс **C**) — https://arxiv.org/abs/2509.25894
 
-89. <a id="src-89"></a>*When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* (ICSE 2027; 16–93 п.п. в Table II, 97% (32/33) и ≥88% apparent FP — раздельные формулировки; arXiv:2603.18740v5, класс **A**) — https://arxiv.org/abs/2603.18740
+89. <a id="src-89"></a>*When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* (ICSE 2027; 16–93 п.п. в Table II (14 910 запросов), 97% (32/33) и ≥88% apparent FP — раздельные формулировки; arXiv:2603.18740v5, класс **A**) — https://arxiv.org/abs/2603.18740
 
-90. <a id="src-90"></a>*Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework* (RETRACE; +7,0 п.п. GPT-5 mini и +3,6 п.п. MiniMax M2.5 Pass@1 на SWE-bench Verified; arXiv:2608.08950v1, класс **C**) — https://arxiv.org/abs/2608.08950
+90. <a id="src-90"></a>*Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework* (RETRACE; +7,0 п.п. GPT-5 mini и +3,6 п.п. MiniMax M2.5 Pass@1 на mini-SWE-agent / SWE-bench Verified; arXiv:2608.08950v1, класс **C**) — https://arxiv.org/abs/2608.08950
 
 91. <a id="src-91"></a>*AI Agents for Web Testing: A Case Study in the Wild* (WebProber; 120 сайтов, 29 usability issues, 85% false positives; arXiv:2509.05197v1, класс **C**) — https://arxiv.org/abs/2509.05197
 
@@ -177,13 +192,13 @@
 
 100. <a id="src-100"></a>*Can Old Tests Do New Tricks for Resolving SWE Issues?* (TestPrune; FSE 2026, arXiv:2510.18270v2; минимизация покрытия по `covers`, класс **C**) — https://arxiv.org/abs/2510.18270
 
-101. <a id="src-101"></a>*Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions* (arXiv:2605.25284v1; спрашивать при неоднозначности, класс **C**) — https://arxiv.org/abs/2605.25284
+101. <a id="src-101"></a>*Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions* (arXiv:2605.25284v1; в свободной форме «ответить сразу» >95%, уточнение ~5%; спрашивать при неоднозначности, класс **C**) — https://arxiv.org/abs/2605.25284
 
 102. <a id="src-102"></a>*Don't Guess, Ask Wisely: Benchmarking and Training Proactive Elicitation in Open-Domain LLM Conversations* (EMNLP 2026 oral; arXiv:2611.01878v1, PDF ACL Anthology, класс **A**) — https://arxiv.org/abs/2611.01878
 
 103. <a id="src-103"></a>*Plan Once, Ground Locally: Plan-and-Execute Web Agents Match ReAct Accuracy at One-Sixth of the Token Cost* (Zenodo, DOI 10.5281/zenodo.22904595, 2026-09-23; −83,6% input tokens, −67,3% LLM calls, −80,4% стоимости при −3,2 п.п. accuracy; опциональный источник, класс **C**) — https://zenodo.org/records/22904595
 
-### Источники Раздела 8 (Безопасность)
+### Источники Раздела 7 (Безопасность)
 
 
 104. <a id="src-104"></a>SafeSkill.io — Home (Skill Scan: `.zip`/URL/имя, заявленные <30 секунд, вердикты Safe/Suspicious/Malicious, Skill Hub; источник вендорский, класс **Инж.**) — https://safeskill.io/
@@ -192,13 +207,13 @@
 
 106. <a id="src-106"></a>SafeSkill.io — CLI Docs (`@safeskill/cli`, Node.js ≥ 18, команды `add/list/find/check/update/remove/init`, агенты включая `qwen-code`; класс **Инж.**) — https://safeskill.io/cli-docs
 
-107. <a id="src-107"></a>ThreatBook — SafeSkill (вендорская страница: семиэтапный конвейер, связка с ThreatBook TI/Cloud Sandbox/OpenClaw Security, заявленные метрики; класс **Инж. (заявлено вендором)**) — https://threatbook.io/product/threatbook-safeskill
+107. <a id="src-107"></a>ThreatBook — SafeSkill (вендорская страница: семиэтапный конвейер от metadata extraction до sandbox environment simulation execution с threat intelligence correlation, ежедневная «Cloud Skill intelligence», метрики 100B+ malicious samples / 100K+ validated skills; класс **Инж. (заявлено вендором)**) — https://threatbook.io/product/threatbook-safeskill
 
 108. <a id="src-108"></a>Semgrep — CLI reference (команды `scan`/`ci`, `--error`, `--metrics=off`, `--baseline-commit`, `--json`/`--sarif`, коды возврата; класс **Инж.**) — https://docs.semgrep.dev/cli-reference
 
 109. <a id="src-109"></a>Semgrep Rules License v. 1.0 (внутреннее использование, запрет распространения правил; не OSI; класс **Инж.**) — https://semgrep.dev/legal/rules-license/
 
-110. <a id="src-110"></a>OSV-Scanner — Usage (V2: `scan source`, `scan image`, `fix`, форматы вывода, pre-commit-интеграция; класс **Инж.**) — https://google.github.io/osv-scanner/usage/
+110. <a id="src-110"></a>OSV-Scanner — Usage + подстраницы `scan-source`/`scan-image` (V2: `scan source`/`scan image`, `-L` для lock-файлов и SBOM, `--archive`, `fix`, форматы вывода, pre-commit-интеграция; копии обновлены 2026-12-24; класс **Инж.**) — https://google.github.io/osv-scanner/usage/
 
 111. <a id="src-111"></a>OSV-Scanner — Configuration (`osv-scanner.toml`: `IgnoredVulns`, `PackageOverrides`, `--config`; класс **Инж.**) — https://google.github.io/osv-scanner/configuration/
 
@@ -210,4 +225,8 @@
 
 115. <a id="src-115"></a>OSV.dev (открытая база уязвимостей и API; класс **Инж.**) — https://osv.dev/
 
-116. <a id="src-116"></a>GitHub Next — *PDD Kit* (внешний источник методологических приёмов; в стек не входит, класс **Инж.**) — https://githubnext.com/projects/pdd-kit/
+### Внешние методологические источники и дополнения
+
+116. <a id="src-116"></a>GitHub Next — *PDD Kit* (внешний источник методологических приёмов; в стек не входит, цитируется в разделе 2, класс **Инж.**) — https://githubnext.com/projects/pdd-kit/
+
+117. <a id="src-117"></a>OpenSpec — Agent Contract (`status --all --json`, контракт load-invalid change §4.4; на openspec.dev не опубликовано, офлайн-копия — Markdown из репозитория `docs/agent-contract.md`; источник добавлен при рецензии 2026-12-24; класс **Инж.**) — https://github.com/Fission-AI/OpenSpec/blob/main/docs/agent-contract.md
