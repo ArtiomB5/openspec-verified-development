@@ -1706,10 +1706,9 @@ for (const entry of targetChanges) {
   const retiredReqs = new Set(); // REQ из дельта-секций REMOVED/RENAMED — только для них допустимо covered="n/a"
   const specsDir = path.join(dir, 'specs');
   if (!fs.existsSync(specsDir)) {
-    if (!skipSpecs) {
-      console.error(`FAIL [${entry}]: specs/ directory is missing (intent-driven requires delta specs; set skip_specs: true in .openspec.yaml for doc/tooling changes)`);
-      process.exit(1);
-    }
+    // до этого места skip_specs-change уже пропущен (continue выше), поэтому отсутствие specs/ — всегда FAIL
+    console.error(`FAIL [${entry}]: specs/ directory is missing (intent-driven requires delta specs; set skip_specs: true in .openspec.yaml for doc/tooling changes)`);
+    process.exit(1);
   } else {
     for (const f of listMarkdownFiles(specsDir)) {
       const cleanSpec = fs.readFileSync(f, 'utf8')
