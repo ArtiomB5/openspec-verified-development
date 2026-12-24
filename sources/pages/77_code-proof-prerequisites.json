@@ -1,0 +1,92 @@
+{
+  "plugin": "code-proof",
+  "display_name": "Code Proof",
+  "description": "Find bugs in real code with Lean 4 (any language), and prove their absence in C",
+  "requirements": {
+    "binaries": [
+      {
+        "name": "python3",
+        "description": "Python 3.11+ runs shared helpers, the frontends, the Breeze checker and replay, and the status probe.",
+        "required": true,
+        "version_command": [
+          "python3",
+          "--version"
+        ],
+        "install_instructions": "Your system's package manager, or https://www.python.org (3.11 or newer)."
+      },
+      {
+        "name": "clang",
+        "description": "Optional. Reference compiler for C and C++ in the flight lane (pinned through compile_commands.json or the language's oracle.toml).",
+        "required": false,
+        "version_command": [
+          "clang",
+          "--version"
+        ],
+        "install_instructions": "Your system's package manager, or https://releases.llvm.org."
+      },
+      {
+        "name": "gcc",
+        "description": "Cert lane. C preprocessor (`gcc -E`) used by the C extractor (`csem-extract.sh`).",
+        "required": false,
+        "version_command": [
+          "gcc",
+          "--version"
+        ],
+        "install_instructions": "Your system's package manager (Linux x86_64)."
+      },
+      {
+        "name": "elan",
+        "description": "Installs the Lean 4 toolchain the skill pins (skills/code-proof/semantics/lean-toolchain); lake and lean come with it.",
+        "required": true,
+        "version_command": [
+          "elan",
+          "--version"
+        ],
+        "install_instructions": "https://github.com/leanprover/elan: curl https://elan.lean-lang.org/elan-init.sh -sSf | sh"
+      },
+      {
+        "name": "git",
+        "description": "Lake fetches Mathlib and FloatLib with it; flight projects are git repositories.",
+        "required": true,
+        "version_command": [
+          "git",
+          "--version"
+        ],
+        "install_instructions": "Your system's package manager."
+      },
+      {
+        "name": "jq",
+        "description": "Reads JSON in the skill's scripts.",
+        "required": true,
+        "version_command": [
+          "jq",
+          "--version"
+        ],
+        "install_instructions": "Your system's package manager."
+      },
+      {
+        "name": "go",
+        "description": "Optional. Builds the flight lane's statement-pinning tools (comparator, lean4export, landrun) once per machine.",
+        "required": false,
+        "version_command": [
+          "go",
+          "version"
+        ],
+        "install_instructions": "https://go.dev/dl/"
+      },
+      {
+        "name": "rustc",
+        "description": "Cert lane. Builds the std-only C extractor (proofcert/compcert-port/tools/csyntax2sexp-rs) on first use.",
+        "required": false,
+        "version_command": [
+          "rustc",
+          "--version"
+        ],
+        "install_instructions": "https://rustup.rs"
+      }
+    ],
+    "config_files": [],
+    "environment_variables": []
+  },
+  "documentation_url": "https://github.com/facebookresearch/code-proof/blob/main/README.md"
+}

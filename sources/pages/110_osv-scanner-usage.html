@@ -15,14 +15,14 @@ pre-commit run <span class="nt">--all-files</span> <span class="nt">--verbose</s
 </code></pre></div></div> <h3 id="examples"> <a href="#examples" class="anchor-heading" aria-labelledby="examples"><svg viewBox="0 0 16 16" aria-hidden="true"><use xlink:href="#svg-link"></use></svg></a> Examples </h3> <div class="language-yaml highlighter-rouge"><div class="highlight"><pre class="highlight"><code><span class="c1"># Scan the project root</span>
 <span class="na">repos</span><span class="pi">:</span>
   <span class="pi">-</span> <span class="na">repo</span><span class="pi">:</span> <span class="s">https://github.com/google/osv-scanner/</span>
-    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.0</span>
+    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.1</span>
     <span class="na">hooks</span><span class="pi">:</span>
       <span class="pi">-</span> <span class="na">id</span><span class="pi">:</span> <span class="s">osv-scanner</span>
 
 <span class="c1"># Scan the project root using a container</span>
 <span class="na">repos</span><span class="pi">:</span>
   <span class="pi">-</span> <span class="na">repo</span><span class="pi">:</span> <span class="s">https://github.com/google/osv-scanner/</span>
-    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.0</span>
+    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.1</span>
     <span class="na">hooks</span><span class="pi">:</span>
       <span class="pi">-</span> <span class="na">id</span><span class="pi">:</span> <span class="s">osv-scanner-docker</span>
 
@@ -30,7 +30,7 @@ pre-commit run <span class="nt">--all-files</span> <span class="nt">--verbose</s
 <span class="c1"># custom user defined arguments. The arguments (`args` key) are the defaults.</span>
 <span class="na">repos</span><span class="pi">:</span>
   <span class="pi">-</span> <span class="na">repo</span><span class="pi">:</span> <span class="s">https://github.com/google/osv-scanner/</span>
-    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.0</span>
+    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.1</span>
     <span class="na">hooks</span><span class="pi">:</span>
       <span class="pi">-</span> <span class="na">id</span><span class="pi">:</span> <span class="s">osv-scanner</span>
         <span class="na">args</span><span class="pi">:</span>
@@ -46,7 +46,7 @@ pre-commit run <span class="nt">--all-files</span> <span class="nt">--verbose</s
 <span class="c1"># need to do it with containers, use a system hook and run docker directly.</span>
 <span class="na">repos</span><span class="pi">:</span>
   <span class="pi">-</span> <span class="na">repo</span><span class="pi">:</span> <span class="s">https://github.com/google/osv-scanner/</span>
-    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.0</span>
+    <span class="na">rev</span><span class="pi">:</span> <span class="s">v2.8.1</span>
     <span class="na">hooks</span><span class="pi">:</span>
       <span class="pi">-</span> <span class="na">id</span><span class="pi">:</span> <span class="s">osv-scanner</span>
         <span class="na">args</span><span class="pi">:</span>
