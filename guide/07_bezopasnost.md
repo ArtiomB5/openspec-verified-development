@@ -102,8 +102,11 @@ brew install semgrep
 # Linux/Windows: pip install semgrep  или  pipx install semgrep
 semgrep --version
 
-# валидация локального набора правил (--validate может подтянуть линт-правило p/semgrep-rule-lints
-# из реестра — допустимо для валидации; сканирование остаётся только по локальным YAML)
+# Валидация локального набора правил. Сетевое исключение: --validate может подтянуть
+# линт-правило p/semgrep-rule-lints из реестра (допустимо только для валидации;
+# сканирование остаётся строго по локальным YAML). На пустом каркасе (в openspec/semgrep-rules/
+# только README/*.example) запуск отложите до первого рабочего правила: поведение
+# semgrep на пустом наборе снапшотом не зафиксировано — не проверяйте вслепую.
 semgrep scan --validate --config openspec/semgrep-rules/ --metrics=off --disable-version-check
 ```
 
@@ -140,7 +143,7 @@ semgrep scan --error --config openspec/semgrep-rules/ \
 | `1` | Находки при `--error` | Блокировка; разбор `results[]` в `/ovd-fix-findings` |
 | `2` | Фатальная ошибка сканера (наблюдалось: несуществующий target, невалидный `pattern` в правиле) | **fail-closed**: блокировка, перезапуск/исправление команды |
 | `3`, `4`, `5` | По документации: невалидный код цели, невалидный паттерн, непарсируемый YAML — на `1.190.0` в этих сценариях воспроизвели `2`/`7` вместо них | **fail-closed** |
-| `7` | Отсутствующий конфиг (документация и наблюдение совпали); непарсируемый YAML-конфиг на `1.190.0` тоже даёт `7`, хотя документация относит его к `5` | **fail-closed** |
+| `7` | Отсутствующий конфиг; непарсируемый YAML-конфиг на `1.190.0` тоже даёт `7`, хотя документация относит его к `5`. Внутри копии [108] списки расходятся: dump `--help` говорит «7 = missing configuration», а таблица страницы — «7 = at least one rule in the configuration is invalid»; берём консервативно — любой `7` = проблема конфигурации, не «чисто» | **fail-closed** |
 | `8` | Неверный язык (наблюдалось: несуществующий `languages:` в правиле) | **fail-closed** |
 | `13` | Неверный API key | **fail-closed** |
 | `99`, прочие ненулевые | Не реализовано в osemgrep / непредвиденная ошибка | **fail-closed** |
@@ -164,6 +167,8 @@ JSON содержит `results[]` с полями `check_id`, `path`, `start`/`e
 brew install osv-scanner
 # Go: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2
 # либо бинарник из GitHub Releases
+# (штатные пути установки утилиты: копии [110–113] документируют скан-контракты, а не
+# установку — наличие канала сверяйте `osv-scanner --version`)
 osv-scanner --version
 
 # исходники/манифесты (рекурсивно) и отдельный lock-файл
@@ -217,7 +222,7 @@ osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json
 | `128` | Пакеты не найдены (нет lock-файлов/неподходящий формат) | **fail-closed** по умолчанию: «нечего сканировать» ≠ «чисто» |
 | `2–126`, `129–255` | Зарезервированы под ошибки | **fail-closed** |
 
-`--allow-no-lockfiles` превращает отсутствие пакетов в `exit 0` (наблюдалось в CLI 2.8.0; в копиях док флаг не описан) — это осознанный fail-open, не используйте его в блокирующем гейте без понимания последствий. JSON содержит `results[]` с `source.path`/`source.type`, `packages[].package.{name,version,ecosystem}`, `packages[].groups[].ids` и `packages[].vulnerabilities[]` (`purl` в копии [113] встречается только в SPDX-примере, `max_severity` отсутствует — на эти поля не опираемся); доступны форматы `table`, `json`, `sarif`, `cyclonedx-1`, `spdx-2-3` и др.
+`--allow-no-lockfiles` превращает отсутствие пакетов в `exit 0` (наблюдалось в CLI 2.8.0; в копиях док флаг не описан) — это осознанный fail-open, не используйте его в блокирующем гейте без понимания последствий. JSON содержит `results[]` с `source.path`/`source.type`, `packages[].package.{name,version,ecosystem}`, `packages[].groups[].ids` и `packages[].vulnerabilities[]` (`purl` в копии [113] — и в SPDX-примере как `referenceType`, и в CycloneDX-примере как поле пакета; `max_severity` отсутствует — на это поле не опираемся); доступны форматы `table`, `json`, `sarif`, `cyclonedx-1`, `spdx-2-3` и др.
 
 **Результаты spike (2026-12-21, фикстура в `/tmp`).** npm `lodash@4.17.15` → `exit 1`, 5 групп уязвимостей (включая `CVE-2020-28500`, `CVE-2021-23337`, `CVE-2020-8203`); `lodash@4.17.21` на дату спайка всё ещё имел 2 находки (`CVE-2026-4800`, `CVE-2025-13465`) — «последняя версия» не означает «чисто», нужен реальный прогон. `IgnoredVulns` по всем ID дал `exit 0`; пустой каталог → `exit 128`; `--allow-no-lockfiles` → `exit 0`; `--offline` без базы → `exit 127`.
 
@@ -231,7 +236,7 @@ CoSAI `CodeGuard` (`.agents/skills/codeguard/`, апстрим `cosai-oasis/proj
 
 ## 7.6. Глубокий аудит репозитория: Cloudflare Security Audit
 
-Cloudflare `security-audit` (`skills/security-audit/`, MIT, Node.js-конвейер) — **детективный аудит после написания кода** в двух режимах: `diff-review` (ветка/PR, 1 агент, 1 проход с учётом `THREAT-MODEL.md` и `baseline.json`) и `unit-review` (эпик/CI/перед релизом, инкрементально `--baseline --stale-only`) [[22](08_istochniki.md#src-22), [23](08_istochniki.md#src-23)]. Текущая версия использует скрипты plan/split/merge/report; «six-phase audit» (разведка → поиск → валидация → вывод → перепроверка → отчёт) — сохранённый фолбэк старой версии по явной просьбе [[23](08_istochniki.md#src-23)], сверка формулировок этапов — открытая задача раздела 2 `BACKLOG.md`. Артефакты: `findings.json`, `review-result.json`, `review-comment.md` и SARIF; гейт `gate.cjs` различает коды `0` (чисто), `1` (блокирующие находки), `2` (ревью не выполнено — не путать с «чисто»), `3` (блокирующие находки без `confidence: high` — нужен verdict-check, действовать только по подтверждённым), `4` (diff-бюджет не покрыт). Работает на обычных LLM, оплата — только токенами провайдера; облачный аккаунт не требуется.
+Cloudflare `security-audit` (`skills/security-audit/`, MIT, Node.js-конвейер) — **детективный аудит после написания кода** в двух режимах: `diff-review` (ветка/PR, 1 агент, 1 проход с учётом `THREAT-MODEL.md` и `baseline.json`) и `unit-review` (эпик/CI/перед релизом, инкрементально `--baseline --stale-only`) [[22](08_istochniki.md#src-22), [23](08_istochniki.md#src-23)]. Имена режимов, флаги и отсутствие облачного аккаунта — по README закреплённого репозитория [22] (его офлайн-копии в `sources/` нет — при первом запуске сверяйте `node gate.cjs --help` и `SKILL.md` навыка; копия блога [23] подтверждает только разговорное «diff review»). Текущая версия использует скрипты plan/split/merge/report; «six-phase audit» (разведка → поиск → валидация → вывод → перепроверка → отчёт) — сохранённый фолбэк старой версии по явной просьбе [[23](08_istochniki.md#src-23)], сверка формулировок этапов — открытая задача раздела 2 `BACKLOG.md`. Артефакты: `findings.json`, `review-result.json`, `review-comment.md` и SARIF; гейт `gate.cjs` различает коды `0` (чисто), `1` (блокирующие находки), `2` (ревью не выполнено — не путать с «чисто»), `3` (блокирующие находки без `confidence: high` — нужен verdict-check, действовать только по подтверждённым), `4` (diff-бюджет не покрыт). Работает на обычных LLM, оплата — только токенами провайдера; облачный аккаунт не требуется.
 
 Установка, `THREAT-MODEL.md` в формате навыка, `baseline.json` и коды выхода уже описаны в разделах [1](01_instrumenty.md) и [3](03_vnedrenie.md#шаг-5-установка-локальных-навыков-в-agentsskills) (Шаг 5, п.3 и таблица «Output contracts» Шага 8), а вызовы в автономном контуре — в разделах 5.2–5.3; в главе 7 он занимает верхний слой таблицы 7.0 и остаётся **advisory по умолчанию** — не пишет `review.xml` и не блокирует `pre-commit`/CI, если вы явно не подключили его гейт.
 

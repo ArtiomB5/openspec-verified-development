@@ -144,7 +144,7 @@
 ### Источники Раздела 6 (`/qa-check`: браузерная проверка и формальная верификация)
 
 
-77. <a id="src-77"></a>`facebookresearch/code-proof` — agent skill для Lean 4 (три lane: `breeze`, `flight`, `cert`; в каркасе используются `breeze` и `flight`; Apache-2.0 с уведомлением о запрете использования для обучения/оценки ML-моделей, `proofcert/` — LGPL-2.1+ на переводы CompCert 3.17; закреплённый коммит `a985584` и содержимое `PINS.toml` — в `sources/repositories.md`; офлайн-снапшоты закреплённого коммита (`SKILL.md`, `BREEZE.md`, `FLIGHT.md`, `PINS.toml`, `preflight.sh`, `memguard.sh`, `prerequisites.json`, `LICENSE`) — в `sources/pages/77_code-proof-*` (сверены 2026-12-24), класс **Инж.**) — https://github.com/facebookresearch/code-proof
+77. <a id="src-77"></a>`facebookresearch/code-proof` — agent skill для Lean 4 (три lane: `breeze`, `flight`, `cert`; в каркасе используются `breeze` и `flight`; Apache-2.0 с баннером в шапке `LICENSE` о запрете использования для обучения/оценки ML-моделей (баннер — уведомление перед текстом лицензии, а не её пункт), `proofcert/` — LGPL-2.1+ на переводы CompCert 3.17 (`proofcert/NOTICE`); закреплённый коммит `a985584` и содержимое `PINS.toml` — в `sources/repositories.md`; офлайн-снапшоты закреплённого коммита (`SKILL.md`, `BREEZE.md`, `FLIGHT.md`, `PINS.toml`, `preflight.sh`, `memguard.sh`, `prerequisites.json`, `LICENSE`) — в `sources/pages/77_code-proof-*` (сверены 2026-12-24), класс **Инж.**) — https://github.com/facebookresearch/code-proof
 
 78. <a id="src-78"></a>*Leanified Hoare Logic* (Meta Superintelligence Labs; arXiv:2612.19763v1, 2026-12-12, класс **C**) — https://arxiv.org/abs/2612.19763
 
@@ -229,4 +229,4 @@
 
 116. <a id="src-116"></a>GitHub Next — *PDD Kit* (внешний источник методологических приёмов; в стек не входит, цитируется в разделе 2, класс **Инж.**) — https://githubnext.com/projects/pdd-kit/
 
-117. <a id="src-117"></a>OpenSpec — Agent Contract (`status --all --json`, контракт load-invalid change §4.4; на openspec.dev не опубликовано, офлайн-копия — Markdown из репозитория `docs/agent-contract.md`; источник добавлен при рецензии 2026-12-24; класс **Инж.**) — https://github.com/Fission-AI/OpenSpec/blob/main/docs/agent-contract.md
+117. <a id="src-117"></a>OpenSpec — Agent Contract (`status --json` — batch `--all` и контракт load-invalid change описаны в том же §4.4; на openspec.dev не опубликовано, офлайн-копия — Markdown из репозитория `docs/agent-contract.md`; источник добавлен при рецензии 2026-12-24; класс **Инж.**) — https://github.com/Fission-AI/OpenSpec/blob/main/docs/agent-contract.md

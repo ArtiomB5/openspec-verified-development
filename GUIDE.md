@@ -18,7 +18,7 @@
 
 ## 3. Пошаговое внедрение в проект
 
-→ [guide/03_vnedrenie.md](guide/03_vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
+→ [guide/03_vnedrenie.md](guide/03_vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (+ Шаг 5а — офлайн-копии источников) (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
 
 ## 4. Практическое использование: реализация фич по масштабу задач
 
