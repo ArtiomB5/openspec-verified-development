@@ -2,7 +2,7 @@
 
 ← [Содержание](../README.md#содержание)
 
-> Даты обращения/обновления ведутся централизованно в [`sources/README.md`](../sources/README.md) и [`sources/repositories.md`](../sources/repositories.md); точечные даты сверки (52, 77, 110, 117) продублированы в записях. Пин стека `Node.js ≥ 22.20.0` — инженерное решение руководства (проверено на установке и в рантайме npm-дистрибутива OpenSpec 2.4.1; офлайн-копии это число прямо не фиксируют; известные апстрим-минимумы: Playwright CLI ≥ 20 — запись 81, SafeSkill CLI ≥ 18 — запись 106).
+> Даты обращения/обновления ведутся централизованно в [`sources/README.md`](../sources/README.md) и [`sources/repositories.md`](../sources/repositories.md); точечные даты сверки (52, 77, 81, 110, 117) продублированы в записях. Пин стека `Node.js ≥ 22.20.0` — инженерное решение руководства (проверено на установке и в рантайме npm-дистрибутива OpenSpec 2.4.1; офлайн-копии это число прямо не фиксируют; известные апстрим-минимумы: Playwright CLI ≥ 20 — запись 81, SafeSkill CLI ≥ 18 — запись 106).
 
  1. <a id="src-1"></a>OpenSpec Quickstart (класс **Инж.**) — https://openspec.dev/docs/quickstart
 
@@ -106,7 +106,7 @@
 
 51. <a id="src-51"></a>*Executable Code Actions Elicit Better LLM Agents* (CodeAct; ICML 2024, класс **A**) — https://arxiv.org/abs/2402.01030
 
-52. <a id="src-52"></a>Qwen Code — Configuration/Settings: Code Mode (`tools.mode: "direct" | "code_mode" | "repl"`, легаси `tools.codeModeOnly`, `tools.freeform` при `wireApi: "responses"`; класс **Инж.**, официальная документация, копия обновлена 2026-12-24) — https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
+52. <a id="src-52"></a>Qwen Code — Configuration/Settings: Code Mode (`tools.mode: "direct" | "code_mode" | "repl"`, легаси `tools.codeModeOnly`, `tools.freeform` при `wireApi: "responses"`; страница настроек целиком — есть также `model.generationConfig.extra_body`/`modelProviders[].generationConfig.extra_body` с `enable_thinking`; класс **Инж.**, официальная документация, копия обновлена 2026-12-24) — https://qwenlm.github.io/qwen-code-docs/en/users/configuration/settings/
 
 53. <a id="src-53"></a>Qwen Code — дизайн-док *Discovering tools inside Code Mode* (каталог `ALL_TOOLS` + `text()` внутри `exec` для отложенных схем инструментов; заменил top-level `tool_search` из *Lazy Code Mode*; класс **Инж.**) — https://github.com/QwenLM/qwen-code/blob/main/docs/design/code-mode-tool-catalog.md
 
@@ -154,7 +154,7 @@
 
 80. <a id="src-80"></a>Qwen Code — Skills (каталоги `.agents/skills/`, вызов навыков через `Skill { skill: ... }`, `allowedTools`/hooks и файл аргументов `qwen-skill-args-<name>.txt`, класс **Инж.**) — https://qwenlm.github.io/qwen-code-docs/en/users/features/skills/
 
-81. <a id="src-81"></a>Playwright CLI — Coding agents (`install --skills=agents`, `--browser=chrome`, `--headed`, класс **Инж.**) — https://playwright.dev/docs/getting-started-cli
+81. <a id="src-81"></a>Playwright CLI — Coding agents (`install --skills=agents`, `--browser=chrome`, `--headed`, класс **Инж.**; офлайн-копия README закреплённого пина — `sources/pages/81b_playwright-cli-readme-e21cc1f.md`: дефолт `--skills` = `agents`, Node ≥ 20; добавлена при рецензии 2026-12-26) — https://playwright.dev/docs/getting-started-cli
 
 82. <a id="src-82"></a>Playwright CLI — Introduction / Command Reference (`open`, `state-load`, `goto`, `console`, `requests`, `screenshot`, `-s=`, класс **Инж.**) — https://playwright.dev/agent-cli/introduction
 

@@ -20,7 +20,7 @@
 
 → [guide/03a_vnedrenie_greenfield.md](guide/03a_vnedrenie_greenfield.md) — гринфилд: Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
 
-→ [guide/03b_vnedrenie_brownfield.md](guide/03b_vnedrenie_brownfield.md) — браунфилд-дельта к Шагам 1–9: три исходных случая, инвентаризация, волновое подключение гейтов, `targets.txt` и легаси-миграции (`RESIDUAL_CMD`/`ast-grep`), спеки на существующее поведение, baseline безопасности, прогон на истории репозитория, частые ловушки.
+→ [guide/03b_vnedrenie_brownfield.md](guide/03b_vnedrenie_brownfield.md) — браунфилд-дельта к Шагам 1–9: три исходных случая, инвентаризация, волновое подключение гейтов, `targets.txt` и легаси-миграции (`RESIDUAL_CMD`/`ast-grep`), спеки на существующее поведение, baseline безопасности, прогон на истории репозитория, CI на существующем репозитории, частые ловушки.
 
 ## 4. Практическое использование: реализация фич по масштабу задач
 
@@ -32,7 +32,7 @@
 
 ## 6. `/qa-check`: браузерная проверка багов и формальная верификация
 
-→ [guide/06_qa_check.md](guide/06_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: используются `breeze`/`flight` из трёх lane, `cert` вне контура; `flight` требует Linux с cgroup v2).
+→ [guide/06_qa_check.md](guide/06_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: используются `breeze`/`flight` из трёх lane, `cert` вне контура; `flight` требует Linux с рабочей capped systemd user scope (cgroup v2)).
 
 ## 7. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
 
