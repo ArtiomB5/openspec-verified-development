@@ -12,23 +12,25 @@
 
 → [guide/01_instrumenty.md](guide/01_instrumenty.md)
 
-## 2. Матрица 21 проблемы и 21 решения
+## 2. Матрица: 21 проблема и 21 решение
 
 → [guide/02_matrica_problem.md](guide/02_matrica_problem.md)
 
-## 3. Пошаговое внедрение в проект
+## 3. Пошаговое внедрение в проект (3a — гринфилд, 3b — браунфилд)
 
-→ [guide/03_vnedrenie.md](guide/03_vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (+ Шаг 5а — офлайн-копии источников) (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
+→ [guide/03a_vnedrenie_greenfield.md](guide/03a_vnedrenie_greenfield.md) — гринфилд: Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
+
+→ [guide/03b_vnedrenie_brownfield.md](guide/03b_vnedrenie_brownfield.md) — браунфилд-дельта к Шагам 1–9: три исходных случая, инвентаризация, волновое подключение гейтов, `targets.txt` и легаси-миграции (`RESIDUAL_CMD`/`ast-grep`), спеки на существующее поведение, baseline безопасности, прогон на истории репозитория, частые ловушки.
 
 ## 4. Практическое использование: реализация фич по масштабу задач
 
-→ [guide/04_praktika.md](guide/04_praktika.md) — [4.0](guide/04_praktika.md#40-как-наши-шаги-встраиваются-в-openspec), [4.1 (1–2 файла)](guide/04_praktika.md#41-реализация-небольшой-задачи-12-файла), [4.2 (3+ модуля)](guide/04_praktika.md#42-реализация-средней-задачи-3-модуля), [4.3 (эпик)](guide/04_praktika.md#43-реализация-крупной-задачи-эпик)
+→ [guide/04_praktika.md](guide/04_praktika.md) — [4.0](guide/04_praktika.md#40-как-пользоваться-маршрут-команды-и-общие-правила), [4.1 (1–2 файла)](guide/04_praktika.md#41-реализация-небольшой-задачи-12-файла), [4.2 (3+ модуля)](guide/04_praktika.md#42-реализация-средней-задачи-3-модуля), [4.3 (эпик)](guide/04_praktika.md#43-реализация-крупной-задачи-эпик)
 
 ## 5. Автономная реализация фичи: оркестрация Qwen Code
 
 → [guide/05_orkestraciya.md](guide/05_orkestraciya.md) — [5.1](guide/05_orkestraciya.md#51-подготовка-субагенты-разрешения-workspace), [5.2](guide/05_orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли), [5.3](guide/05_orkestraciya.md#53-скрипт-workflow-и-его-запуск), [5.4](guide/05_orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci), [5.5](guide/05_orkestraciya.md#55-эпик-параллельные-автономные-дети), [5.6](guide/05_orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
 
-## 6. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
+## 6. `/qa-check`: браузерная проверка багов и формальная верификация
 
 → [guide/06_qa_check.md](guide/06_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: используются `breeze`/`flight` из трёх lane, `cert` вне контура; `flight` требует Linux с cgroup v2).
 

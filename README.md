@@ -22,7 +22,7 @@
 
 ## Почему OpenSpec и как мы его собираем
 
-OpenSpec выбран как открытый каркас процесса: он хранит изменение как набор артефактов (`proposal.md`, `specs/`, `design.md`, `review.xml`, `tasks.md`), связывает их графом `requires`, отдаёт агенту инструкции и при архивации синхронизирует спецификации с кодом. Каркас не зависит от конкретного AI-клиента и не требует проприетарной платформы.
+OpenSpec выбран как открытый каркас процесса: он хранит изменение как набор артефактов (`proposal.md`, `specs/`, `design.md`, `review.xml` (артефакт нашей схемы `intent-driven`, в поставку OpenSpec не входит), `tasks.md`), связывает их графом `requires`, отдаёт агенту инструкции и при архивации синхронизирует спецификации с кодом. Каркас не зависит от конкретного AI-клиента и не требует проприетарной платформы.
 
 Но в базовом виде OpenSpec — советчик, а не гарант: он не блокирует коммит с непроверенным `review.xml`, не запускает проверку типов и тесты, не ловит расхождение спецификаций и кода. Поэтому мы не форкаем ядро и не строим рядом второй процесс, а собираем систему из двух частей: **ядро OpenSpec** отвечает за структуру и историю, а **наши детали** подключаются штатными механизмами кастомизации — форк схемы `intent-driven` и шаблоны, `config.yaml` с top-level `context`/`rules` и `operations.<phase>.guidance` (`apply`/`archive`), профили и `lifecycle`-действия, навыки `ovd-*`, жёсткие гейты `pre-commit`/CI.
 
@@ -36,7 +36,7 @@ OpenSpec выбран как открытый каркас процесса: о�
 
 *Рис. 2. Итоговый цикл и точки, где работают гейты: `verdict=READY` перед `apply`, свежая сессия, `verify` и обязательный `pre-commit`/CI перед архивом.*
 
-Подробная таблица «механизм кастомизации ↔ наш шаг» — в [разделе 4.0](guide/04_praktika.md#40-как-наши-шаги-встраиваются-в-openspec).
+Цикл, команды и общие правила работы — [раздел 4.0](guide/04_praktika.md#40-как-пользоваться-маршрут-команды-и-общие-правила); карта «механизм кастомизации ↔ где настроен» — в [guide/03a](guide/03a_vnedrenie_greenfield.md#механизмы-кастомизации-openspec).
 
 ## Границы ответственности OpenSpec
 
@@ -48,9 +48,9 @@ OpenSpec выбран как открытый каркас процесса: о�
 
 | Уровень | Механизмы | Что гарантирует | Ограничения | 
 | ----- | ----- | ----- | ----- | 
-| **Нативно в OpenSpec** | `schema.yaml`, `config.yaml`, `.openspec.yaml` (метаданные change: `schema`, `skip_specs`, `retire_capabilities`, `x-*` ключи) [[56](guide/08_istochniki.md#src-56)], `openspec config profile`, `openspec update`, `openspec validate` (`--all` проверяет и блок `lifecycle:`), `openspec archive`, `openspec instructions`, `openspec lifecycle actions`, `openspec view` / `list` / `show` | Структурированное хранение артефактов по графу `requires` и генерация инструкций для агента, слияние дельт в `openspec/specs/` (CLI-мердж в 2.4.1 — maintenance mode: рекомендация использовать навык архивации зафиксирована в help-тексте исходников CLI (`src/cli/index.ts`, issue #2033); в `docs/` 2.4.1 и в `--help` установленной сборки её нет, рантайм не печатает) | `requires` проверяет только **наличие файла**, но не его содержимое (например, не читает `verdict` в `review.xml`); условные артефакты (например `design.md`) статус CLI не вычисляет — их пропускает агент по полю `instruction` | 
+| **Нативно в OpenSpec** | `schema.yaml`, `config.yaml`, `.openspec.yaml` (метаданные change: `schema`, `skip_specs`, `retire_capabilities`, `x-*` ключи) [[56](guide/08_istochniki.md#src-56)], `openspec config profile`, `openspec update`, `openspec validate` (`--all` проверяет и блок `lifecycle:`), `openspec archive`, `openspec instructions`, `openspec lifecycle actions`, `openspec view` / `list` / `show` | Структурированное хранение артефактов по графу `requires` и генерация инструкций для агента, слияние дельт в `openspec/specs/` (CLI-мердж в 2.4.1 — maintenance mode: установленная сборка печатает это в `openspec archive --help` (проверено на 2.4.1, Homebrew; в исходниках текст — `src/cli/index.ts`, вне офлайн-покрытия, issue #2033); та же формулировка — в офлайн-копии CLI-справки [[9](guide/08_istochniki.md#src-9)], секция `openspec archive`) | `requires` проверяет только **наличие файла**, но не его содержимое (например, не читает `verdict` в `review.xml`); условные артефакты (например `design.md`) статус CLI не вычисляет — их пропускает агент по полю `instruction` | 
 | **Advisory для агента** | Цепочка `requires`, `operations.<phase>.guidance` (только `apply` / `archive`), `lifecycle.actions` + `triggers` с `mode` (`auto` / `suggest`) на 6 встроенных хуков (`change.create/apply/archive.before/completed`) и кастомные `custom.*` [[6](guide/08_istochniki.md#src-6)] | Передаёт агенту подсказки, чек-листы и действия: `openspec instructions … --json` возвращает блок `lifecycle` для skills; `openspec lifecycle actions` — инспекция без исполнения | Не блокирует выполнение; прямые CLI-команды (`openspec new change`, `openspec archive`) **не запускают** `lifecycle.actions`; невалидный блок `lifecycle:` не загружает ни одного действия (строго валидируется) | 
-| **Жёсткий гейт (`pre-commit` и CI)** | `pre-commit` (покрытие `targets.txt` против индекса git + коммитов ветки относительно `BASE`: в CI обязателен `BASE_REF`, локально база — коммит перед появлением `targets.txt` (empty tree, если он корневой), иначе merge-base с основной веткой, при её отсутствии — HEAD с предупреждением) + `RESIDUAL_CMD` + `TYPECHECK_CMD` + `TEST_CMD`, `ovd-validate-review.mjs` + `ovd-review.xsd`, `ovd-check-ast-rules.mjs` (вкл. негативные правила — конвенция `forbid-*.yml` / комментарий `# max_matches: 0`), `ovd-run-tests-with-trace.mjs`; отдельно `ovd-check-context-rot.mjs` — advisory (`|| true`, только `WARN`) | Блокирует коммит/мердж при нетронутых файлах из `targets.txt` (не застейджены и не закоммичены в ветке), остаточных старых вызовах, ошибках типов/компиляции, падении тестов, `verdict != READY`, непокрытых `REQ-XXX`, `covered="n/a"` на ADDED/MODIFIED-требованиях, отсутствии `specs/` у intent-driven, **отсутствии `targets.txt` при застейджённом коде (fail-closed) и поломке AST-привязок** | Локальный `pre-commit` можно обойти флагом `--no-verify` — для командной работы те же скрипты обязательно запускаются в CI. Следствия: без `git` в PATH хук падает fail-closed сразу (`set -euo pipefail`); без `openspec` авто-определение активного change деградирует (`OPENSPEC_CHANGE` и индекс-локатор продолжают работать, блокировка неоднозначности при 2+ changes — нет), поэтому CLI обязан быть в PATH; в CI при пустом индексе `ovd-validate-review.mjs` проверяет **все** активные changes — для параллельных changes экспортируйте `OPENSPEC_CHANGE=<id>` в соответствующем job, иначе один `NEEDS_REVISION` блокирует CI несвязанных коммитов. Валидатор считает не-кодом `docs/`, `qa-explore/reports/*.md` (QA-отчёты коммитятся как evidence, §6.7), `README.md`, `THREAT-MODEL.md`, `LICENSE`, `.github/` и каталоги агент-конфигураций (docs-only коммит не требует `review.xml`, но staged-код без активного change блокируется); код для гейта — прежде всего `scripts/ovd/`; `AGENTS.md`, `.gitignore`, `openspec/**` (включая `project-checks.env`) по `isNonCodeFile` валидатора — не-код: docs-only правка, отключающая `TEST_CMD`/`TYPECHECK_CMD`, не требует `review.xml`, поэтому эти пути защищайте `CODEOWNERS` и ревью в CI |
+| **Жёсткий гейт (`pre-commit` и CI)** | `pre-commit` (покрытие `targets.txt` против индекса git + коммитов ветки относительно `BASE`: в CI обязателен `BASE_REF`, локально база — коммит перед появлением `targets.txt` (empty tree, если он корневой), иначе merge-base с основной веткой, при её отсутствии — HEAD с предупреждением) + `RESIDUAL_CMD` + `TYPECHECK_CMD` + `TEST_CMD`, `ovd-validate-review.mjs` + `ovd-review.xsd`, `ovd-check-ast-rules.mjs` (вкл. негативные правила — конвенция `forbid-*.yml` / комментарий `# max_matches: 0`), `ovd-run-tests-with-trace.mjs`; отдельно `ovd-check-context-rot.mjs` — advisory (`|| true`, только `WARN`) | Блокирует коммит/мердж при нетронутых файлах из `targets.txt` (не застейджены и не закоммичены в ветке), остаточных старых вызовах, ошибках типов/компиляции, падении тестов, `verdict != READY`, непокрытых `REQ-XXX`, `covered="n/a"` на ADDED/MODIFIED-требованиях, отсутствии `specs/` у intent-driven, **отсутствии `targets.txt` при застейджённом коде (fail-closed) и поломке AST-привязок** | Локальный `pre-commit` можно обойти флагом `--no-verify` — для командной работы те же скрипты обязательно запускаются в CI. Следствия: без `git` в PATH хук падает fail-closed сразу (`set -euo pipefail`); в shell-блоке выбора активного change хука без `openspec` авто-определение деградирует (`OPENSPEC_CHANGE` и индекс-локатор продолжают работать, блокировка неоднозначности при 2+ changes — нет), а `ovd-validate-review.mjs` без `openspec` в PATH падает fail-closed независимо от `OPENSPEC_CHANGE` — поэтому CLI обязан быть в PATH; в CI при пустом индексе `ovd-validate-review.mjs` проверяет **все** активные changes — для параллельных changes экспортируйте `OPENSPEC_CHANGE=<id>` в соответствующем job, иначе один `NEEDS_REVISION` блокирует CI несвязанных коммитов. Валидатор считает не-кодом `docs/`, `qa-explore/reports/*.md` (QA-отчёты коммитятся как evidence, §6.7; в предикате `pre-commit` каталог `qa-explore/reports/` исключается целиком, без ограничения на `.md`), `README.md`, `THREAT-MODEL.md`, `LICENSE`, `.github/` и каталоги агент-конфигураций (docs-only коммит не требует `review.xml`, но staged-код без активного change блокируется); код для гейта — прежде всего `scripts/ovd/`; `AGENTS.md`, `.gitignore`, `openspec/**` (включая `project-checks.env`) по `isNonCodeFile` валидатора — не-код: docs-only правка, отключающая `TEST_CMD`/`TYPECHECK_CMD`, не требует `review.xml`, поэтому эти пути защищайте `CODEOWNERS` и ревью в CI |
 
 ## Содержание
 
@@ -58,13 +58,16 @@ OpenSpec выбран как открытый каркас процесса: о�
 
 * [1. Какие инструменты мы применяем и почему](guide/01_instrumenty.md)
 
-* [2. Матрица 21 проблемы и 21 решения](guide/02_matrica_problem.md)
+* [2. Матрица: 21 проблема и 21 решение](guide/02_matrica_problem.md)
 
-* [3. Пошаговое внедрение в проект](guide/03_vnedrenie.md) — Шаги 1–9 (+ Шаг 5а — офлайн-копии)
+* [3a. Пошаговое внедрение в новый проект (гринфилд)](guide/03a_vnedrenie_greenfield.md) — Шаги 1–9
+
+  * [3b. Внедрение в существующий проект (браунфилд)](guide/03b_vnedrenie_brownfield.md) — дельта к Шагам 1–9: инвентаризация, волновое подключение гейтов, легаси-миграции, baseline безопасности
+
 
 * [4. Практическое использование: реализация фич по масштабу задач](guide/04_praktika.md)
 
-  * [4.0. Как наши шаги встраиваются в OpenSpec](guide/04_praktika.md#40-как-наши-шаги-встраиваются-в-openspec)
+  * [4.0. Как пользоваться: маршрут, команды и общие правила](guide/04_praktika.md#40-как-пользоваться-маршрут-команды-и-общие-правила)
 
   * [4.1. Реализация небольшой задачи (1–2 файла)](guide/04_praktika.md#41-реализация-небольшой-задачи-12-файла)
 
@@ -86,7 +89,7 @@ OpenSpec выбран как открытый каркас процесса: о�
 
   * [5.6. Пакетное исполнение инструментов (Code Mode)](guide/05_orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
 
-* [6. `/qa-check`: проверка багов в реальном Chrome и формальная верификация](guide/06_qa_check.md)
+* [6. `/qa-check`: браузерная проверка багов и формальная верификация](guide/06_qa_check.md)
 
 * [7. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит](guide/07_bezopasnost.md)
 

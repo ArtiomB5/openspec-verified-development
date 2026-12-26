@@ -2,7 +2,7 @@
 
 ← [Содержание](../README.md#содержание)
 
-Безопасность в руководстве собрана в **пять слоёв**: контроль того, что попадает в `.agents/skills/`, превентивные правила при написании кода, детерминированные SAST и SCA-проверки и глубокий агентный аудит после кода. Глава не переписывает существующие главы 1, 3 и 5, а связывает их: `CodeGuard` и Cloudflare `security-audit` уже описаны там, здесь — их место в общей картине, а также входной контроль сторонних навыков и проверенные локальные сканеры Semgrep и OSV-Scanner.
+Безопасность собрана в **пять слоёв**: контроль того, что попадает в `.agents/skills/`, превентивные правила при написании кода, детерминированные SAST и SCA-проверки и глубокий агентный аудит после кода. Глава не переписывает существующие главы 1, 3 и 5, а связывает их: `CodeGuard` и Cloudflare `security-audit` уже описаны там, здесь — их место в общей картине, а также входной контроль сторонних навыков и проверенные локальные сканеры Semgrep CE и OSV-Scanner.
 
 Единственное явное исключение из принципа 1 руководства (полная открытость) — **SafeSkill.io**: облачный проприетарный сервис для проверки навыков. Он опционален, не встраивается в гейты и **запрещён для приватного корпоративного кода**.
 
@@ -52,8 +52,6 @@ SafeSkill описывает те же категории риска в `risk_in
 
 **Вердикты и шкала.** `threat_level` ∈ `malicious | suspicious | benign | clean` (веб-интерфейс при этом показывает вердикты в разметке `Safe`/`Suspicious`/`Malicious` [[104](08_istochniki.md#src-104)] — лейблы UI и поля API различаются, в записях о допуске ориентируйтесь на поля API); `trust_score` — целое 0–100 (80+ в документации считается условно безопасным, 0–40 — подтверждённо вредоносным); в отчёте есть `multi_verdict` по измерениям `llm`, `static`, `dynamic`, `subfiles`, `external_urls`, а также `risk_indicators[]` с `severity`, `evidence` и ссылкой на файл/строки [[105](08_istochniki.md#src-105)].
 
-**CLI.** `@safeskill/cli` (проверено `0.3.2`, лицензия MIT по метаданным npm; Node.js ≥ 18) — это установщик/менеджер навыков для GitHub, GitLab, локальных папок и SafeSkill Hub, совместимый в том числе с `qwen-code`, `claude-code` и `codex`; команды `npx safeskill add <source>`, `list`, `find`, `check`, `update`, `remove`, `init`, флаги `--list`, `--skill`, `-a <agent>`, `-y` [[106](08_istochniki.md#src-106)]. **CLI не является навыком проекта** и не кладётся в `.agents/skills/`.
-
 **Ограничения и запреты.**
 
 * Платформа **проприетарная** (на странице — «© 2026 SafeSkill.io. All rights reserved.»); это единственное явное исключение из принципа 1 руководства, и оно ограничено опциональной проверкой публичных/некорпоративных навыков.
@@ -80,7 +78,7 @@ SafeSkill описывает те же категории риска в `risk_in
 
 7. **Обновлять регламентно:** раз в квартал или при новой версии — повторная загрузка, сверка коммита и diff, повторная запись.
 
-> В `AGENTS.md` гайда (Шаг 6 [руководства](03_vnedrenie.md)) это уже закреплено в **правиле 7 (Security Gate)** — там же указаны локальные сигналы Semgrep/OSV-Scanner. Подробный протокол допуска живёт в этой главе и обязателен для целевых проектов, добавляющих сторонние навыки.
+> В `AGENTS.md` гайда (Шаг 6 [руководства](03a_vnedrenie_greenfield.md)) это уже закреплено в **правиле 7 (Security Gate)** — там же указаны локальные сигналы Semgrep/OSV-Scanner. Подробный протокол допуска живёт в этой главе и обязателен для целевых проектов, добавляющих сторонние навыки.
 
 ## 7.3. Локальный SAST: Semgrep
 
@@ -97,9 +95,9 @@ SafeSkill описывает те же категории риска в `risk_in
 **Установка и проверка (2026-12-21: `semgrep 1.190.0`):**
 
 ```bash
-# macOS
+# macOS: brew отслеживает только latest — пин 1.190.0 не гарантирует, сверьте `semgrep --version`;
+# канон воспроизводимой установки (CI): pip install semgrep==1.190.0 или pipx install semgrep==1.190.0
 brew install semgrep
-# Linux/Windows: pip install semgrep  или  pipx install semgrep
 semgrep --version
 
 # Валидация локального набора правил. Сетевое исключение: --validate может подтянуть
@@ -142,7 +140,7 @@ semgrep scan --error --config openspec/semgrep-rules/ \
 | `0` | Чисто (либо находки есть, но `--error` не задан) | Пропуск; без `--error` находки **не блокируют** — в гейте всегда `--error` |
 | `1` | Находки при `--error` | Блокировка; разбор `results[]` в `/ovd-fix-findings` |
 | `2` | Фатальная ошибка сканера (наблюдалось: несуществующий target, невалидный `pattern` в правиле) | **fail-closed**: блокировка, перезапуск/исправление команды |
-| `3`, `4`, `5` | По документации: невалидный код цели, невалидный паттерн, непарсируемый YAML — на `1.190.0` в этих сценариях воспроизвели `2`/`7` вместо них | **fail-closed** |
+| `3`, `4`, `5` | По документации: невалидный код цели, невалидный паттерн, непарсируемый YAML. На `1.190.0`: `4` → `2` (невалидный `pattern` в правиле), `5` → `7` (непарсируемый YAML-конфиг); для `3` перепроверка 2026-12-24 (`--strict` на непарсируемом коде цели) отдельного кода `3` не дала — фактический код сценария не установлен | **fail-closed** |
 | `7` | Отсутствующий конфиг; непарсируемый YAML-конфиг на `1.190.0` тоже даёт `7`, хотя документация относит его к `5`. Внутри копии [108] списки расходятся: dump `--help` говорит «7 = missing configuration», а таблица страницы — «7 = at least one rule in the configuration is invalid»; берём консервативно — любой `7` = проблема конфигурации, не «чисто» | **fail-closed** |
 | `8` | Неверный язык (наблюдалось: несуществующий `languages:` в правиле) | **fail-closed** |
 | `13` | Неверный API key | **fail-closed** |
@@ -165,11 +163,13 @@ JSON содержит `results[]` с полями `check_id`, `path`, `start`/`e
 ```bash
 # macOS
 brew install osv-scanner
-# Go: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2
+# Go: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
 # либо бинарник из GitHub Releases
 # (штатные пути установки утилиты: копии [110–113] документируют скан-контракты, а не
-# установку — наличие канала сверяйте `osv-scanner --version`)
+# установку — наличие канала сверяйте `osv-scanner --version`;
+# brew даёт только latest — канон CI: бинарник v2.8.0 из релизов или go install @v2.8.0)
 osv-scanner --version
+mkdir -p .tmp/osv   # иначе --output-file ниже падает с exit 127 (см. блок кодов возврата и контракт guide/03a, Шаг 8, п. 13)
 
 # исходники/манифесты (рекурсивно) и отдельный lock-файл
 osv-scanner scan source -r .
@@ -220,7 +220,7 @@ osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json
 | `1` | Найдены уязвимости/находки | Блокировка; разбор `results[].packages[].groups[]` |
 | `127` | Общая ошибка. Наблюдалось: отсутствие офлайн-базы; ошибка записи `--output-file` без родительского каталога (`failed to create output file: open .tmp/osv/report.json: no such file or directory`) — отсюда `mkdir -p .tmp/osv`. Код не различает причины, смотрите stderr | **fail-closed** |
 | `128` | Пакеты не найдены (нет lock-файлов/неподходящий формат) | **fail-closed** по умолчанию: «нечего сканировать» ≠ «чисто» |
-| `2–126`, `129–255` | Зарезервированы под ошибки | **fail-closed** |
+| `2–126`, `129–255` | Зарезервированы под ошибки. Расхождение с копией [113]: контракт там резервирует под ошибки диапазон `1–126`; здесь сужено до `2–126`, потому что `1` уже занят находками (строка выше) — берём как в этой таблице | **fail-closed** |
 
 `--allow-no-lockfiles` превращает отсутствие пакетов в `exit 0` (наблюдалось в CLI 2.8.0; в копиях док флаг не описан) — это осознанный fail-open, не используйте его в блокирующем гейте без понимания последствий. JSON содержит `results[]` с `source.path`/`source.type`, `packages[].package.{name,version,ecosystem}`, `packages[].groups[].ids` и `packages[].vulnerabilities[]` (`purl` в копии [113] — и в SPDX-примере как `referenceType`, и в CycloneDX-примере как поле пакета; `max_severity` отсутствует — на это поле не опираемся); доступны форматы `table`, `json`, `sarif`, `cyclonedx-1`, `spdx-2-3` и др.
 
@@ -232,25 +232,25 @@ osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json
 
 CoSAI `CodeGuard` (`.agents/skills/codeguard/`, апстрим `cosai-oasis/project-codeguard`, CC-BY-4.0) — **превентивный слой до и во время генерации**: агент читает 1–3 профильных reference-файла перед правкой auth/crypto/SQL/ввода/файлов/API/IaC. В эксперименте Cisco (2 717 промптов, 5 434 генерации) агенты с CodeGuard дали 264 security-находки против 415 у базовых — снижение на **36,4%** [[19](08_istochniki.md#src-19)].
 
-Установка, подключение в `specs`/`apply` и правило 7 `AGENTS.md` уже описаны в разделах [1](01_instrumenty.md), [3](03_vnedrenie.md#шаг-5-установка-локальных-навыков-в-agentsskills) и [4](04_praktika.md); здесь глава 7 не дублирует их, а фиксирует роль: CodeGuard отвечает за **профилактику в контексте**, Semgrep — за **детерминированную проверку паттернов**, а `security-audit` — за **глубокий аудит после кода**. Скилл `security-review` из репозитория CoSAI не используется — его перекрывает Cloudflare `security-audit` [[17](08_istochniki.md#src-17), [18](08_istochniki.md#src-18)].
+Установка, подключение в `specs`/`apply` и правило 7 `AGENTS.md` уже описаны в разделах [1](01_instrumenty.md), [3](03a_vnedrenie_greenfield.md#шаг-5-установка-локальных-навыков-в-agentsskills) и [4](04_praktika.md); здесь глава 7 не дублирует их, а фиксирует роль: CodeGuard отвечает за **профилактику в контексте**, Semgrep — за **детерминированную проверку паттернов**, а `security-audit` — за **глубокий аудит после кода**. Скилл `security-review` из репозитория CoSAI не используется — его перекрывает Cloudflare `security-audit` [[17](08_istochniki.md#src-17), [18](08_istochniki.md#src-18)].
 
 ## 7.6. Глубокий аудит репозитория: Cloudflare Security Audit
 
 Cloudflare `security-audit` (`skills/security-audit/`, MIT, Node.js-конвейер) — **детективный аудит после написания кода** в двух режимах: `diff-review` (ветка/PR, 1 агент, 1 проход с учётом `THREAT-MODEL.md` и `baseline.json`) и `unit-review` (эпик/CI/перед релизом, инкрементально `--baseline --stale-only`) [[22](08_istochniki.md#src-22), [23](08_istochniki.md#src-23)]. Имена режимов, флаги и отсутствие облачного аккаунта — по README закреплённого репозитория [22] (его офлайн-копии в `sources/` нет — при первом запуске сверяйте `node gate.cjs --help` и `SKILL.md` навыка; копия блога [23] подтверждает только разговорное «diff review»). Текущая версия использует скрипты plan/split/merge/report; «six-phase audit» (разведка → поиск → валидация → вывод → перепроверка → отчёт) — сохранённый фолбэк старой версии по явной просьбе [[23](08_istochniki.md#src-23)], сверка формулировок этапов — открытая задача раздела 2 `BACKLOG.md`. Артефакты: `findings.json`, `review-result.json`, `review-comment.md` и SARIF; гейт `gate.cjs` различает коды `0` (чисто), `1` (блокирующие находки), `2` (ревью не выполнено — не путать с «чисто»), `3` (блокирующие находки без `confidence: high` — нужен verdict-check, действовать только по подтверждённым), `4` (diff-бюджет не покрыт). Работает на обычных LLM, оплата — только токенами провайдера; облачный аккаунт не требуется.
 
-Установка, `THREAT-MODEL.md` в формате навыка, `baseline.json` и коды выхода уже описаны в разделах [1](01_instrumenty.md) и [3](03_vnedrenie.md#шаг-5-установка-локальных-навыков-в-agentsskills) (Шаг 5, п.3 и таблица «Output contracts» Шага 8), а вызовы в автономном контуре — в разделах 5.2–5.3; в главе 7 он занимает верхний слой таблицы 7.0 и остаётся **advisory по умолчанию** — не пишет `review.xml` и не блокирует `pre-commit`/CI, если вы явно не подключили его гейт.
+Установка, `THREAT-MODEL.md` в формате навыка, `baseline.json` и коды выхода уже описаны в разделах [1](01_instrumenty.md) и [3](03a_vnedrenie_greenfield.md#шаг-5-установка-локальных-навыков-в-agentsskills) (Шаг 5, п.3 и таблица «Output contracts» Шага 8), а вызовы в автономном контуре — в разделах 5.2–5.3; в главе 7 он занимает верхний слой таблицы 7.0 и остаётся **advisory по умолчанию** — не пишет `review.xml` и не блокирует `pre-commit`/CI, если вы явно не подключили его гейт.
 
 ## 7.7. Установка и размещение
 
 | Компонент | Где живёт | Установка / фиксация версии |
 | ----- | ----- | ----- |
-| CoSAI `CodeGuard` | `.agents/skills/codeguard/` | `fetch --depth 1 origin <SHA>` + `checkout --detach` (схема Шага 5 Раздела 3; `clone --depth 1` не фиксирует пин — берёт HEAD ветки) + `cp -r` (коммит в `sources/repositories.md`, лицензия CC-BY-4.0) |
+| CoSAI `CodeGuard` | `.agents/skills/codeguard/` | `fetch --depth 1 origin <SHA>` + `checkout --detach` (схема Шага 5 Раздела 3a; `clone --depth 1` не фиксирует пин — берёт HEAD ветки) + `cp -r` (коммит в `sources/repositories.md`, лицензия CC-BY-4.0) |
 | Cloudflare `security-audit` | `.agents/skills/security-audit/` | `fetch --depth 1 origin <SHA>` + `checkout --detach` (HEAD ветки уже ушёл от пина — только по SHA) + `cp -rL` (коммит в `sources/repositories.md`, MIT) |
-| Semgrep CLI | системный бинарник / CI-образ | `brew install semgrep` или `pipx install semgrep`; версия фиксируется в `sources/repositories.md` (проверено `1.190.0`, LGPL-2.1-only) |
+| Semgrep CLI | системный бинарник / CI-образ | канон — `pipx install semgrep==1.190.0` (пин, как в блоке Раздела 3a); `brew install semgrep` даёт latest (проверено на 1.190.0 в дату реестра — версия может разойтись с пином); версия фиксируется в `sources/repositories.md` (проверено `1.190.0`, LGPL-2.1-only) |
 | Semgrep-правила | `openspec/semgrep-rules/*.yml` проекта | **только собственные правила**; правила из `semgrep-rules` не вендорить (Semgrep Rules License v1.0, [[109](08_istochniki.md#src-109)]) |
-| OSV-Scanner | системный бинарник / CI-образ | `brew install osv-scanner` или релиз/`go install`; версия фиксируется в `sources/repositories.md` (проверено `2.8.0`, Apache-2.0) |
+| OSV-Scanner | системный бинарник / CI-образ | канон — бинарник v2.8.0 из релизов / `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0` (пин); `brew install osv-scanner` даёт latest (проверено на 2.8.0 в дату реестра); версия фиксируется в `sources/repositories.md` (проверено `2.8.0`, Apache-2.0) |
 | `osv-scanner.toml` | каталог lock-файла или `--config=<path>` | игнорируемые CVE (`IgnoredVulns`), `PackageOverrides`, причины и `effectiveUntil` |
-| `@safeskill/cli` | **вне репозитория**, временно/глобально у разработчика | `npx safeskill --version` (проверено `0.3.2`, MIT по npm; Node.js ≥ 18); не навык проекта, только для публичных навыков |
+| `@safeskill/cli` | **вне репозитория**, временно/глобально у разработчика | `npx -y --package=@safeskill/cli@0.3.2 -- --version` (проверено `0.3.2`, MIT по npm; Node.js ≥ 18; вендорская форма `npx safeskill --version` из копии [106](08_istochniki.md#src-106) не пинит версию и рискует резолвить одноимённый чужой пакет вместо `@safeskill/cli`); не навык проекта; CLI — установщик/менеджер, сканирование — только через веб/API SafeSkill.io (для публичных/некорпоративных навыков) |
 | SafeSkill.io (веб/API) | внешний облачный сервис | только вручную/осознанно для публичных и некорпоративных навыков; для приватного кода запрещён |
 
 Коммиты и версии (2026-12-21): `semgrep/semgrep` HEAD `1ddf676`, `google/osv-scanner` HEAD `891965e`, `safeskill/safeskill-cli` HEAD `5c19f0f` (пакет `@safeskill/cli` `0.3.2`) — см. `sources/repositories.md`. В целевых проектах версии CLI и коммиты навыков фиксируются в `docs/third-party-skills.md`.
@@ -273,7 +273,7 @@ Cloudflare `security-audit` (`skills/security-audit/`, MIT, Node.js-конвей
 
 * **Находки → Self-Debug.** Любая находка Semgrep/OSV (как и `security-audit`) — внешний сигнал Self-Debug (правило 3 `AGENTS.md`): сначала письменное объяснение причины по конкретному правилу/уязвимости и пути, затем минимальная правка и повторный прогон. Разбор — через `/ovd-fix-findings`; `replay.*` и QA-отчёты из раздела 6 приходят тем же маршрутом.
 
-* **Процедурное правило допуска навыка.** В `AGENTS.md` гайда (Шаг 6 [руководства](03_vnedrenie.md)) правило 7 (Security Gate) уже включает проверку сторонних навыков до добавления в `.agents/skills/` и локальные Semgrep/OSV как детерминированные сигналы (правило 12 занято под `Selective Formal Proofs`). Лимит `AGENTS.md` ≤ 200 строк и `ovd-check-context-rot.mjs` сохраняются; подробный протокол живёт в этой главе, а не в `AGENTS.md`.
+* **Процедурное правило допуска навыка.** В `AGENTS.md` гайда (Шаг 6 [руководства](03a_vnedrenie_greenfield.md)) правило 7 (Security Gate) уже включает проверку сторонних навыков до добавления в `.agents/skills/` и локальные Semgrep/OSV как детерминированные сигналы (правило 12 занято под `Selective Formal Proofs`). Лимит `AGENTS.md` ≤ 200 строк и `ovd-check-context-rot.mjs` сохраняются; подробный протокол живёт в этой главе, а не в `AGENTS.md`.
 
 * **Почему не всё в `pre-commit`.** Шумные/тяжёлые проверки (полный OSV по всем экосистемам, `unit-review`, SafeSkill-облако) выносятся в CI/релиз-гейт; в `pre-commit` остаются только быстрые детерминированные сигналы с узкими правилами (критерии включения, раздел 1 `BACKLOG.md`).
 
