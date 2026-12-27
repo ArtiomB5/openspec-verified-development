@@ -1,0 +1,32 @@
+name: Security Checks
+on: [push, pull_request]
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: pipx install semgrep==1.190.0
+      - run: |
+          if [ ! -d .semgrep ] || ! find .semgrep -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit | grep -q .; then
+            echo "FAIL [semgrep]: no *.yml/*.yaml rules in .semgrep/ yet (unscanned != clean)"
+            exit 1
+          fi
+          mkdir -p .tmp/semgrep
+          semgrep scan --error --config .semgrep/ \
+            --metrics=off --disable-version-check \
+            --sarif --output .tmp/semgrep/report.sarif .
+
+  osv-scanner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+      - run: |
+          mkdir -p .tmp/osv
+          osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json

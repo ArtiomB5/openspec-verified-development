@@ -1,18 +1,18 @@
-# 7. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
+# 4. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
 
 ← [Содержание](../README.md#содержание)
 
 Безопасность собрана в **пять слоёв**. Глава связывает уже описанные в разделах 1, 3 и 5 инструменты (`CodeGuard`, Cloudflare `security-audit`) с входным контролем сторонних навыков и локальными детерминированными сканерами (Semgrep CE, OSV-Scanner).
 
-> **Единственное исключение из принципа 1 (полная открытость):** облачный проприетарный сервис **SafeSkill.io** (см. 7.2). Он опционален, не встраивается в гейты и **запрещён для приватного корпоративного кода**.
+> **Единственное исключение из принципа 1 (полная открытость):** облачный проприетарный сервис **SafeSkill.io** (см. 4.2). Он опционален, не встраивается в гейты и **запрещён для приватного корпоративного кода**.
 
-## 7.0. Пять слоёв защиты
+## 4.0. Пять слоёв защиты
 
 | Слой | Инструмент | Когда | Что закрывает | Нужны ли свои правила | Статус | 
 | ----- | ----- | ----- | ----- | ----- | ----- | 
-| **Входной контроль навыков** | SafeSkill.io + локальный протокол | До добавления стороннего навыка в `.agents/skills/` | Prompt injection, закладки, кража ключей, опасные вызовы в самом навыке | Нет (ручной чек-лист / сервис) | опционально, облако (см. запрет в 7.2) | 
+| **Входной контроль навыков** | SafeSkill.io + локальный протокол | До добавления стороннего навыка в `.agents/skills/` | Prompt injection, закладки, кража ключей, опасные вызовы в самом навыке | Нет (ручной чек-лист / сервис) | опционально, облако (см. запрет в 4.2) | 
 | **Превенция при написании кода** | CoSAI `CodeGuard` | `specs`, `ovd-goldfish-review`, `apply` | Слабые алгоритмы, пропущенная авторизация, SQLi при генерации | Встроены | в гайде, локально, open source | 
-| **Детерминированный SAST** | Semgrep | `pre-commit` / CI по диффу | Типовые уязвимости кода (SQLi, XSS, десериализация), секреты (regex), запреты API | **Да** (YAML-правила или готовые наборы, 7.3) | spike пройден; кандидат в гейт | 
+| **Детерминированный SAST** | Semgrep | `pre-commit` / CI по диффу | Типовые уязвимости кода (SQLi, XSS, десериализация), секреты (regex), запреты API | **Да** (YAML-правила или готовые наборы, 4.3) | spike пройден; кандидат в гейт | 
 | **Детерминированный SCA** | Google OSV-Scanner | CI после установки зависимостей | Известные CVE в lock-файлах, SBOM и Docker-образах | Нет (база OSV.dev) | spike пройден; кандидат в гейт | 
 | **Глубокий аудит** | Cloudflare `security-audit` | `diff-review` в `apply`, `unit-review` в CI/релизе | Логические и межмодульные уязвимости, потоки данных | Нет (нужен `THREAT-MODEL.md`) | в гайде, локально | 
 
@@ -20,7 +20,7 @@
 
 Все находки любых слоёв — **внешний сигнал Self-Debug** (правило 3 `AGENTS.md`): исправление идёт через `/ovd-fix-findings` (объяснение причины → минимальная правка → повторный прогон).
 
-## 7.1. Угроза: навык — исполняемый контент
+## 4.1. Угроза: навык — исполняемый контент
 
 Сторонний навык в `.agents/skills/<name>/` получает те же инструменты и контекст, что и агент. Основные классы риска (`risk_indicators[].category` в терминологии SafeSkill [[105](08_istochniki.md#src-105)]):
 
@@ -32,9 +32,9 @@
 
 * `supply_chain` / `access_abuse` — подмена версии, ссылки на неофициальные репозитории.
 
-Упоминаемая вендором кампания «ClawHavoc» (> 1 000 вредоносных пакетов) [[107](08_istochniki.md#src-107)] — заявление вендора (класс **Инж.**), независимо не проверялось. Общие рамки (OWASP LLM Top 10, MITRE ATLAS) запланированы к переносу из раздела 5 `BACKLOG.md`.
+Упоминаемая вендором кампания «ClawHavoc» (> 1 000 вредоносных пакетов) [[107](08_istochniki.md#src-107)] — заявление вендора (класс **Инж.**), независимо не проверялось. Общие рамки (OWASP LLM Top 10, MITRE ATLAS) запланированы к переносу из раздела 7 `BACKLOG.md`.
 
-## 7.2. Входной контроль навыков: SafeSkill.io и локальный протокол
+## 4.2. Входной контроль навыков: SafeSkill.io и локальный протокол
 
 **SafeSkill.io** — облачная проприетарная платформа («© 2026 SafeSkill.io. All rights reserved.») для проверки AI Agent Skills [[104](08_istochniki.md#src-104)]. На странице ThreatBook представлена как семиэтапный конвейер (Yara/YAML-правила, AST, локальная SLM, LLM-анализ, проверка URL по TI-базам, анализ вложенных файлов и песочница; заявленное время < 30 с, база 100B+ malicious samples) — класс **Инж. (заявлено вендором)** [[107](08_istochniki.md#src-107)].
 
@@ -58,13 +58,13 @@
 
 6. **Решение:** записать, кто/когда проверил, вердикт и ограничения.
 
-## 7.3. Локальный SAST: Semgrep
+## 4.3. Локальный SAST: Semgrep
 
-**Назначение и границы.** Локальный статический анализ (**Semgrep CE**) по декларативным YAML-правилам [[108](08_istochniki.md#src-108)]. Проверяет типовые уязвимости внутри одной функции (intraprocedural SAST) и явные паттерны/regex в коде (включая простые правила на хардкод секретов). Зависимости (lock-файлы, SBOM, Docker-образы) проверяет отдельный локальный сканер **Google `osv-scanner`** (раздел 7.4).
+**Назначение и границы.** Локальный статический анализ (**Semgrep CE**) по декларативным YAML-правилам [[108](08_istochniki.md#src-108)]. Проверяет типовые уязвимости внутри одной функции (intraprocedural SAST) и явные паттерны/regex в коде (включая простые правила на хардкод секретов). Зависимости (lock-файлы, SBOM, Docker-образы) проверяет отдельный локальный сканер **Google `osv-scanner`** (раздел 4.4).
 
 Каталог `semgrep.dev/explore` можно открывать как справочник категорий правил (`default`, `cwe-top-25`, `owasp-top-ten`, `dockerfile`, `kubernetes`, `nginx`, `terraform`), но сами правила реестра в репозиторий не копируем.
 
-**Выбор правил.** `--config auto`, `p/default` и копирование правил из реестра Semgrep **не используются** — в проекте живут только локальные YAML в `.semgrep/` (свои или из проверенных открытых репозиториев ниже; происхождение и правила размещения — в `docs/third-party-skills.md`).
+**Выбор правил.** `--config auto`, `p/default` и копирование правил из реестра Semgrep **не используются** — в проекте живут только локальные YAML в `.semgrep/` (свои или из проверенных открытых репозиториев ниже; Semgrep — не навык, поэтому происхождение набора и правила размещения фиксируются в `.semgrep/README.md`, а не в `docs/third-party-skills.md`).
 
 | Репозиторий | Что внутри и как использовать | 
 | ----- | ----- | 
@@ -84,7 +84,11 @@
 3. **Python/ML, Terraform (HCL), Go, Rust** — можно дополнительно запускать **`trailofbits/semgrep-rules`** из отдельного клона вне репозитория (клон внутрь кода проекта не кладём):
 
    ```bash
-   git clone --depth 1 https://github.com/trailofbits/semgrep-rules.git ~/.cache/semgrep-trailofbits
+   PIN="<40-символьный SHA>"   # clone --depth 1 без checkout берёт HEAD ветки (§4.6) — пинуем коммит
+   rm -rf ~/.cache/semgrep-trailofbits && git init -q ~/.cache/semgrep-trailofbits
+   git -C ~/.cache/semgrep-trailofbits remote add origin https://github.com/trailofbits/semgrep-rules.git
+   git -C ~/.cache/semgrep-trailofbits fetch --depth 1 origin "$PIN" && git -C ~/.cache/semgrep-trailofbits checkout --detach FETCH_HEAD
+   test "$(git -C ~/.cache/semgrep-trailofbits rev-parse HEAD)" = "$PIN" || { echo "FAIL: trailofbits PIN не найден в апстриме"; exit 1; }
    semgrep scan --error --config ~/.cache/semgrep-trailofbits/go/ --metrics=off --disable-version-check .
    
    ```
@@ -92,11 +96,20 @@
 4. **Как положить готовые правила к себе в `.semgrep/`** (пример для Python и GitHub Actions — берите только каталоги под свой стек, не весь репозиторий):
 
    ```bash
-   git clone --depth 1 https://gitlab.com/gitlab-org/security-products/sast-rules.git /tmp/gitlab-sast-rules
-   mkdir -p .semgrep/gitlab-python .semgrep/elttam-gha
+   PIN_GITLAB="<40-символьный SHA>"   # происхождение набора (репо, коммит, дата, SHA-256) — в .semgrep/README.md
+   rm -rf /tmp/gitlab-sast-rules && git init -q /tmp/gitlab-sast-rules
+   git -C /tmp/gitlab-sast-rules remote add origin https://gitlab.com/gitlab-org/security-products/sast-rules.git
+   git -C /tmp/gitlab-sast-rules fetch --depth 1 origin "$PIN_GITLAB" && git -C /tmp/gitlab-sast-rules checkout --detach FETCH_HEAD
+   test "$(git -C /tmp/gitlab-sast-rules rev-parse HEAD)" = "$PIN_GITLAB" || { echo "FAIL: sast-rules PIN не найден в апстриме"; exit 1; }
+   mkdir -p .semgrep/gitlab-python
    cp -r /tmp/gitlab-sast-rules/python/* .semgrep/gitlab-python/
    
-   git clone --depth 1 https://github.com/elttam/semgrep-rules.git /tmp/elttam-rules
+   PIN_ELTTAM="<40-символьный SHA>"   # происхождение набора — в .semgrep/README.md
+   rm -rf /tmp/elttam-rules && git init -q /tmp/elttam-rules
+   git -C /tmp/elttam-rules remote add origin https://github.com/elttam/semgrep-rules.git
+   git -C /tmp/elttam-rules fetch --depth 1 origin "$PIN_ELTTAM" && git -C /tmp/elttam-rules checkout --detach FETCH_HEAD
+   test "$(git -C /tmp/elttam-rules rev-parse HEAD)" = "$PIN_ELTTAM" || { echo "FAIL: elttam PIN не найден в апстриме"; exit 1; }
+   mkdir -p .semgrep/elttam-gha
    cp -r /tmp/elttam-rules/rules/yaml/github-actions/* .semgrep/elttam-gha/
    
    ```
@@ -107,19 +120,7 @@
 
 **Локальный пример и нюанс мульти-язычности.** На CLI `1.190.0` единое правило с `languages: [python, javascript, typescript]` **молча пропускает Python** (`eval(input())` → 0 находок, проверено 2026-12-26). Пишите отдельную карточку для Python:
 
-```yaml
-rules:
-  - id: ovd-no-eval
-    languages: [javascript, typescript]
-    severity: ERROR
-    message: "Do not call eval() on untrusted input"
-    pattern: eval(...)
-  - id: ovd-no-eval-py
-    languages: [python]
-    severity: ERROR
-    message: "Do not call eval() on untrusted input"
-    pattern: eval(...)
-```
+Готовые карточки (`ovd-no-eval` + отдельная `ovd-no-eval-py`): [.semgrep/no-eval.yml.example](05/.semgrep/no-eval.yml.example) — тот же файл ставится в `.semgrep/` на Шаге 8 раздела [5a](05a_vnedrenie_greenfield.md#шаг-8-скрипты-гейтов-xsd-схема-и-pre-commit-хук).
 
 **Команды запуска:**
 
@@ -178,7 +179,7 @@ jq -r '.results[] | .source.path as $f | .packages[] | .package as $p | (.groups
 
 **Spike (2026-12-21 / перепроверка 2026-12-24, `semgrep 1.190.0`):** грязный Python → `exit 1` (1 находка), чистый → `exit 0`, SARIF 2.1.0.
 
-## 7.4. Локальный SCA: Google OSV-Scanner
+## 4.4. Локальный SCA: Google OSV-Scanner
 
 **Назначение.** Поиск известных CVE по lock-файлам, манифестам, SBOM (CycloneDX/SPDX) и Docker-образам по базе OSV.dev [[110](08_istochniki.md#src-110), [115](08_istochniki.md#src-115)]. Основной SCA вместо «OWASP CVE Lite CLI» (раздел 1 `BACKLOG.md`).
 
@@ -202,18 +203,7 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 **Исключения (`osv-scanner.toml`).** Кладётся рядом со сканируемым файлом (не наследуется в подкаталоги) или задаётся через `--config=<path>` [[111](08_istochniki.md#src-111)]. Отдельного флага `baseline` нет:
 
-```toml
-[[IgnoredVulns]]
-id = "GHSA-xxxx-xxxx-xxxx"
-reason = "Not reachable in this service"
-# effectiveUntil = "2026-12-31"
-
-[[PackageOverrides]]
-name = "internal-.*"
-nameIsRegex = true
-ignore = true
-reason = "Internal packages"
-```
+Пример целиком: [osv-scanner.toml.example](05/osv-scanner.toml.example).
 
 **Коды возврата** [[113](08_istochniki.md#src-113)]:
 
@@ -231,13 +221,13 @@ reason = "Internal packages"
 
 **Spike (2026-12-21, `osv-scanner 2.8.0`):** `lodash@4.17.15` → `exit 1` (5 групп CVE); `lodash@4.17.21` всё ещё дал 2 находки (`CVE-2026-4800`, `CVE-2025-13465`); с `IgnoredVulns` → `exit 0`; пустой каталог → `exit 128`.
 
-## 7.5. Кратко о слоях, описанных в других главах
+## 4.5. Кратко о слоях, описанных в других главах
 
-* **CoSAI `CodeGuard`** (`.agents/skills/codeguard/`, `cosai-oasis/project-codeguard`) — превентивные reference-файлы в контексте агента (в эксперименте Cisco: снижение находок на 36,4%, 264 против 415 [[19](08_istochniki.md#src-19)]). Скилл `security-review` из этого репо не используется. Подробности и подключение — [Раздел 3a](03a_vnedrenie_greenfield.md#шаг-5-установка-локальных-навыков-в-agentsskills) (Шаг 5), режимы — [Раздел 1](01_instrumenty.md), маршруты вызова — [Раздел 4](04_praktika.md)
+* **CoSAI `CodeGuard`** (`.agents/skills/codeguard/`, `cosai-oasis/project-codeguard`) — превентивные reference-файлы в контексте агента (в эксперименте Cisco: снижение находок на 36,4%, 264 против 415 [[19](08_istochniki.md#src-19)]). Скилл `security-review` из этого репо не используется. Подробности и подключение — [Раздел 5a](05a_vnedrenie_greenfield.md#шаг-5-установка-локальных-навыков-в-agentsskills) (Шаг 5), режимы — [Раздел 1](01_instrumenty.md), маршруты вызова — [Раздел 6](06_praktika.md)
 
-* **Cloudflare `security-audit`** (`.agents/skills/security-audit/`, Node.js) — два режима (`diff-review` и `unit-review --baseline --stale-only`), артефакты `findings.json`, `review-result.json`, `review-comment.md`, SARIF; `gate.cjs` различает коды `0` (чисто), `1` (блокеры), `2` (ревью не выполнено), `3` (нет `confidence: high`), `4` (diff-бюджет не покрыт) [[22](08_istochniki.md#src-22), [23](08_istochniki.md#src-23)] (офлайн-копии репозитория 22 нет; коды `gate.cjs` сверены локально по пину `8304034d` из `sources/repositories.md`). Облачный аккаунт не нужен. Подробности — разделы 1, 3 (Шаги 5 и 8) и 5.2–5.3.
+* **Cloudflare `security-audit`** (`.agents/skills/security-audit/`, Node.js) — два режима (`diff-review` и `unit-review --baseline --stale-only`), артефакты `findings.json`, `review-result.json`, `review-comment.md`, SARIF; `gate.cjs` различает коды `0` (чисто), `1` (блокеры), `2` (ревью не выполнено), `3` (нет `confidence: high`), `4` (diff-бюджет не покрыт) [[22](08_istochniki.md#src-22), [23](08_istochniki.md#src-23)] (офлайн-копии репозитория 22 нет; коды `gate.cjs` сверены локально по пину `8304034d` из `sources/repositories.md`). Облачный аккаунт не нужен. Подробности — разделы 1, 5a (Шаги 5 и 8) и 7.2–7.3.
 
-## 7.6. Установка и фиксация версий
+## 4.6. Установка и фиксация версий
 
 Канон воспроизводимости в CI — явный пин версии или коммита (`brew` отслеживает только latest). Срез версий на 2026-12-21 (`sources/repositories.md`):
 
@@ -246,12 +236,12 @@ reason = "Internal packages"
 | CoSAI `CodeGuard` | `.agents/skills/codeguard/` | `git fetch --depth 1 origin <SHA>` + `checkout --detach` + `cp -r` | 
 | Cloudflare `security-audit` | `.agents/skills/security-audit/` | `git fetch --depth 1 origin <SHA>` + `checkout --detach` + `cp -rL` | 
 | Semgrep CLI | бинарник / CI-образ | `pipx install semgrep==1.190.0` (HEAD `1ddf676`) | 
-| Semgrep-правила | `.semgrep/*.yml` | Свои или готовые наборы из таблицы 7.3 (правила из реестра Semgrep в репозиторий не копировать) | 
+| Semgrep-правила | `.semgrep/*.yml` | Свои или готовые наборы из таблицы 4.3 (правила из реестра Semgrep в репозиторий не копировать) | 
 | OSV-Scanner | бинарник / CI-образ | Релиз `v2.8.0` или `go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0` (HEAD `891965e`, `osv-scalibr 0.5.4`) | 
 | `osv-scanner.toml` | каталог lock-файла / `--config` | Исключения `IgnoredVulns` и `PackageOverrides` | 
 | `@safeskill/cli` | вне репозитория | `npx -y --package=@safeskill/cli@0.3.2 -- safeskill --version` (HEAD `5c19f0f`, Node.js ≥ 18) | 
 
-## 7.7. Стыковка с OpenSpec и гейтами
+## 4.7. Стыковка с OpenSpec и гейтами
 
 * **Advisory-слои** (SafeSkill.io, локальный протокол, `CodeGuard`, `security-audit`) не пишут `review.xml` (`ovd-review.xsd` — pre-code контракт) и не блокируют пайплайн по умолчанию.
 
@@ -267,13 +257,13 @@ reason = "Internal packages"
 
 **Готовые конфиги для локального хука и CI (кандидаты в гейт):**
 
-Фрагмент для `scripts/ovd/hooks/pre-commit` (под `core.hooksPath` из раздела 3a — быстрый скан только застейджённых файлов по `.semgrep/`):
+Фрагмент для `scripts/ovd/hooks/pre-commit` (под `core.hooksPath` из раздела 5a — быстрый скан только застейджённых файлов по `.semgrep/`):
 
 ```bash
 # Опциональный блок Semgrep (только если в .semgrep/ есть рабочие *.yml/*.yaml)
-# Блок вставляется в хук с `set -euo pipefail` (см. pre-commit в guide/03a) — иначе сбой git
+# Блок вставляется в хук с `set -euo pipefail` (см. pre-commit в guide/05a) — иначе сбой git
 # во втором конвейере маскируется (xargs отработает с пустым входом, код git не дойдёт до `||`).
-if compgen -G ".semgrep/*.yml" >/dev/null || compgen -G ".semgrep/*.yaml" >/dev/null; then
+if [ -d .semgrep ] && find .semgrep -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit | grep -q .; then
   STAGED_LIST=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACM)
   if [ -n "$STAGED_LIST" ]; then
     # NUL-разделитель: пути с пробелами и спецсимволами не ломают передачу (xargs -0)
@@ -288,37 +278,8 @@ fi
 
 `.github/workflows/security.yml` (Semgrep + OSV-Scanner; политика — fail-closed по любому ненулевому коду, находки отличаются от ошибок сканера кодом `1`/прочее; артефакты в `.tmp/`, при необходимости — `actions/upload-artifact`):
 
-```yaml
-name: Security Checks
-on: [push, pull_request]
+Файл целиком: [.github/workflows/security.yml](05/.github/workflows/security.yml).
 
-jobs:
-  semgrep:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: pipx install semgrep==1.190.0
-      - run: |
-          mkdir -p .tmp/semgrep
-          semgrep scan --error --config .semgrep/ \
-            --metrics=off --disable-version-check \
-            --sarif --output .tmp/semgrep/report.sarif .
-
-  osv-scanner:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-      - run: go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
-      - run: |
-          mkdir -p .tmp/osv
-          osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json
-```
-
-*(В приватных проектах помните, что `osv-scanner` по умолчанию отправляет имена/версии пакетов в OSV.dev — см. 7.4. На новом проекте без lock-файлов `osv-scanner` вернёт `exit 128` — это ожидаемый fail-closed, а не поломка CI. Для `pull_request`-диффа Semgrep можно добавить `--baseline-commit="${{ github.event.pull_request.base.sha }}"`, но команда требует чистого рабочего дерева Git.)*
+*(В приватных проектах помните, что `osv-scanner` по умолчанию отправляет имена/версии пакетов в OSV.dev — см. 4.4. На новом проекте без lock-файлов `osv-scanner` вернёт `exit 128` — это ожидаемый fail-closed, а не поломка CI. Для `pull_request`-диффа Semgrep можно добавить `--baseline-commit="${{ github.event.pull_request.base.sha }}"`, но команда требует чистого рабочего дерева Git.)*
 
 → [Список используемых источников](08_istochniki.md)

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Stop-хук Qwen Code (hooks.md, событие Stop): не даёт агенту завершить ход,
+# пока детерминированные гейты стоп-точки активного change не зелёные
+# (validate-review, unchecked-tasks, typecheck, residual, tests; coverage
+# targets.txt и ast-rules — на pre-commit, они зависят от индекса).
+# exit 2 + reason в stderr = «продолжай работать»; cap повторных блоков — 8
+# (QWEN_CODE_STOP_HOOK_BLOCK_CAP), после него ход завершается принудительно.
+# Подключение — файл каркаса .qwen/settings.json (блок hooks.Stop; путь от $QWEN_PROJECT_DIR,
+# иначе сессия из подкаталога не найдёт скрипт).
+set -uo pipefail
+cd "${QWEN_PROJECT_DIR:-.}" || exit 0               # все относительные пути ниже — от корня проекта
+
+CHANGE_ID="${OPENSPEC_CHANGE:-}"
+[ -n "$CHANGE_ID" ] || exit 0                      # нет активного change — не мешаем
+[ -d "openspec/changes/$CHANGE_ID" ] || exit 0
+
+# Env-файл — значения по умолчанию; переменные реального окружения не перезатираются (см. ovd-load-env.sh).
+# shellcheck disable=SC1091
+source scripts/ovd/hooks/ovd-load-env.sh
+
+FAIL=""
+GATE_LOG=".tmp/stop-gate.log"
+TMP_OUT=".tmp/stop-gate-step.log"
+mkdir -p .tmp
+: > "$GATE_LOG"
+# log_fail <метка> — помечает провал И дописывает хвост вывода шага в GATE_LOG, чтобы агент
+# получил внешний сигнал Self-Debug, а не только список меток (прежний >/dev/null его глушил).
+log_fail() {
+  FAIL="$FAIL $1"
+  { echo "=== $1 ==="; tail -n 15 "$TMP_OUT"; } >> "$GATE_LOG"
+}
+node scripts/ovd/hooks/ovd-validate-review.mjs >"$TMP_OUT" 2>&1 || log_fail validate-review
+TASKS_FILE="openspec/changes/$CHANGE_ID/tasks.md"
+# отсутствие tasks.md — тоже fail-closed; чекбоксы считаем ВНЕ fenced code blocks, иначе пример
+# `- [ ]` внутри ``` повесил бы гейт навсегда. Провал пишем через log_fail, чтобы в .tmp/stop-gate.log
+# была причина, а не только метка.
+if ! [ -f "$TASKS_FILE" ]; then
+  echo "missing $TASKS_FILE" > "$TMP_OUT"
+  log_fail unchecked-tasks
+elif awk '/^[[:space:]]*(```|~~~)/{f=!f;next} !f' "$TASKS_FILE" \
+       | grep -nE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' > "$TMP_OUT"; then
+  log_fail unchecked-tasks
+fi
+if [ -n "${TYPECHECK_CMD:-}" ]; then
+  bash -c "$TYPECHECK_CMD" >"$TMP_OUT" 2>&1 || log_fail typecheck
+fi
+if [ -n "${RESIDUAL_CMD:-}" ]; then
+  bash -c "$RESIDUAL_CMD" >"$TMP_OUT" 2>&1
+  # семантика та же, что в pre-commit: exit 1 = совпадений нет (OK), 0 = остаток найден, >=2 = ошибка команды
+  [ $? -eq 1 ] || log_fail residual
+fi
+if [ -n "${TEST_CMD:-}" ] && ! node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs >"$TMP_OUT" 2>&1; then
+  log_fail tests
+fi
+
+if [ -n "$FAIL" ]; then
+  echo "STOP-GATE: change '$CHANGE_ID' не завершён:$FAIL — детали в $GATE_LOG (примени Self-Debug по внешнему сигналу, AGENTS.md rule 3), затем закончи работу. Архивацию не запускай." >&2
+  rm -f "$TMP_OUT"
+  exit 2
+fi
+rm -f "$TMP_OUT" "$GATE_LOG"
+exit 0

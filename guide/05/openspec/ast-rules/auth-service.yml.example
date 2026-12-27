@@ -1,0 +1,12 @@
+id: auth-service-ast-rule
+language: typescript
+severity: hint
+message: "AST anchor: AuthService implementation"
+files:
+  - "src/auth/**"
+rule:
+  kind: class_declaration
+  has:
+    field: name
+    kind: type_identifier
+    regex: "^AuthService$"

@@ -133,7 +133,7 @@
 68. <a id="src-68"></a>*An Empirical Study of Harness Design for Coding Agents* (arXiv:2609.20804v1, класс **C**) — https://arxiv.org/html/2609.20804v1
 69. <a id="src-69"></a>*HarnessTax: How Much Does the Harness Matter for Coding Agents?* (arXiv:2612.05657v1, класс **C**) — https://arxiv.org/html/2612.05657v1
 
-### Источники Раздела 5 (Qwen Code: автономная реализация)
+### Источники Раздела 7 (Qwen Code: автономная реализация)
 
 70. <a id="src-70"></a>Qwen Code — Goals (`/goal`, верификатор по tool-результатам транскрипта, headless `/goal`, бюджеты `model.goalMaxTurns` / `goalMaxActiveMinutes` / `goalTokenBudget`; класс **Инж.**) — https://qwenlm.github.io/qwen-code-docs/en/users/features/goals/
 71. <a id="src-71"></a>Qwen Code — Hooks (события `Stop` / `SubagentStop`: block через `exit 2` и `decision`, blocking cap 8 и `QWEN_CODE_STOP_HOOK_BLOCK_CAP`, одобрение проектных хуков; класс **Инж.**) — https://qwenlm.github.io/qwen-code-docs/en/users/features/hooks/
@@ -143,7 +143,7 @@
 75. <a id="src-75"></a>Qwen Code — Weekly updates по Workflow tool (класс **Инж.**): P1 — JS-скрипты в `node:vm`-песочнице (2026-06-11, PR #4732) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-11/; P2 `parallel()`/`pipeline()` (#4947), P3 `schema`/`agentType`/`model`/`isolation` (#5034), P4 `meta` + `/workflows` + phase-tree (#5094) (2026-06-18) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-18/; Dynamic Workflows: сохранение по `s`, `resumeFromRunId`, stall-watchdog, вложенные `workflow()` (#5600) (2026-06-25) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-06-25/; список фаз заранее (#17782) (2026-11-26) — https://qwenlm.github.io/qwen-code-docs/en/blog/updates/weekly-update-2026-11-26/
 76. <a id="src-76"></a>Qwen Code — Approval Mode (режимы `plan` / `default` / `auto-edit` / `auto` / `yolo`; `--yolo` не включает песочницу; класс **Инж.**) — https://qwenlm.github.io/qwen-code-docs/en/users/features/approval-mode/
 
-### Источники Раздела 6 (`/qa-check`: браузерная проверка и формальная верификация)
+### Источники Раздела 3 (`/qa-check`: браузерная проверка и формальная верификация)
 
 
 77. <a id="src-77"></a>`facebookresearch/code-proof` — agent skill для Lean 4 (три lane: `breeze`, `flight`, `cert`; в каркасе используются `breeze` и `flight`; Apache-2.0 с баннером в шапке `LICENSE` о запрете использования для обучения/оценки ML-моделей (баннер — уведомление перед текстом лицензии, а не её пункт), `proofcert/` — LGPL-2.1+ на переводы CompCert 3.17 (`proofcert/NOTICE`); закреплённый коммит `a985584` и содержимое `PINS.toml` — в `sources/repositories.md`; офлайн-снапшоты закреплённого коммита (`SKILL.md`, `BREEZE.md`, `FLIGHT.md`, `PINS.toml`, `preflight.sh`, `memguard.sh`, `prerequisites.json`, `LICENSE`) — в `sources/pages/77_code-proof-*` (сверены 2026-12-24), класс **Инж.**) — https://github.com/facebookresearch/code-proof
@@ -200,7 +200,7 @@
 
 103. <a id="src-103"></a>*Plan Once, Ground Locally: Plan-and-Execute Web Agents Match ReAct Accuracy at One-Sixth of the Token Cost* (Zenodo, DOI 10.5281/zenodo.22904595, 2026-09-23; −83,6% input tokens, −67,3% LLM calls, −80,4% стоимости при −3,2 п.п. accuracy; опциональный источник, класс **C**) — https://zenodo.org/records/22904595
 
-### Источники Раздела 7 (Безопасность)
+### Источники Раздела 4 (Безопасность)
 
 
 104. <a id="src-104"></a>SafeSkill.io — Home (Skill Scan: `.zip`/URL/имя, заявленные <30 секунд, вердикты Safe/Suspicious/Malicious, Skill Hub; источник вендорский, класс **Инж.**) — https://safeskill.io/
