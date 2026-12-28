@@ -40,6 +40,8 @@
 ├── .claude/skills/                  # Симлинки openspec*/ (openspec update)
 ├── .code-proof/                     # Артефакты `/qa-check lean` (ignored; breeze/<run>/, flight/ — единый проект; replay.* живут только здесь)
 ├── .semgrep/                        # Semgrep-правила: свои YAML + README (+ *.example) — Шаг 8, п.14. Конфиг Semgrep живёт ВНЕ openspec/
+├── .github/workflows/security.yml   # CI-джобы semgrep/osv-scanner/proof-audit (Раздел 4; proof-audit вызывает скрипт Шага 8, п. 7)
+├── osv-scanner.toml.example         # Шаблон триажа OSV (Раздел 4)
 ├── openspec/
 │   ├── config.yaml                  # Конфиг, rules и lifecycle.actions
 │   ├── project-checks.env.example   # Шаблон обязательных TYPECHECK_CMD и TEST_CMD для pre-commit/CI
@@ -68,7 +70,7 @@
 
 > Артефакты каркаса из дерева выше лежат в этом руководстве как обычные файлы в каталоге [`guide/05/`](05/) — он зеркалит пути проекта (включая скрытые `.agents/`, `.qwen/`, `.semgrep/`). В Шагах 3–8 ниже вместо полных листингов даны ссылки на эти файлы; команды установки, подключения и пояснения остаются в тексте.
 
-> Примечание (где что создаётся): `AGENTS.md`/`QWEN.md` и внешние навыки — Шаг 5–6; `ovd-*` и `qa-check` навыки — Шаг 5; схема, шаблоны и `config.yaml` — Шаг 4 и Шаг 3; скрипты гейтов (`ovd-check-ast-rules.mjs` — Шаг 7, п.3, остальные — Шаг 8), `pre-commit`, `ovd-stop-gate.sh`, `ovd-run-apply-loop.sh`, `openspec/proofs/` и `project-checks.env` — Шаг 8; `.qwen/agents/goldfish-reviewer.md`, `.qwen/fork-profiles/ro-research.md`, `.qwen/workflows/*` — Раздел 7, `.qwen/settings.json` — Шаг 8, п.8. Файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/` — Шаг 8, п.1; `openspec/ast-rules/` — Шаг 7, п.1; `openspec/proofs/` — Шаг 8, п.7; `.semgrep/` — Шаг 8, п.14; `.qwen/workflows/` — Раздел 7.3) фиксируют наличие каталогов в git. Нормативы содержимого файлов каркаса не пересказываются в главах: состав слепков доказательств и формат директивы `INPUT.md` заданы в `openspec/proofs/README.md` (Шаг 8, п. 7), полный набор ignore-правил (артефакты тестов и сборки, `baseline.json` и отчёты `security-audit`, QA/Lean-артефакты, scratchpad `.tmp/`) — в файле каркаса `.gitignore` (Шаг 8, п. 2; см. также правила 7–8 и 11–12 в `AGENTS.md` — Security Gate, Batched Read-Only Execution, Browser-First QA Evidence, Selective Formal Proofs — и Раздел 7.6), требования к файлу fork-профиля — в комментариях `.qwen/fork-profiles/ro-research.md`.
+> Примечание (где что создаётся): `AGENTS.md`/`QWEN.md` и внешние навыки — Шаг 5–6; `ovd-*` и `qa-check` навыки — Шаг 5; схема, шаблоны и `config.yaml` — Шаг 4 и Шаг 3; скрипты гейтов (`ovd-check-ast-rules.mjs` — Шаг 7, п.3, остальные — Шаг 8), `pre-commit`, `ovd-stop-gate.sh`, `ovd-run-apply-loop.sh`, `openspec/proofs/` и `project-checks.env` — Шаг 8; `.qwen/agents/goldfish-reviewer.md`, `.qwen/fork-profiles/ro-research.md`, `.qwen/workflows/*` — Раздел 7, `.qwen/settings.json` — Шаг 8, п.8. Артефакты CI безопасности (`.github/workflows/security.yml`, `osv-scanner.toml.example`) подключаются [Разделом 4](04_bezopasnost.md) — вне Шагов 1–9 этой главы; job `proof-audit` вызывает скрипт Шага 8, п. 7. Файлы `README.md`-заглушки (`openspec/specs/`, `openspec/changes/` — Шаг 8, п.1; `openspec/ast-rules/` — Шаг 7, п.1; `openspec/proofs/` — Шаг 8, п.7; `.semgrep/` — Шаг 8, п.14; `.qwen/workflows/` — Раздел 7.3) фиксируют наличие каталогов в git. Нормативы содержимого файлов каркаса не пересказываются в главах: состав слепков доказательств и формат директивы `INPUT.md` заданы в `openspec/proofs/README.md` (Шаг 8, п. 7), полный набор ignore-правил (артефакты тестов и сборки, `baseline.json` и отчёты `security-audit`, QA/Lean-артефакты, scratchpad `.tmp/`) — в файле каркаса `.gitignore` (Шаг 8, п. 2; см. также правила 7–8 и 11–12 в `AGENTS.md` — Security Gate, Batched Read-Only Execution, Browser-First QA Evidence, Selective Formal Proofs — и Раздел 7.6), требования к файлу fork-профиля — в комментариях `.qwen/fork-profiles/ro-research.md`.
 
 ### Механизмы кастомизации OpenSpec
 
@@ -84,7 +86,7 @@
 | **`lifecycle:` actions + triggers** | дискретные шаги на контрольных точках (6 встроенных хуков + кастомные `custom.*`, modes `auto`/`suggest`) | Шаг 3: `verify-review-ready` @ `change.apply.before`, `check-untracked-edits` @ `change.archive.before` |
 | **Presets** (`openspec preset`, config `presets:`) | перенос сетапа между проектами | Опция, примечание к Шагу 2: публикация `schemas/` как preset-коллекции вместо копирования |
 
-Навыки `ovd-clarify`, `ovd-goldfish-review`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-spec-completeness`, `ovd-route-task`, а также внешние `codeguard`, `security-audit`, `open-code-review-delegate` лежат в `.agents/skills/` (Шаг 5) и вызываются **как отдельные шаги**: в `config.yaml` часть из них названа в `context`/`rules`/`operations.*.guidance` (строки 3–5 таблицы), остальные — по `AGENTS.md`, автономным конвейером `/openspec-feature` (workflow Qwen Code, не навык OpenSpec; [Раздел 7.2–5.3](07_orkestraciya.md)) или вручную по маршрутам [Раздела 6](06_praktika.md).
+Навыки `ovd-clarify`, `ovd-goldfish-review`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-spec-completeness`, `ovd-route-task`, а также внешние `codeguard`, `security-audit`, `open-code-review-delegate` лежат в `.agents/skills/` (Шаг 5) и вызываются **как отдельные шаги**: в `config.yaml` часть из них названа в `context`/`rules`/`operations.*.guidance` (строки 3–5 таблицы), остальные — по `AGENTS.md`, автономным конвейером `/openspec-feature` (workflow Qwen Code, не навык OpenSpec; [Раздел 7.2–7.5](07_orkestraciya.md)) или вручную по маршрутам [Раздела 6](06_praktika.md).
 
 Ограничение, из-за которого одними `lifecycle`-действиями дело не заканчивается: они advisory — агент получает их через `openspec instructions` и может не выполнить, а прямые CLI-команды (`openspec new change`, `openspec archive`) их не запускают вовсе. Поэтому обязательные проверки продублированы скриптами гейтов (Шаг 8) и блокируются на `pre-commit`/CI.
 
@@ -120,7 +122,7 @@ playwright-cli --version
 > # go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
 > semgrep --version && osv-scanner --version   # сверьте вывод с закреплёнными версиями
 > ```
-> Semgrep запускается **только по локальным YAML-правилам** (`--config .semgrep/`, `--metrics=off`, `--disable-version-check`): свои правила или готовые наборы (`gitlab-org/security-products/sast-rules`, `elttam/semgrep-rules`) — см. раздел [7.3](04_bezopasnost.md#43-локальный-sast-semgrep). Правила из реестра Semgrep не вендорятся [[109](08_istochniki.md#src-109)]; `.semgrep/` — конфиг самого Semgrep, не артефакт OpenSpec. Используется только локальный **Semgrep CE** (intraprocedural SAST внутри одной функции и локальные regex/pattern-правила); опционально подключается встроенный локальный `semgrep mcp` без аккаунта и токена (см. раздел [7.3](04_bezopasnost.md#43-локальный-sast-semgrep)). OSV-Scanner по умолчанию отправляет имена/версии пакетов в OSV.dev — в приватных проектах это осознанный egress. `@safeskill/cli` — опциональный внешний инструмент (не навык проекта), только для публичных/некорпоративных навыков; для приватного кода — локальный протокол допуска (Шаг 5, Раздел 4).
+> Semgrep запускается **только по локальным YAML-правилам** (`--config .semgrep/`, `--metrics=off`, `--disable-version-check`): свои правила или готовые наборы (`gitlab-org/security-products/sast-rules`, `elttam/semgrep-rules`) — см. раздел [4.3](04_bezopasnost.md#43-локальный-sast-semgrep). Правила из реестра Semgrep не вендорятся [[109](08_istochniki.md#src-109)]; `.semgrep/` — конфиг самого Semgrep, не артефакт OpenSpec. Используется только локальный **Semgrep CE** (intraprocedural SAST внутри одной функции и локальные regex/pattern-правила); опционально подключается встроенный локальный `semgrep mcp` без аккаунта и токена (см. раздел [4.3](04_bezopasnost.md#43-локальный-sast-semgrep)). OSV-Scanner по умолчанию отправляет имена/версии пакетов в OSV.dev — в приватных проектах это осознанный egress. `@safeskill/cli` — опциональный внешний инструмент (не навык проекта), только для публичных/некорпоративных навыков; для приватного кода — локальный протокол допуска (Шаг 5, Раздел 4).
 
 > **Официальные способы установки OpenSpec** [[54](08_istochniki.md#src-54)]: помимо npm есть standalone-бинарник без Node.js (`curl -fsSL https://openspec.dev/cli/install.sh | sh` на macOS/Linux, `irm https://openspec.dev/cli/install.ps1 | iex` на Windows), Homebrew (`brew install openspec`) и Nix (`nix profile add github:Fission-AI/OpenSpec`). В гайде фиксируем npm-версию `2.4.1` ради воспроизводимости. `openspec update` проверяет новую версию CLI и обновляет установленные навыки (навыки сами по себе не обновляются); для standalone также есть `openspec install` — перевод с npm на standalone без переинициализации проектов.
 
@@ -203,7 +205,7 @@ openspec schema fork spec-driven intent-driven
 
 Замените содержимое `openspec/config.yaml` целиком [[5](08_istochniki.md#src-5)] — файл лежит в каркасе: [openspec/config.yaml](05/openspec/config.yaml). Состав: `schema: intent-driven`, `skillsScope: project`, шесть мандатов `context`, `rules` по всем артефактам схемы (`proposal`/`specs`/`design`/`review`/`tasks`), `operations.apply`/`operations.archive` guidance и `lifecycle` с действиями `verify-review-ready` (триггер `change.apply.before`, mode `auto`) и `check-untracked-edits` (триггер `change.archive.before`, mode `suggest`).
 
-> **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal` и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и невалидные поля будут проигнорированы — правило `proposal` и `guidance` для `apply` до агента не дойдут; невалидные поля не валят команду и отбрасываются с предупреждением [[5](08_istochniki.md#src-5)] (канал — `console.warn` при разборе конфига любой командой, файл — `src/core/project-config.ts` — детали по исходникам апстрима, офлайн-копией не покрыты; в установленной сборке 2.4.1 соответствующий код — `dist/core/project-config.js`, проверено локально; жёсткого отказа нет), а потребляются эти поля через `openspec instructions`, не через сам `openspec update`.
+> **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal`, `rules.review` — правило `covered='n/a'` с `"- FROM:"`/`"- TO:"` — и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и невалидные поля будут проигнорированы — правило `proposal` и `guidance` для `apply` до агента не дойдут; невалидные поля не валят команду и отбрасываются с предупреждением [[5](08_istochniki.md#src-5)] (канал — `console.warn` при разборе конфига любой командой, файл — `src/core/project-config.ts` — детали по исходникам апстрима, офлайн-копией не покрыты; в установленной сборке 2.4.1 соответствующий код — `dist/core/project-config.js`, проверено локально; жёсткого отказа нет), а потребляются эти поля через `openspec instructions`, не через сам `openspec update`.
 
 > **Перенос зависимости вперёд:** плейсхолдер `BASE=$(bash scripts/ovd/hooks/ovd-resolve-base.sh <change-id>)` (здесь, в шаблоне `tasks.md` п. 4.6, в правиле 5 `AGENTS.md` Шага 6 и в навыке `ovd-spec-completeness`) ссылается на резолвер, который создаётся только на Шаге 8, — строку оставляем как есть; фактический `BASE` резолвит `ovd-resolve-base.sh` (единственный норматив цепочки приоритета), а не `pre-commit` инлайн; порядок шагов менять не нужно (та же оговорка — в примечании к Шагу 5 про скрипты навыков).
 
@@ -211,11 +213,11 @@ openspec schema fork spec-driven intent-driven
 
 Схемы и артефакты настраиваются штатными средствами кастомизации OpenSpec [[4](08_istochniki.md#src-4)].
 
-#### 6.1. Файл `openspec/schemas/intent-driven/schema.yaml`
+#### 4.1. Файл `openspec/schemas/intent-driven/schema.yaml`
 
-Файл целиком: [schema.yaml](05/openspec/schemas/intent-driven/schema.yaml). Граф: `proposal → specs → design → review → tasks`, `apply.requires: [tasks]`; `review` генерирует `review.xml` по шаблону п. 4.5 и гейтится XSD; условность `design` задана его полем `instruction`.
+Файл целиком: [schema.yaml](05/openspec/schemas/intent-driven/schema.yaml). Граф: `proposal → {specs, design} → review → tasks` (`specs` и `design` ветвятся от `proposal`, `review` требует только `[specs]`), `apply.requires: [tasks]`; `review` генерирует `review.xml` по шаблону п. 4.5 и гейтится XSD; условность `design` задана его полем `instruction`.
 
-`design` повторяет семантику встроенной схемы `spec-driven` [[57](08_istochniki.md#src-57)]: артефакт объявлен в графе (`review` требует `[specs, design]`), но **условный** — его `instruction` помечает его опциональным («create only if…»), и навыки `propose`/`ff` пропускают его, объявив пользователю; если `review` остаётся `blocked` только из-за пропущенного `design`, продолжайте без него: зависимости — enablers, not gates (почти дословно из инструкции навыка `propose` — `skills/openspec-propose/SKILL.md` в исходниках OpenSpec, офлайн-копией не покрыто). Статус `skipped` CLI резервирует за `skip_specs` (для `specs`), поэтому пропуск `design` — решение агента по `instruction`, а не состояние в графе.
+`design` повторяет семантику встроенной схемы `spec-driven` [[57](08_istochniki.md#src-57)]: артефакт объявлен в графе (`requires: [proposal]`), но **условный** и в `review.requires: [specs]` не входит — иначе у change, пропустивших `design`, `review` оставался бы `blocked`, а `isPlanningComplete` — `false` (CLI не блокирует напрямую, проверено локально на 2.4.1; условность зафиксирована и в правиле `design` `config.yaml`). Его `instruction` помечает его опциональным («create only if…»), и навыки `propose`/`ff` пропускают его, объявив пользователю: зависимости — enablers, not gates (почти дословно из инструкции навыка `propose` — `skills/openspec-propose/SKILL.md` в исходниках OpenSpec, офлайн-копией не покрыто). Статус `skipped` CLI резервирует за `skip_specs` (для `specs`), поэтому пропуск `design` — решение агента по `instruction`, а не состояние в графе.
 
 **Важное различие для `specs/`** [[56](08_istochniki.md#src-56)]: навык `/openspec-archive-change` перед переносом в архив сначала синхронизирует дельта-спецификации в `openspec/specs/` (через `/openspec-sync-specs`; CLI-мердж `openspec archive` — maintenance mode [[9](08_istochniki.md#src-9)]). Отсюда три маршрута архивации:
 
@@ -225,36 +227,36 @@ openspec schema fork spec-driven intent-driven
 
 Если REMOVED-дельта опустошает capability, удаление главного спека при архивации требует `retire_capabilities: true` в том же `.openspec.yaml` (удаление восстанавливаемо только из git — это осознанно оставлено автору change).
 
-#### 6.2. Шаблон `openspec/schemas/intent-driven/templates/proposal.md`
+#### 4.2. Шаблон `openspec/schemas/intent-driven/templates/proposal.md`
 
 Замените стандартный шаблон OpenSpec целиком: `parent_epic` в первой строке, замысел, обязательная таблица `Impact Map` со всеми найденными потребителями (заполняется трёхслойным поиском до генерации `tasks.md`), явные границы и раздел о целостности тестов.
 
 Шаблон целиком: [templates/proposal.md](05/openspec/schemas/intent-driven/templates/proposal.md).
 
-#### 6.3. Шаблон `openspec/schemas/intent-driven/templates/spec.md`
+#### 4.3. Шаблон `openspec/schemas/intent-driven/templates/spec.md`
 
 Дельта-спецификация с `REQ-XXX` и `#### Scenario:` — навык `/openspec-archive-change` смержит её в `openspec/specs/<capability>/spec.md` (CLI-мердж — maintenance mode, см. примечание к Шагу 4.1; формулировка — в `openspec archive --help` установленной сборки и в CLI-справке [[9](08_istochniki.md#src-9)], issue #2033). Перед `openspec validate` удалите неиспользуемые секции-примеры `## MODIFIED/REMOVED Requirements` (шаблон содержит только их; `## RENAMED Requirements` при необходимости добавьте сами): CLI парсит заголовки даже внутри HTML-комментариев.
 
 Шаблон целиком: [templates/spec.md](05/openspec/schemas/intent-driven/templates/spec.md).
 
-#### 6.4. Шаблон `openspec/schemas/intent-driven/templates/design.md`
+#### 4.4. Шаблон `openspec/schemas/intent-driven/templates/design.md`
 
 Создайте файл целиком; структура повторяет встроенный шаблон `spec-driven` [[57](08_istochniki.md#src-57)] с двумя надстройками — отсылка к `codeguard` для решений на границах доверия и явное условие пропуска (ALIGN с полем `instruction` из Шага 4.1).
 
 Шаблон целиком: [templates/design.md](05/openspec/schemas/intent-driven/templates/design.md).
 
-#### 6.5. Шаблон `openspec/schemas/intent-driven/templates/review.xml`
+#### 4.5. Шаблон `openspec/schemas/intent-driven/templates/review.xml`
 
 Шаблон целиком: [templates/review.xml](05/openspec/schemas/intent-driven/templates/review.xml).
 
-#### 6.6. Шаблон `openspec/schemas/intent-driven/templates/tasks.md`
+#### 4.6. Шаблон `openspec/schemas/intent-driven/templates/tasks.md`
 
 Замените стандартный шаблон и оставьте «Coverage Map» в самом конце файла:
 
 Шаблон целиком: [templates/tasks.md](05/openspec/schemas/intent-driven/templates/tasks.md) — Implementation, Merge-Readiness Verification, затем Coverage Map & Verification Receipt.
 
 
-#### 6.7. Проверка схем
+#### 4.7. Проверка схем
 
 Команды выполняются из корня проекта — каталога, содержащего `openspec/`; в OpenSpec 2.4.1 группа `openspec schema` помечена как экспериментальная.
 
@@ -495,7 +497,7 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 4. Создайте **`scripts/ovd/hooks/ovd-validate-review.mjs`**:
 
-Скрипт целиком: [ovd-validate-review.mjs](05/scripts/ovd/hooks/ovd-validate-review.mjs). Логика: выбор целевых changes (`OPENSPEC_CHANGE` → staged-артефакты change → единственный активный; 2+ при staged-коде — FAIL), fail-closed на staged-коде без активного change, проверка `parent_epic` (активный change или архив с датой), Impact Map (ровно 5 колонок; каждая create/update/migrate-цель обязана упоминаться в `tasks.md`), exemption `skip_specs: true`, XSD-валидация `review.xml` через `xmllint`, сверка `status`/`<verdict>`, запрет READY при CRITICAL/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-`FROM`, двусторонняя сверка REQ-XXX со `specs/`.
+Скрипт целиком: [ovd-validate-review.mjs](05/scripts/ovd/hooks/ovd-validate-review.mjs). Логика: выбор целевых changes (`OPENSPEC_CHANGE` → staged-артефакты change → единственный активный; 2+ при staged-коде — FAIL; в CI при пустом индексе — только changes, которых касается дифф ветки от `BASE_REF`/merge-base, а код в диффе без явного выбора — FAIL), fail-closed на staged-коде без активного change, проверка `parent_epic` (активный change или архив с датой), Impact Map (ровно 5 колонок; каждая create/update/migrate-цель обязана упоминаться в `tasks.md`), exemption `skip_specs: true`, XSD-валидация `review.xml` через `xmllint`, сверка `status`/`<verdict>`, запрет READY при CRITICAL/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-`FROM`, двусторонняя сверка REQ-XXX со `specs/`.
 
 5. Создайте **`scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`** *(переменная `TEST_JUNIT_XML` опциональна)*:
 
@@ -505,13 +507,13 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Скрипт целиком: [ovd-check-context-rot.mjs](05/scripts/ovd/hooks/ovd-check-context-rot.mjs).
 
-7. Создайте **`scripts/ovd/hooks/ovd-check-proofs.mjs`** (гейт свежести `openspec/proofs/`; запуск — отдельным job в CI (контекст — Раздел 3.8), при отладке допустим ручной запуск; в `pre-commit` НЕ вызывается — `lake`-прогоны слишком медленны) и каталог `openspec/proofs/` с README-заглушкой:
+7. Создайте **`scripts/ovd/hooks/ovd-check-proofs.mjs`** (гейт свежести `openspec/proofs/`; запуск — отдельным job `proof-audit` в `.github/workflows/security.yml` (Раздел 4; контекст — Раздел 3.8), при отладке допустим ручной запуск; в `pre-commit` НЕ вызывается — аудит слоёв доказательств относится к CI, а не к индексту git) и каталог `openspec/proofs/` с README-заглушкой:
 
 Текст заглушки: [openspec/proofs/README.md](05/openspec/proofs/README.md).
 
 Скрипт целиком: [ovd-check-proofs.mjs](05/scripts/ovd/hooks/ovd-check-proofs.mjs).
 
-8. Создайте **`scripts/ovd/hooks/ovd-stop-gate.sh`** (Stop-хук Qwen Code, Раздел 7.4) — не отпускает агента, пока гейты стоп-точки не зелёные: `validate-review`, открытые чекбоксы `tasks.md`, `TYPECHECK_CMD`, `RESIDUAL_CMD`, `TEST_CMD`. Coverage `targets.txt` и ast-rules остаются на `pre-commit` — они зависят от staged-состояния индекса, которого в стоп-точке может не быть.
+8. Создайте **`scripts/ovd/hooks/ovd-stop-gate.sh`** (Stop-хук Qwen Code, Раздел 7.4) — не отпускает агента, пока гейты стоп-точки не зелёные: `validate-review`, открытые чекбоксы `tasks.md`, `TYPECHECK_CMD`, `RESIDUAL_CMD`, `TEST_CMD`. Coverage `targets.txt` и ast-rules остаются на `pre-commit` — они зависят от staged-состояния индекса, которого в стоп-точке может не быть. Change-id хук берёт из `OPENSPEC_CHANGE` (ручной запуск, apply-loop), иначе из маркера `.tmp/active-change` (его пишет `ovd-run-apply-loop.sh`; окружение Stop-хука интерактивной сессии `OPENSPEC_CHANGE` не обязано содержать), иначе — если активный change ровно один.
 
 Сначала создайте общий загрузчик env-файла **`scripts/ovd/hooks/ovd-load-env.sh`** — его подключают через `source` все три гейт-скрипта (`ovd-stop-gate.sh`, `ovd-run-apply-loop.sh`, `pre-commit`), поэтому env-контракт реализован в одном месте и больше не дублируется:
 
@@ -525,7 +527,11 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Файл целиком: [.qwen/settings.json](05/.qwen/settings.json).
 
-9. Создайте **`scripts/ovd/ovd-run-apply-loop.sh`** (fallback-цикл apply для клиентов без Workflow tool, Раздел 7.4). База сравнения `START_REF` вычисляется тем же резолвером `ovd-resolve-base.sh`, что и `BASE` в `pre-commit` (приоритет: `BASE_REF` → коммит перед появлением `targets.txt`, empty tree у корня → merge-base с основной веткой → HEAD → empty tree), иначе коммиты агента внутри итерации сбросят прогресс по `targets.txt`:
+9. Сначала создайте единый резолвер базы сравнения **`scripts/ovd/hooks/ovd-resolve-base.sh`** — единственный норматив цепочки приоритета; его зовут `pre-commit` (блок 1b), apply-loop (ниже) и workflow-фаза B (`--strict` — никогда не отдавать `HEAD` базой). Цепочка: `BASE_REF` → коммит перед появлением `targets.txt` активного change (его root-коммит → empty tree) → merge-base с `origin/main`/`origin/master`/`main`/`master` → `HEAD` с предупреждением; до первого коммита — empty tree:
+
+Файл целиком: [ovd-resolve-base.sh](05/scripts/ovd/hooks/ovd-resolve-base.sh).
+
+Затем создайте **`scripts/ovd/ovd-run-apply-loop.sh`** (fallback-цикл apply для клиентов без Workflow tool, Раздел 7.4). База сравнения `START_REF` вычисляется тем же резолвером, что и `BASE` в `pre-commit`, иначе коммиты агента внутри итерации сбросят прогресс по `targets.txt`; loop также пишет маркер `.tmp/active-change` для Stop-хука (п. 8):
 
 Скрипт целиком: [ovd-run-apply-loop.sh](05/scripts/ovd/ovd-run-apply-loop.sh).
 

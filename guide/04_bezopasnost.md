@@ -2,7 +2,7 @@
 
 ← [Содержание](../README.md#содержание)
 
-Безопасность собрана в **пять слоёв**. Глава связывает уже описанные в разделах 1, 3 и 5 инструменты (`CodeGuard`, Cloudflare `security-audit`) с входным контролем сторонних навыков и локальными детерминированными сканерами (Semgrep CE, OSV-Scanner).
+Безопасность собрана в **пять слоёв**. Глава связывает уже описанные в разделах 1 и 5a инструменты (`CodeGuard`, Cloudflare `security-audit`) с входным контролем сторонних навыков и локальными детерминированными сканерами (Semgrep CE, OSV-Scanner).
 
 > **Единственное исключение из принципа 1 (полная открытость):** облачный проприетарный сервис **SafeSkill.io** (см. 4.2). Он опционален, не встраивается в гейты и **запрещён для приватного корпоративного кода**.
 
@@ -32,7 +32,7 @@
 
 * `supply_chain` / `access_abuse` — подмена версии, ссылки на неофициальные репозитории.
 
-Упоминаемая вендором кампания «ClawHavoc» (> 1 000 вредоносных пакетов) [[107](08_istochniki.md#src-107)] — заявление вендора (класс **Инж.**), независимо не проверялось. Общие рамки (OWASP LLM Top 10, MITRE ATLAS) запланированы к переносу из раздела 7 `BACKLOG.md`.
+Упоминаемая вендором кампания «ClawHavoc» (> 1 000 вредоносных пакетов) [[107](08_istochniki.md#src-107)] — заявление вендора (класс **Инж.**), независимо не проверялось. Общие рамки (OWASP LLM Top 10, MITRE ATLAS) запланированы к переносу из раздела 5 `BACKLOG.md` (`BL-13`, `BL-15`).
 
 ## 4.2. Входной контроль навыков: SafeSkill.io и локальный протокол
 
@@ -66,12 +66,14 @@
 
 **Выбор правил.** `--config auto`, `p/default` и копирование правил из реестра Semgrep **не используются** — в проекте живут только локальные YAML в `.semgrep/` (свои или из проверенных открытых репозиториев ниже; Semgrep — не навык, поэтому происхождение набора и правила размещения фиксируются в `.semgrep/README.md`, а не в `docs/third-party-skills.md`).
 
+Таблица ниже — срез по README апстримов на 2026-12-26 (класс **Инж.**); нумерованных источников в [Разделе 8](08_istochniki.md) у этих репозиториев пока нет — добавление записей `sources/` закреплено за `BL-24` в `BACKLOG.md`.
+
 | Репозиторий | Что внутри и как использовать | 
 | ----- | ----- | 
 | `gitlab-org/security-products/sast-rules` | **Копируем под свой стек**: языковые каталоги (`python/`, `javascript/`, …) и `rules/gitlab/`; `rules/lgpl*` — только по отдельному решению. Продакшен-правила GitLab SAST с низким шумом: Java, JS/TS, Python, Go, C/C++, Ruby, PHP, Kotlin, Scala, C#, Swift | 
 | `elttam/semgrep-rules` | **Копируем нужное.** Два набора: `rules/` (уязвимости) и `rules-audit/` (поиск точек входа, аудит) для Spring, JAX-RS, Go, C, C#, PHP, Django ORM, Kubernetes, GitHub Actions | 
 | `trailofbits/semgrep-rules` | **В репозиторий не клонировать** — запускать локально из отдельного клона: Go, Python/ML, Ruby, JS/GraphQL, HCL (Terraform), Rust, JVM, Swift, YAML | 
-| `semgrep/skills` и `semgrep/semgrep-rules` (`ai/ai-best-practices`) | **Не копировать в репозиторий.** Официальные навыки агентов (`code-security`, `llm-security`, `semgrep`) и правила для LLM/MCP-API — только личный/внутренний локальный запуск | 
+| `semgrep/skills` (лицензия — NOASSERTION по корневому LICENSE, сверка 2026-12-26; см. `sources/repositories.md`) и `semgrep/semgrep-rules` (`ai/ai-best-practices`) | **Не копировать в репозиторий.** Официальные навыки агентов (`code-security`, `llm-security`, `semgrep`) и правила для LLM/MCP-API — только личный/внутренний локальный запуск | 
 | `RobustaStudio/semsec` | **Копируем.** Правила по CWE/OWASP для JS/TS, Python, PHP, Java; рантайм — только Semgrep CE |
 | `Decurity/semgrep-smart-contracts` | Solidity, Solana, Cairo (DeFi-эксплойты и оптимизация газа). Часть taint-правил не работает в локальном CE | 
 
@@ -120,7 +122,7 @@
 
 **Локальный пример и нюанс мульти-язычности.** На CLI `1.190.0` единое правило с `languages: [python, javascript, typescript]` **молча пропускает Python** (`eval(input())` → 0 находок, проверено 2026-12-26). Пишите отдельную карточку для Python:
 
-Готовые карточки (`ovd-no-eval` + отдельная `ovd-no-eval-py`): [.semgrep/no-eval.yml.example](05/.semgrep/no-eval.yml.example) — тот же файл ставится в `.semgrep/` на Шаге 8 раздела [5a](05a_vnedrenie_greenfield.md#шаг-8-скрипты-гейтов-xsd-схема-и-pre-commit-хук).
+Готовые карточки (`ovd-no-eval` + отдельная `ovd-no-eval-py`): [.semgrep/no-eval.yml.example](05/.semgrep/no-eval.yml.example) — тот же файл ставится в `.semgrep/` на Шаге 8 раздела [5a](05a_vnedrenie_greenfield.md#шаг-8-скрипты-гейтов-xsd-схема-и-pre-commit-хук) **с переименованием** из `*.yml.example` в `*.yml`: и блок хука ниже, и `--config .semgrep/` в CI находят только `*.yml`/`*.yaml`.
 
 **Команды запуска:**
 
@@ -171,7 +173,7 @@ jq -r '.results[] | .source.path as $f | .packages[] | .package as $p | (.groups
 
 * `8` — несуществующий язык в `languages:`.
 
-* `3`, `4`, `5`, `13`, `99` и прочие ненулевые — fail-closed (`--strict` на битом коде цели отдельного кода `3` в проверке 2026-12-24 не дал).
+* `3`, `4`, `5`, `13`, `99` и прочие ненулевые — fail-closed (при несуществующей цели сканирования `--strict` отдельного кода возврата `3` в проверке 2026-12-24 не дал — наблюдались `2`/`7`).
 
 * `14` — [Deprecated] сбой скана; `143` — таймаут скана (встречается в Managed Scans, где коды добавляет среда запуска) — оба fail-closed; при регулярных `143` увеличивайте ресурсы джобы или дробите скан [[108](08_istochniki.md#src-108)].
 
@@ -245,9 +247,9 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 * **Advisory-слои** (SafeSkill.io, локальный протокол, `CodeGuard`, `security-audit`) не пишут `review.xml` (`ovd-review.xsd` — pre-code контракт) и не блокируют пайплайн по умолчанию.
 
-* **Кандидаты в жёсткий гейт** (пока не подключены в базовой поставке):
+* **Кандидаты в жёсткий гейт** (готовый workflow `.github/workflows/security.yml` лежит в каркасе; в жёсткий режим их переводит само решение проекта — до заведенных правил job `semgrep` на пустом `.semgrep/` красный по политике «unscanned != clean», это ожидаемо, а не поломка CI):
 
-  * **Semgrep** — `pre-commit` по staged/diff (быстрые узкие правила) и CI по проекту; **fail-closed** (всё кроме `0`/`1` — ошибка).
+  * **Semgrep** — `pre-commit` по путям из индекса (быстрые узкие правила, блок ниже) и CI-джоб по проекту; **fail-closed** (всё кроме `0`/`1` — ошибка). Подключение — Шаг 8 раздела 5a (renaming правил + вставка блока).
 
   * **OSV-Scanner** — отдельный CI-job после установки зависимостей (тяжёлые прогоны по всем экосистемам выносятся из `pre-commit`); **fail-closed** (включая `128`).
 
@@ -257,7 +259,7 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 **Готовые конфиги для локального хука и CI (кандидаты в гейт):**
 
-Фрагмент для `scripts/ovd/hooks/pre-commit` (под `core.hooksPath` из раздела 5a — быстрый скан только застейджённых файлов по `.semgrep/`):
+Фрагмент для `scripts/ovd/hooks/pre-commit` (под `core.hooksPath` из раздела 5a — быстрый скан по путям из индекса с правилами `.semgrep/`). Вставляйте блок ПОСЛЕ блока 0 (частичный стейджинг): semgrep читает содержимое этих путей из рабочего дерева, и при частичном стейджинге без блока 0 просканировалось бы незакоммиченное содержимое:
 
 ```bash
 # Опциональный блок Semgrep (только если в .semgrep/ есть рабочие *.yml/*.yaml)
@@ -276,7 +278,7 @@ fi
 
 *(Если вместо `core.hooksPath` вы используете Python-фреймворк `pre-commit`, подключайте `.pre-commit-config.yaml` с `entry: semgrep scan --error --config .semgrep/ --metrics=off --disable-version-check` и полным `types_or` под ваш стек, включая `c`, `c++`, `rust`, `ruby`, `php`, `kotlin`, `scala`, `c#`, `swift`, `hcl`.)*
 
-`.github/workflows/security.yml` (Semgrep + OSV-Scanner; политика — fail-closed по любому ненулевому коду, находки отличаются от ошибок сканера кодом `1`/прочее; артефакты в `.tmp/`, при необходимости — `actions/upload-artifact`):
+`.github/workflows/security.yml` (джобы `semgrep`, `osv-scanner` и `proof-audit` — аудит свежести `openspec/proofs/` из Шага 8, п. 7 раздела 5a; политика — fail-closed по любому ненулевому коду: находки — код `1`, ошибки сканера — прочие ненулевые; артефакты в `.tmp/`, при необходимости — `actions/upload-artifact`):
 
 Файл целиком: [.github/workflows/security.yml](05/.github/workflows/security.yml).
 
