@@ -58,7 +58,7 @@
 
 27. <a id="src-27"></a>*Let Me Speak Freely? A Study on the Impact of Format Restrictions on Performance of Large Language Models* (EMNLP 2024 Industry Track, класс A) — https://arxiv.org/abs/2408.02442
 
-28. <a id="src-28"></a>*Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents* (EMNLP 2026 camera-ready — статус заявлен вне источника, в PDF arXiv v3 отсутствует; класс A) — https://arxiv.org/abs/2603.26233
+28. <a id="src-28"></a>*Ask or Assume? Uncertainty-Aware Clarification-Seeking in Coding Agents* (EMNLP 2026 camera-ready — статус заявлен вне источника, в PDF arXiv v3 отсутствует; класс **C** — venue по собственным правилам гайда не подтверждён) — https://arxiv.org/abs/2603.26233
 
 29. <a id="src-29"></a>*Spec-Driven Development as Prescribed and as Practiced* (CMU/Google, класс B) — https://arxiv.org/abs/2608.25202
 
@@ -84,7 +84,7 @@
 
 40. <a id="src-40"></a>*Elephants, Goldfish, and the New Golden Age of Software Engineering* (Google Research, класс C) — https://research.google/pubs/elephants-goldfish-and-the-new-golden-age-of-software-engineering/
 
-41. <a id="src-41"></a>*Anchoring specs to code with ast-grep* (M. Coles, 2026, класс C) — https://coles.codes/posts/anchoring-specs-to-code-with-ast-grep/
+41. <a id="src-41"></a>*Anchoring specs to code with ast-grep* (M. Coles, 2026, личный инженерный блог; класс **Инж.**) — https://coles.codes/posts/anchoring-specs-to-code-with-ast-grep/
 
 42. <a id="src-42"></a>Qwen Code — Command (Dynamic) Workflows: сохранённые workflow-скрипты (класс **Инж.**) — https://qwenlm.github.io/qwen-code-docs/en/users/common-workflow/
 
@@ -168,9 +168,9 @@
 
 87. <a id="src-87"></a>*Patch Validation in Automated Vulnerability Repair* (PVBench; 209 кейсов, 20 проектов, PoC+; arXiv:2603.06858v1, класс **C**) — https://arxiv.org/abs/2603.06858
 
-88. <a id="src-88"></a>*When Correct Patches Become Vulnerable: Red Teaming LLM-Based Program Repair Agents* (SWExploit; Correct-ASR 0,91, COLM 2026; arXiv:2509.25894v1, класс **C**) — https://arxiv.org/abs/2509.25894
+88. <a id="src-88"></a>*When Correct Patches Become Vulnerable: Red Teaming LLM-Based Program Repair Agents* (SWExploit; Correct-ASR 0,91; COLM 2026 — шапка PDF «Published as a conference paper at COLM 2026» подтверждает venue (сверка 2026-12-28); arXiv:2509.25894v1, класс **A**) — https://arxiv.org/abs/2509.25894
 
-89. <a id="src-89"></a>*When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* (ICSE 2027 — статус заявлен вне источника, в PDF v5 не подтверждён (в библиографии только ICSE '18/2021/NIER'24); 16–93 п.п. в Table II (14 910 запросов), 97% (32/33) и ≥88% apparent FP — раздельные формулировки; arXiv:2603.18740v5, класс **A**) — https://arxiv.org/abs/2603.18740
+89. <a id="src-89"></a>*When AI Agrees Too Much: Manipulating Automated Code Review via Bias Injection* (ICSE 2027 — статус заявлен вне источника, в PDF v5 не подтверждён (в библиографии только ICSE '18/2021/NIER'24); 16–93 п.п. в Table II (14 910 запросов), 97% (32/33) и ≥88% apparent FP — раздельные формулировки; arXiv:2603.18740v5, класс **C** до подтверждения venue) — https://arxiv.org/abs/2603.18740
 
 90. <a id="src-90"></a>*Independent Patch Verification for Coding Agents with a Bidirectional Reconstruct-and-Verify Framework* (RETRACE; +7,0 п.п. GPT-5 mini и +3,6 п.п. MiniMax M2.5 Pass@1 на mini-SWE-agent / SWE-bench Verified; arXiv:2608.08950v1, класс **C**) — https://arxiv.org/abs/2608.08950
 
@@ -192,7 +192,7 @@
 
 99. <a id="src-99"></a>*Practical Limits of Autonomous Test Repair* (arXiv:2605.01471v1; constrained autonomy и ослабление assert'ов, класс **C**) — https://arxiv.org/abs/2605.01471
 
-100. <a id="src-100"></a>*Can Old Tests Do New Tricks for Resolving SWE Issues?* (TestPrune; FSE 2026, arXiv:2510.18270v2; минимизация покрытия по `covers`, класс **C**) — https://arxiv.org/abs/2510.18270
+100. <a id="src-100"></a>*Can Old Tests Do New Tricks for Resolving SWE Issues?* (TestPrune; FSE 2026 — шапка PDF «Proc. ACM Softw. Eng. 3, FSE, Article FSE141, July 2026» подтверждает venue (сверка 2026-12-28); arXiv:2510.18270v2; минимизация покрытия по `covers`, класс **A**) — https://arxiv.org/abs/2510.18270
 
 101. <a id="src-101"></a>*Knowing but Not Showing: LLMs Recognize Ambiguity but Rarely Ask Clarifying Questions* (arXiv:2605.25284v1; в свободной форме «ответить сразу» >95%, уточнение ~5%; спрашивать при неоднозначности, класс **C**) — https://arxiv.org/abs/2605.25284
 
