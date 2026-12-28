@@ -205,7 +205,7 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 **Исключения (`osv-scanner.toml`).** Кладётся рядом со сканируемым файлом (не наследуется в подкаталоги) или задаётся через `--config=<path>` [[111](08_istochniki.md#src-111)]. Отдельного флага `baseline` нет:
 
-Пример целиком: [osv-scanner.toml.example](05/osv-scanner.toml.example).
+Пример целиком: [osv-scanner.toml.example](05/osv-scanner.toml.example) — корневой файл добавлен в `NONCODE_RE`/`isNonCodeFile` каркаса, его коммит не считается кодом фичи на гейте.
 
 **Коды возврата** [[113](08_istochniki.md#src-113)]:
 
@@ -247,9 +247,9 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 * **Advisory-слои** (SafeSkill.io, локальный протокол, `CodeGuard`, `security-audit`) не пишут `review.xml` (`ovd-review.xsd` — pre-code контракт) и не блокируют пайплайн по умолчанию.
 
-* **Кандидаты в жёсткий гейт** (готовый workflow `.github/workflows/security.yml` лежит в каркасе; в жёсткий режим их переводит само решение проекта — до заведенных правил job `semgrep` на пустом `.semgrep/` красный по политике «unscanned != clean», это ожидаемо, а не поломка CI):
+* **Кандидаты в жёсткий гейт** (готовый workflow `.github/workflows/security.yml` лежит в каркасе; в жёсткий режим их переводит решение проекта — пока правила не заведены, джоб `semgrep` на пустом `.semgrep/` остаётся красным по политике «unscanned != clean», это ожидаемо, а не поломка CI):
 
-  * **Semgrep** — `pre-commit` по путям из индекса (быстрые узкие правила, блок ниже) и CI-джоб по проекту; **fail-closed** (всё кроме `0`/`1` — ошибка). Подключение — Шаг 8 раздела 5a (renaming правил + вставка блока).
+  * **Semgrep** — `pre-commit` по путям из индекса (быстрые узкие правила, блок ниже) и CI-джоб по проекту; **fail-closed** (всё кроме `0`/`1` — ошибка). Подключение — Шаг 8 раздела 5a (переименование правил + вставка блока).
 
   * **OSV-Scanner** — отдельный CI-job после установки зависимостей (тяжёлые прогоны по всем экосистемам выносятся из `pre-commit`); **fail-closed** (включая `128`).
 
