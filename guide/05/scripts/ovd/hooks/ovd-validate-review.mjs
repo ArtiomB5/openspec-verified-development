@@ -138,7 +138,46 @@ if (explicitChange) {
   console.error(`FAIL: staged code with ${activeChanges.length} active changes (${activeChanges.join(', ')}). Set OPENSPEC_CHANGE=<id>.`);
   process.exit(1);
 } else if (process.env.CI && activeChanges.length > 0) {
-  targetChanges = activeChanges;
+  // В CI индекс пуст, а «все активные changes» валят CI несвязанного PR из-за любого
+  // незавершённого change: валидируем только тот, которого касается дифф ветки от BASE.
+  let baseRef = process.env.BASE_REF || '';
+  if (!baseRef) {
+    for (const ref of ['origin/main', 'origin/master', 'main', 'master']) {
+      try {
+        baseRef = execFileSync('git', ['merge-base', ref, 'HEAD'], { encoding: 'utf8' }).trim();
+        break;
+      } catch {}
+    }
+  }
+  let branchFiles = null;
+  if (baseRef) {
+    try {
+      branchFiles = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', baseRef, 'HEAD'], { encoding: 'utf8' })
+        .split('\n').filter(Boolean).concat(stagedFiles);
+    } catch {}
+  }
+  if (branchFiles === null) {
+    // базу вычислить не удалось — консервативно валидируем все активные (fail-closed)
+    targetChanges = activeChanges;
+  } else {
+    const touched = new Set();
+    let hasBranchCode = false;
+    for (const f of branchFiles) {
+      const m = f.match(/^openspec\/changes\/([^/]+)\//);
+      if (m && m[1] !== 'archive') touched.add(m[1]);
+      if (!isNonCodeFile(f)) hasBranchCode = true;
+    }
+    if (hasBranchCode) {
+      // тот же контракт, что блок 1 pre-commit: код ветки обязан быть отнесён к change
+      if (activeChanges.length === 1) targetChanges = [activeChanges[0]];
+      else {
+        console.error(`FAIL: CI branch diff contains code with ${activeChanges.length} active changes (${activeChanges.join(', ')}). Set OPENSPEC_CHANGE=<id>.`);
+        process.exit(1);
+      }
+    } else {
+      targetChanges = activeChanges.filter(id => touched.has(id));
+    }
+  }
 }
 
 for (const entry of targetChanges) {
@@ -366,9 +405,12 @@ for (const entry of targetChanges) {
         // Строка объявляет РОВНО одно требование: ID — первый REQ-XXX сразу после маркера.
         // \b(…)+\b в reqIdRe вылавливал и упоминания: `### Requirement: REQ-002 Supersedes REQ-001`
         // регистрировал бы REQ-001 и требовал для него <requirement> в review.xml этого change.
+        // без флага i: канон grammar — верхний регистр (ovd-review.xsd); «### Requirement: req-001»
+        // должен получить FAIL про позицию маркера ниже, а не тихо попасть в specReqs и сорвать
+        // сравнение с review.xml с дезориентирующим сообщением о покрытии
         const idMatch = isHeading
-          ? line.match(/^###\s+Requirement:\s*(REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b/i)
-          : line.match(/^-\s*(?:FROM|TO):\s*(?:###\s+Requirement:\s*)?(REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b/i);
+          ? line.match(/^###\s+Requirement:\s*(REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b/)
+          : line.match(/^-\s*(?:FROM|TO):\s*(?:###\s+Requirement:\s*)?(REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*)\b/);
         if (!idMatch) {
           // Маркер есть, а ID не на канонической позиции — молча проглотить нельзя:
           // требование выпало бы из гейта покрытия (см. шаблон spec.md: "### Requirement: REQ-XXX <title>").

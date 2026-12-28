@@ -36,7 +36,9 @@ artifacts:
     generates: review.xml
     description: Formal REQ-XXX coverage review validated against scripts/ovd/hooks/ovd-review.xsd
     template: review.xml
-    requires: [specs, design]
+    # design — conditional (config.yaml): требует только [specs], иначе у change без design.md
+    # review остаётся blocked и isPlanningComplete=false, пока design не создан
+    requires: [specs]
 
   - id: tasks
     generates: tasks.md

@@ -29,7 +29,7 @@ and cover the removal with `## REMOVED Requirements` in `specs/`. -->
 
 | Target Symbol / Contract | Consumer File / Location | Role (`def`/`call-site`/`impl`/`dto`/`schema`/`test`/`config`) | Action (`create`/`update`/`migrate`/`unchanged`) | Rationale / Strategy |
 | :--- | :--- | :--- | :--- | :--- |
-| `<Module.method>` | `src/...` | `def` | `update` | `<Exact change; use ast-grep --rewrite if >10 files>` |
+| `<Module.method>` | `<src/path>` | `def` | `update` | `<Exact change; use ast-grep --rewrite if >10 files>` |
 
 ## Out of Scope
 

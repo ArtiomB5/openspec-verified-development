@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Stop-хук Qwen Code (hooks.md, событие Stop): не даёт агенту завершить ход,
 # пока детерминированные гейты стоп-точки активного change не зелёные
-# (validate-review, unchecked-tasks, typecheck, residual, tests; coverage
+# (validate-review, proofs, unchecked-tasks, typecheck, residual, tests; coverage
 # targets.txt и ast-rules — на pre-commit, они зависят от индекса).
 # exit 2 + reason в stderr = «продолжай работать»; cap повторных блоков — 8
 # (QWEN_CODE_STOP_HOOK_BLOCK_CAP), после него ход завершается принудительно.
@@ -10,7 +10,15 @@
 set -uo pipefail
 cd "${QWEN_PROJECT_DIR:-.}" || exit 0               # все относительные пути ниже — от корня проекта
 
+# Change-id: OPENSPEC_CHANGE (ручной запуск, apply-loop) → маркер .tmp/active-change
+# (пишет ovd-run-apply-loop.sh; интерактивная сессия Qwen не обязана иметь OPENSPEC_CHANGE
+# в окружении Stop-хука, полагаться только на env нельзя) → единственный активный change.
 CHANGE_ID="${OPENSPEC_CHANGE:-}"
+[ -n "$CHANGE_ID" ] || CHANGE_ID="$(sed -n '1{s/[[:space:]]//g;p}' .tmp/active-change 2>/dev/null || true)"
+if [ -z "$CHANGE_ID" ]; then
+  CHANGES="$(find openspec/changes -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sed -E 's|.*/||' | grep -vx archive || true)"
+  [ "$(printf '%s\n' "$CHANGES" | grep -c . || true)" -eq 1 ] && CHANGE_ID="$CHANGES"
+fi
 [ -n "$CHANGE_ID" ] || exit 0                      # нет активного change — не мешаем
 [ -d "openspec/changes/$CHANGE_ID" ] || exit 0
 
@@ -30,6 +38,7 @@ log_fail() {
   { echo "=== $1 ==="; tail -n 15 "$TMP_OUT"; } >> "$GATE_LOG"
 }
 node scripts/ovd/hooks/ovd-validate-review.mjs >"$TMP_OUT" 2>&1 || log_fail validate-review
+node scripts/ovd/hooks/ovd-check-proofs.mjs >"$TMP_OUT" 2>&1 || log_fail proofs
 TASKS_FILE="openspec/changes/$CHANGE_ID/tasks.md"
 # отсутствие tasks.md — тоже fail-closed; чекбоксы считаем ВНЕ fenced code blocks, иначе пример
 # `- [ ]` внутри ``` повесил бы гейт навсегда. Провал пишем через log_fail, чтобы в .tmp/stop-gate.log

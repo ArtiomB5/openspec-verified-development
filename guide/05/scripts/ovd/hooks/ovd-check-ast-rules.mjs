@@ -68,8 +68,14 @@ for (const file of files) {
   } catch (e) {
     const notFound = e.code === 'ENOENT' || /not recognized|не является/i.test(String(e.stderr || e.message));
     if (notFound) {
-      console.error('FAIL: ast-grep not found in PATH (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1, brew не используем ради пина версии)');
-      process.exit(1);
+      if (strictMode) {
+        console.error('FAIL: ast-grep not found in PATH (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1, brew не используем ради пина версии)');
+        process.exit(1);
+      }
+      // вне CI отсутствие бинаря не блокирует локальный коммит (ср. pre-commit: отсутствие
+      // openspec там же считается допустимым) — иначе --warn всё равно hard-FAIL до установки пина
+      console.warn('WARN: ast-grep not found in PATH — drift check skipped (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1)');
+      process.exit(0);
     }
     const stdout = typeof e.stdout === 'string' ? e.stdout.trim() : '';
     if (!stdout.startsWith('[')) {

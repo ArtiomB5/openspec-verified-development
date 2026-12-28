@@ -18,6 +18,11 @@ else
 fi
 if [ -f "$OVD_ENV_FILE" ]; then
   _ovd_keep=""
+  _ovd_keep_local=""
+  # Кто реально экспортирован: восстановлении через export превращал бы локальные
+  # (неэкспортированные) shell-переменные вызывающего в переменные окружения — утечка
+  # в дочерние процессы гейтов (node-хуки, bash -c).
+  _ovd_exported="$(export -p | sed -nE 's/^declare -x ([A-Za-z_][A-Za-z0-9_]*).*/\1/p')"
   _ovd_src="$OVD_ENV_FILE"
   if _ovd_tmp="$(mktemp)"; then
     tr -d '\r' < "$OVD_ENV_FILE" > "$_ovd_tmp"
@@ -30,9 +35,15 @@ if [ -f "$OVD_ENV_FILE" ]; then
     _ovd_line="${_ovd_line#export }"                          # поддержать форму `export KEY=VAL`
     _ovd_key="${_ovd_line%%=*}"; _ovd_key="${_ovd_key//[[:space:]]/}"
     case "$_ovd_key" in ''|*[!A-Za-z0-9_]*|[0-9]*) continue ;; esac
-    if declare -p "$_ovd_key" >/dev/null 2>&1; then            # ключ уже в окружении (эквивалент ${VAR+set}) → запоминаем значение
+    # «Уже выставлена» включает пустое значение (эквивалент ${VAR+set}): пустая строка в
+    # окружении глушит файл — осознанный контракт (пустая = выставленная вручную)
+    if declare -p "$_ovd_key" >/dev/null 2>&1; then
       eval "_OVD_KEEP_${_ovd_key}=$(printf '%q' "${!_ovd_key}")"   # %q — безопасный round-trip (bash ≥ 3.2)
-      _ovd_keep="$_ovd_keep $_ovd_key"
+      if printf '%s\n' "$_ovd_exported" | grep -qxF "$_ovd_key"; then
+        _ovd_keep="$_ovd_keep $_ovd_key"
+      else
+        _ovd_keep_local="$_ovd_keep_local $_ovd_key"
+      fi
     fi
   done < "$_ovd_src"
   # Parse-ошибку `source` под `set -e` (особенно bash 3.2 на macOS) не перехватить через `||` —
@@ -45,16 +56,24 @@ if [ -f "$OVD_ENV_FILE" ]; then
   unset _ovd_ee
   if [ "$_ovd_src" != "$OVD_ENV_FILE" ]; then rm -f "$_ovd_src"; fi
   if [ "$_ovd_rc" -ne 0 ]; then
-    unset _ovd_keep _ovd_line _ovd_key _ovd_snap _ovd_src _ovd_env_provided
+    for _ovd_key in $_ovd_keep $_ovd_keep_local; do unset "_OVD_KEEP_${_ovd_key}"; done
+    unset _ovd_keep _ovd_keep_local _ovd_exported _ovd_line _ovd_key _ovd_snap _ovd_src _ovd_env_provided
     return "$_ovd_rc" 2>/dev/null || exit "$_ovd_rc"           # ошибка в env-файле: temp уже удалён, пробрасываем код
   fi
   unset _ovd_rc
   for _ovd_key in $_ovd_keep; do
     _ovd_snap="_OVD_KEEP_${_ovd_key}"
-    export "${_ovd_key}=${!_ovd_snap}"                         # вернуть значение из окружения
+    export "${_ovd_key}=${!_ovd_snap}"                         # вернуть экспортированное значение из окружения
     unset "$_ovd_snap"
   done
-  unset _ovd_keep _ovd_line _ovd_key _ovd_snap _ovd_src
+  for _ovd_key in $_ovd_keep_local; do
+    _ovd_snap="_OVD_KEEP_${_ovd_key}"
+    # set -a при source уже экспортировал значение из файла; снять экспорт можно только
+    # через unset + повторное присваивание (export -n отсутствует в bash 3.2 на macOS)
+    eval "unset ${_ovd_key}; ${_ovd_key}=$(printf '%q' "${!_ovd_snap}")"
+    unset "$_ovd_snap"
+  done
+  unset _ovd_keep _ovd_keep_local _ovd_exported _ovd_line _ovd_key _ovd_snap _ovd_src
 fi
 if [ "$_ovd_env_provided" = 0 ]; then unset OVD_ENV_FILE; fi
 unset _ovd_env_provided

@@ -3,6 +3,10 @@ set -euo pipefail
 
 CHANGE_ID="${1:?Specify change-id, e.g.: ./scripts/ovd/ovd-run-apply-loop.sh add-oauth2}"
 export OPENSPEC_CHANGE="$CHANGE_ID"
+# Маркер активного change для Stop-хука (ovd-stop-gate.sh читает его как второй источник):
+mkdir -p .tmp
+printf '%s\n' "$CHANGE_ID" > .tmp/active-change
+trap 'rm -f .tmp/active-change' EXIT
 if [ ! -f "openspec/changes/${CHANGE_ID}/tasks.md" ]; then
   echo "FAIL: openspec/changes/${CHANGE_ID}/tasks.md not found — check the change-id."
   exit 1

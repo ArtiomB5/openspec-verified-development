@@ -132,6 +132,8 @@ fi
 
 # 4) Лёгкие гейты OpenSpec (AST: --warn локально, --strict в CI)
 node scripts/ovd/hooks/ovd-validate-review.mjs
+# Аудит слоёв доказательств (openspec/proofs/): без каталога или пустой — выход 0, см. Раздел 3.
+node scripts/ovd/hooks/ovd-check-proofs.mjs || { echo "FAIL [proofs]: openspec/proofs audit failed"; exit 1; }
 if [ -n "${CI:-}" ]; then
   node scripts/ovd/hooks/ovd-check-ast-rules.mjs --strict
 else

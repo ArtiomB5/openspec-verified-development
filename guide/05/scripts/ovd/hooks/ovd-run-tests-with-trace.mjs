@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { StringDecoder } from 'node:string_decoder';
 
@@ -36,6 +37,8 @@ function killTree(pid) {
 if (junitPath && fs.existsSync(junitPath)) {
   try { fs.unlinkSync(junitPath); } catch {}
 }
+// старый trace прошлых прогонов не должен смешиваться с записями текущего
+try { fs.unlinkSync(traceFile); } catch {}
 
 const child = spawn(cmd, {
   shell: true,
@@ -167,7 +170,15 @@ child.on('close', code => {
   }
 
   if (records.length > 0) {
-    fs.writeFileSync(traceFile, records.join('\n') + '\n');
+    // append + mkdir: signal/error-хэндчеры могли записать строку раньше close-хэндчера;
+    // провал записи не должен тонуть uncaught-исключением (контракт — внешний сигнал в stderr)
+    try {
+      const traceDir = path.dirname(traceFile);
+      if (traceDir && traceDir !== '.') fs.mkdirSync(traceDir, { recursive: true });
+      fs.appendFileSync(traceFile, records.join('\n') + '\n');
+    } catch (e) {
+      console.error(`WARN [test-trace]: cannot write ${traceFile}: ${e.message}`);
+    }
     process.exit(timedOut ? 124 : (code && code !== 0 ? code : 1));
   }
 

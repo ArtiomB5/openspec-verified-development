@@ -31,7 +31,7 @@ rules:
     - "Perform a two-way audit: (1) Spec-to-Code (verify every REQ-XXX against code/LSP) and (2) Code-to-Spec Audit (for every changed symbol/contract in proposal.md, verify every consumer appears in `targets.txt` and `specs/`)."
     - "If ANY consumer of a changed contract exists in the repo and is missing from specs/ and Impact Map (or marked `unchanged` without valid proof), emit ONE top-level `<finding severity=\"CRITICAL\">Unaccounted consumers: <file>:<symbol>; ...</finding>` listing every missing consumer, and set `verdict=NEEDS_REVISION`."
     - Cover every REQ-XXX from specs/ with a corresponding <requirement> element.
-    - Use covered='n/a' ONLY for REMOVED requirements and the "- FROM:" (old-name) entries of RENAMED deltas — they carry no implementation obligation and, unlike covered='false', never block verdict=READY. The "- TO:" (new name) of a RENAMED delta is a live requirement: covered='true' (or 'false' if not yet implemented).
+    - "Use covered='n/a' ONLY for REMOVED requirements and the \"- FROM:\" (old-name) entries of RENAMED deltas — they carry no implementation obligation and, unlike covered='false', never block verdict=READY. The \"- TO:\" (new name) of a RENAMED delta is a live requirement: covered='true' (or 'false' if not yet implemented)."
     - Record defects not tied to a single requirement (design-vs-specs conflicts, missing consumers, underspecified cross-cutting contracts) as top-level <finding severity="..."> elements before <verdict> — at most 2 top-level findings (XSD maxOccurs="2"); group related defects into one. Findings nested in <requirement> are uncapped.
     - Ensure `status` and `<verdict>` match (READY or NEEDS_REVISION).
   tasks:
