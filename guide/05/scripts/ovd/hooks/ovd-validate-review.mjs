@@ -62,7 +62,8 @@ function isNonCodeFile(filePath) {
     filePath.startsWith('docs/') ||
     // QA-отчёты /qa-check коммитятся как evidence (Раздел 3.7) — это не код фичи
     filePath.startsWith('qa-explore/reports/') ||
-    ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore', 'README.md', 'THREAT-MODEL.md', 'LICENSE', 'LICENSE.md'].includes(filePath)
+    // корневой конфиг OSV (Раздел 4) — не код фичи; синхронно с NONCODE_RE в pre-commit
+    ['AGENTS.md', 'CLAUDE.md', 'QWEN.md', '.gitignore', 'README.md', 'THREAT-MODEL.md', 'LICENSE', 'LICENSE.md', 'osv-scanner.toml', 'osv-scanner.toml.example'].includes(filePath)
   );
 }
 
@@ -140,11 +141,16 @@ if (explicitChange) {
 } else if (process.env.CI && activeChanges.length > 0) {
   // В CI индекс пуст, а «все активные changes» валят CI несвязанного PR из-за любого
   // незавершённого change: валидируем только тот, которого касается дифф ветки от BASE.
+  const quiet = { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] };
   let baseRef = process.env.BASE_REF || '';
-  if (!baseRef) {
+  if (baseRef) {
+    // BASE_REF матчится с HEAD через merge-base: коммиты, появившиеся на основной ветке
+    // после ответвления, иначе попали бы в дифф как удаления (ложный hasBranchCode)
+    try { baseRef = execFileSync('git', ['merge-base', baseRef, 'HEAD'], quiet).trim() || baseRef; } catch {}
+  } else {
     for (const ref of ['origin/main', 'origin/master', 'main', 'master']) {
       try {
-        baseRef = execFileSync('git', ['merge-base', ref, 'HEAD'], { encoding: 'utf8' }).trim();
+        baseRef = execFileSync('git', ['merge-base', ref, 'HEAD'], quiet).trim();
         break;
       } catch {}
     }
@@ -152,12 +158,13 @@ if (explicitChange) {
   let branchFiles = null;
   if (baseRef) {
     try {
-      branchFiles = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', baseRef, 'HEAD'], { encoding: 'utf8' })
+      branchFiles = execFileSync('git', ['-c', 'core.quotePath=false', 'diff', '--name-only', baseRef, 'HEAD'], quiet)
         .split('\n').filter(Boolean).concat(stagedFiles);
     } catch {}
   }
   if (branchFiles === null) {
-    // базу вычислить не удалось — консервативно валидируем все активные (fail-closed)
+    // базу вычислить не удалось (depth-1 checkout без main/origin/main, битый BASE_REF) —
+    // консервативно валидируем все активные (fail-closed); в CI явно задавайте BASE_REF
     targetChanges = activeChanges;
   } else {
     const touched = new Set();
@@ -414,7 +421,7 @@ for (const entry of targetChanges) {
         if (!idMatch) {
           // Маркер есть, а ID не на канонической позиции — молча проглотить нельзя:
           // требование выпало бы из гейта покрытия (см. шаблон spec.md: "### Requirement: REQ-XXX <title>").
-          console.error(`FAIL [${entry}]: "${line.trim()}" — маркер ${isHeading ? '"### Requirement:"' : '"- FROM:"/"- TO:"'} обязан нести REQ-XXX сразу после себя (форма "### Requirement: REQ-001 <title>")`);
+          console.error(`FAIL [${entry}]: "${line.trim()}" — маркер ${isHeading ? '"### Requirement:"' : '"- FROM:"/"- TO:"'} обязан нести REQ-XXX сразу после себя (форма "### Requirement: REQ-001 <title>"; REQ-ID — в верхнем регистре грамматики ovd-review.xsd)`);
           process.exit(1);
         }
         const reqId = idMatch[1];

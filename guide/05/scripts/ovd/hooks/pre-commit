@@ -44,7 +44,7 @@ fi
 # Предикат «есть код вне docs/агент-конфигов/QA-отчётов» (без grep -q: читает весь поток, без SIGPIPE под pipefail).
 # Тот же предикат, что hasStagedCode/isNonCodeFile в ovd-validate-review.mjs
 # (qa-explore/reports/ исключается целиком в обоих скриптах — см. Раздел 3).
-NONCODE_RE='^(openspec/|\.semgrep/|\.agents/|\.qwen/|\.claude/|\.cursor/|\.github/|docs/|qa-explore/reports/|AGENTS\.md$|CLAUDE\.md$|QWEN\.md$|\.gitignore$|README\.md$|THREAT-MODEL\.md$|LICENSE$|LICENSE\.md$)'
+NONCODE_RE='^(openspec/|\.semgrep/|\.agents/|\.qwen/|\.claude/|\.cursor/|\.github/|docs/|qa-explore/reports/|AGENTS\.md$|CLAUDE\.md$|QWEN\.md$|\.gitignore$|README\.md$|THREAT-MODEL\.md$|LICENSE$|LICENSE\.md$|osv-scanner\.toml(\.example)?$)'
 has_staged_code() {
   staged_files | grep -vE "$NONCODE_RE" >/dev/null
 }

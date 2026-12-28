@@ -27,8 +27,8 @@ if [ -f "$OVD_ENV_FILE" ]; then
   if _ovd_tmp="$(mktemp)"; then
     tr -d '\r' < "$OVD_ENV_FILE" > "$_ovd_tmp"
     _ovd_src="$_ovd_tmp"
-    unset _ovd_tmp
   fi
+  unset _ovd_tmp
   while IFS= read -r _ovd_line || [ -n "$_ovd_line" ]; do
     _ovd_line="${_ovd_line#"${_ovd_line%%[![:space:]]*}"}"     # убрать ведущие пробелы
     case "$_ovd_line" in ''|'#'*) continue ;; esac

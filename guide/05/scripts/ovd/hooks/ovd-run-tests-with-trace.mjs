@@ -37,6 +37,12 @@ function killTree(pid) {
 if (junitPath && fs.existsSync(junitPath)) {
   try { fs.unlinkSync(junitPath); } catch {}
 }
+// каталог трейса создаётся до спавна: signal/error-хэндчеры пишут append без mkdir,
+// иначе запись о провале теряется молча (контракт «провал фиксируется» нарушался)
+try {
+  const traceDir = path.dirname(traceFile);
+  if (traceDir && traceDir !== '.') fs.mkdirSync(traceDir, { recursive: true });
+} catch {}
 // старый trace прошлых прогонов не должен смешиваться с записями текущего
 try { fs.unlinkSync(traceFile); } catch {}
 

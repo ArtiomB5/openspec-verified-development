@@ -32,6 +32,7 @@ const rulesDir = 'openspec/ast-rules';
 if (!fs.existsSync(rulesDir)) process.exit(0);
 
 const files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.yml') || f.endsWith('.yaml'));
+let missingBin = false;
 for (const file of files) {
   const rulePath = path.join(rulesDir, file);
   const ruleContent = fs.readFileSync(rulePath, 'utf8');
@@ -60,6 +61,7 @@ for (const file of files) {
     process.exit(1);
   }
   const shellRulePath = process.platform === 'win32' ? `"${rulePath}"` : rulePath;
+  if (missingBin) continue;
   try {
     out = execFileSync('ast-grep', ['scan', '--rule', shellRulePath, '--json=compact'], {
       encoding: 'utf8',
@@ -73,9 +75,11 @@ for (const file of files) {
         process.exit(1);
       }
       // вне CI отсутствие бинаря не блокирует локальный коммит (ср. pre-commit: отсутствие
-      // openspec там же считается допустимым) — иначе --warn всё равно hard-FAIL до установки пина
-      console.warn('WARN: ast-grep not found in PATH — drift check skipped (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1)');
-      process.exit(0);
+      // openspec там же считается допустимым); сканирование пропускается для всех правил,
+      // но статические проверки (files:, severity: error) дочитываются до конца цикла
+      console.warn('WARN: ast-grep not found in PATH — drift checks skipped (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1)');
+      missingBin = true;
+      continue;
     }
     const stdout = typeof e.stdout === 'string' ? e.stdout.trim() : '';
     if (!stdout.startsWith('[')) {

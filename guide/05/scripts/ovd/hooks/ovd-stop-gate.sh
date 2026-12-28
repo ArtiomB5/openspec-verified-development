@@ -21,6 +21,10 @@ if [ -z "$CHANGE_ID" ]; then
 fi
 [ -n "$CHANGE_ID" ] || exit 0                      # нет активного change — не мешаем
 [ -d "openspec/changes/$CHANGE_ID" ] || exit 0
+# Резолванный change экспортируем ДО загрузки env-файла: KEEP-логика загрузчика сохраняет
+# уже выставленные переменные, и OPENSPEC_CHANGE из project-checks.env не заставит валидатор
+# проверять не тот change (без экспорта маркерная ветка оставляла validate-review no-op).
+export OPENSPEC_CHANGE="$CHANGE_ID"
 
 # Env-файл — значения по умолчанию; переменные реального окружения не перезатираются (см. ovd-load-env.sh).
 # shellcheck disable=SC1091
