@@ -4,6 +4,7 @@ description: Isolated specification review generating review.xml validated again
 ---
 # Core Mandates
 - Read ONLY `proposal.md`, `specs/**/*.md`, `targets.txt`, and `design.md` (when present) of the active change (ignore prior conversation history).
+- Run this review in a CLEAN context (AGENTS.md rule 4, the Goldfish Gate): a fresh session or the isolated read-only subagent `goldfish-reviewer` (that is how `/openspec-feature` stage A invokes it). Reusing the chat where `/openspec-propose` ran is a fallback for 1–2-file changes only (guide §6.1) — the author's chat memory fills spec gaps silently and the verdict comes out falsely READY. The mechanical gate (`xmllint` + `ovd-validate-review.mjs`) is mandatory in every mode.
 - Do NOT modify source code; edit only `review.xml`.
 - Analyze feasibility freely via LSP first, then produce strict XML.
 - Make all independent read-only checks (reading `specs/`, LSP queries) in parallel.
