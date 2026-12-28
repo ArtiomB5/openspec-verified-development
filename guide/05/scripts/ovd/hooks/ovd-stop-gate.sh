@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Stop-хук Qwen Code (hooks.md, событие Stop): не даёт агенту завершить ход,
 # пока детерминированные гейты стоп-точки активного change не зелёные
-# (validate-review, proofs, unchecked-tasks, typecheck, residual, tests; coverage
+# (validate-review, unchecked-tasks, typecheck, residual, tests; coverage
 # targets.txt и ast-rules — на pre-commit, они зависят от индекса).
 # exit 2 + reason в stderr = «продолжай работать»; cap повторных блоков — 8
 # (QWEN_CODE_STOP_HOOK_BLOCK_CAP), после него ход завершается принудительно.
@@ -38,7 +38,6 @@ log_fail() {
   { echo "=== $1 ==="; tail -n 15 "$TMP_OUT"; } >> "$GATE_LOG"
 }
 node scripts/ovd/hooks/ovd-validate-review.mjs >"$TMP_OUT" 2>&1 || log_fail validate-review
-node scripts/ovd/hooks/ovd-check-proofs.mjs >"$TMP_OUT" 2>&1 || log_fail proofs
 TASKS_FILE="openspec/changes/$CHANGE_ID/tasks.md"
 # отсутствие tasks.md — тоже fail-closed; чекбоксы считаем ВНЕ fenced code blocks, иначе пример
 # `- [ ]` внутри ``` повесил бы гейт навсегда. Провал пишем через log_fail, чтобы в .tmp/stop-gate.log

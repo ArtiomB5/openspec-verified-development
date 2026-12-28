@@ -19,6 +19,17 @@ jobs:
             --metrics=off --disable-version-check \
             --sarif --output .tmp/semgrep/report.sarif .
 
+  proof-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Аудит свежести openspec/proofs/ (sha256/пины/ledger), Раздел 3.8: отдельный job,
+      # вне pre-commit. Без openspec/proofs/ скрипт выходит 0 — job зелёный в пустом проекте.
+      - run: node scripts/ovd/hooks/ovd-check-proofs.mjs
+
   osv-scanner:
     runs-on: ubuntu-latest
     steps:
