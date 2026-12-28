@@ -1,0 +1,10 @@
+[[IgnoredVulns]]
+id = "GHSA-xxxx-xxxx-xxxx"
+reason = "Not reachable in this service"
+# effectiveUntil = "2026-12-31"
+
+[[PackageOverrides]]
+name = "internal-.*"
+nameIsRegex = true
+ignore = true
+reason = "Internal packages"

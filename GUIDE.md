@@ -12,30 +12,32 @@
 
 → [guide/01_instrumenty.md](guide/01_instrumenty.md)
 
-## 2. Матрица 21 проблемы и решений
+## 2. Матрица: 21 проблема и 21 решение
 
 → [guide/02_matrica_problem.md](guide/02_matrica_problem.md)
 
-## 3. Пошаговое внедрение в проект
+## 3. `/qa-check`: браузерная проверка багов и формальная верификация
 
-→ [guide/03_vnedrenie.md](guide/03_vnedrenie.md) — Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test).
+→ [guide/03_qa_check.md](guide/03_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: используются `breeze`/`flight` из трёх lane, `cert` вне контура; `flight` требует Linux с рабочей capped systemd user scope (cgroup v2)).
 
-## 4. Практическое использование: реализация фич по масштабу задач
+## 4. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
 
-→ [guide/04_praktika.md](guide/04_praktika.md) — [4.0](guide/04_praktika.md#40-как-наши-шаги-встраиваются-в-openspec), [4.1 (1–2 файла)](guide/04_praktika.md#41-реализация-небольшой-задачи-12-файла), [4.2 (3+ модуля)](guide/04_praktika.md#42-реализация-средней-задачи-3-модуля), [4.3 (эпик)](guide/04_praktika.md#43-реализация-крупной-задачи-эпик)
+→ [guide/04_bezopasnost.md](guide/04_bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.
 
-## 5. Автономная реализация фичи: оркестрация Qwen Code
+## 5. Пошаговое внедрение в проект (5a — гринфилд, 5b — браунфилд)
 
-→ [guide/05_orkestraciya.md](guide/05_orkestraciya.md) — [5.1](guide/05_orkestraciya.md#51-подготовка-субагенты-разрешения-workspace), [5.2](guide/05_orkestraciya.md#52-конвейер-openspec-feature-стадии-чистые-контексты-петли), [5.3](guide/05_orkestraciya.md#53-скрипт-workflow-и-его-запуск), [5.4](guide/05_orkestraciya.md#54-фолбэк-контур-goal-stop-хук-headless-ci), [5.5](guide/05_orkestraciya.md#55-эпик-параллельные-автономные-дети), [5.6](guide/05_orkestraciya.md#56-пакетное-исполнение-инструментов-code-mode)
+→ [guide/05a_vnedrenie_greenfield.md](guide/05a_vnedrenie_greenfield.md) — гринфилд: Итоговая карта файлов и Шаги 1–9 (CLI-утилиты, схемы, `config.yaml`, шаблоны, навыки, `AGENTS.md`, `ast-grep`, гейты и `pre-commit`, smoke-test). Каркас артефактов — в каталоге [`guide/05/`](guide/05/).
 
-## 6. Список используемых источников
+→ [guide/05b_vnedrenie_brownfield.md](guide/05b_vnedrenie_brownfield.md) — браунфилд-дельта к Шагам 1–9: три исходных случая, инвентаризация, волновое подключение гейтов, `targets.txt` и легаси-миграции (`RESIDUAL_CMD`/`ast-grep`), спеки на существующее поведение, baseline безопасности, прогон на истории репозитория, CI на существующем репозитории, частые ловушки.
 
-→ [guide/06_istochniki.md](guide/06_istochniki.md) — офлайн-копии в [`sources/`](sources/README.md).
+## 6. Практическое использование: реализация фич по масштабу задач
 
-## 7. `/qa-check`: проверка багов в реальном Chrome и формальная верификация
+→ [guide/06_praktika.md](guide/06_praktika.md) — [6.0](guide/06_praktika.md#60-как-пользоваться-маршрут-команды-и-общие-правила), [6.1 (1–2 файла)](guide/06_praktika.md#61-реализация-небольшой-задачи-12-файла), [6.2 (3+ модуля)](guide/06_praktika.md#62-реализация-средней-задачи-3-модуля), [6.3 (эпик)](guide/06_praktika.md#63-реализация-крупной-задачи-эпик)
 
-→ [guide/07_qa_check.md](guide/07_qa_check.md) — браузер-first QA-навык (`/qa-check`), SBTM/PROOF-отчёт, опциональный `/qa-check lean` (`code-proof`: `breeze`/`flight`).
+## 7. Автономная реализация фичи: оркестрация Qwen Code
 
-## 8. Безопасность: входной контроль навыков, SAST/SCA и глубокий аудит
+→ [guide/07_orkestraciya.md](guide/07_orkestraciya.md) — [7.1](guide/07_orkestraciya.md#71-подготовка-субагенты-разрешения-workspace), [7.2](guide/07_orkestraciya.md#72-конвейер-openspec-feature-стадии-чистые-контексты-петли), [7.3](guide/07_orkestraciya.md#73-скрипт-workflow-и-его-запуск), [7.4](guide/07_orkestraciya.md#74-фолбэк-контур-goal-stop-хук-headless-ci), [7.5](guide/07_orkestraciya.md#75-эпик-параллельные-автономные-дети), [7.6](guide/07_orkestraciya.md#76-пакетное-исполнение-инструментов-code-mode)
 
-→ [guide/08_bezopasnost.md](guide/08_bezopasnost.md) — пять слоёв защиты: допуск сторонних навыков (SafeSkill.io — опционально, только для публичных; локальный протокол для приватных), CodeGuard, Semgrep, OSV-Scanner, Cloudflare `security-audit`.
+## 8. Список используемых источников
+
+→ [guide/08_istochniki.md](guide/08_istochniki.md) — офлайн-копии в [`sources/`](sources/README.md)

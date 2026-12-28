@@ -1,19 +1,19 @@
 # Источники руководства (локальные копии)
 
-Офлайн-копии 115 из 116 источников из раздела 6 [руководства](../guide/06_istochniki.md). Источник 116 (GitHub Next — PDD Kit) — внешний методологический, в стек не входит, офлайн-копии нет.
+Офлайн-покрытие 116 из 117 источников из раздела 8 [руководства](../guide/08_istochniki.md): 110 источников имеют файловые копии в `pages/` и `papers/` (в том числе снапшоты ключевых файлов закреплённого коммита источника 77 и Markdown-копия источника 117); источники 14, 15, 16, 17, 21, 22 — закреплённые коммиты git-репозиториев (пины в [repositories.md](repositories.md), локальные клоны в репозиторий не коммитятся); источник 116 (GitHub Next — PDD Kit) — внешний методологический, в стек не входит, офлайн-копии нет.
 
-Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20; догрузка источников 77–78 и 79–103 — 2026-12-21; догрузка источников 104–115 — 2026-12-21).
+Дата выгрузки: 2026-12-16 (догрузка источников 44–53 и 54–57 — 2026-12-16; догрузка дополнительных источников 58–69 — 2026-12-20; догрузка источников 70–76 — 2026-12-20; догрузка источников 77–78 и 79–103 — 2026-12-21; догрузка источников 104–115 — 2026-12-21). Сверка venue 2026-12-28: PDF 88 подтверждает публикацию на COLM 2026 (шапка «Published as a conference paper at COLM 2026» → класс A), PDF 100 — ACM FSE 2026 (Article FSE141 → класс A); venue 28 и 89 офлайн-копиями НЕ подтверждены (camera-ready/ICSE-статусы отсутствуют в PDF → класс C). Рецензия гайда 2026-12-24: обновлены копии источников 52 и 110 (+подстраницы `scan-source`, `scan-image`); добавлены снапшоты файлов источника 77 (`preflight.sh`, `memguard.sh`, `prerequisites.json`, `LICENSE`) и источник 117; копия 81 проверена на актуальность без изменений. Рецензия 2026-12-26 (проверки на установленной сборке openspec 2.4.1, Homebrew): `openspec archive --help` печатает блок про maintenance mode и рекомендацию archive skill (код — `dist/cli/index.js:546`, `.addHelpText('after', …)`; тот же смысл — в копиях `dist/core/specs-apply.js:110` / `specs-apply.d.ts:26`); в копии docs/cli [9] (секция `openspec archive`) формулировка присутствует; в копии change-metadata [56] поле `skip_specs` документировано (таблица Fields и отдельная секция) — не описана только автозапись флага при скаффолдинге spec-less change; venue-статусы 89 (ICSE 2027), «oral» у 102 и camera-ready у 28 в офлайн-PDF отсутствуют (у 102 подтверждена только шапка ACL Proceedings EMNLP 2026) — помечено в `guide/08_istochniki.md`; лицензии и структуры реестров правил Semgrep сверены 2026-12-26 через API/деревья репозиториев (`gitlab-org/security-products/sast-rules` — MIT по основе, `rules/lgpl*` — LGPL; `elttam/semgrep-rules` — MIT; `trailofbits/semgrep-rules` — AGPL-3.0; `Decurity/semgrep-smart-contracts` и `semgrep/skills` — NOASSERTION; `RobustaStudio/semsec` — MIT), флаги `--baseline`/`--stale-only` `security-audit` подтверждены в пине `8304034de403082b389a20eeef0e19ad4bc2078c`; догружен `pages/81b_playwright-cli-readme-e21cc1f.md` — README закреплённого коммита `e21cc1f` (источник 81: дефолт `--skills` = `agents`, в `.claude/skills` — `--skills=claude`; комментарий на самой странице-копии 81 устарел — сверено 2026-12-26); `console.warn` при разборе `config.yaml` подтверждён в `dist/core/project-config.js` установленной сборки (TS-исходники `src/core/project-config.ts`, `src/core/config-schema.ts`, `skills/openspec-propose/SKILL.md` офлайн-копиями не покрыты — помечено в главах).
 
 ```
 sources/
 ├── repositories.md # 11 git-репозиториев: ссылки на апстримы (локальные копии в репу не коммитятся)
 ├── papers/         # 49 PDF (46 arXiv + 83 Satisfice + 102 ACL + 103 Zenodo)
-└── pages/          # 65 файлов: 64 страницы источников (HTML; 19 и 53 — Markdown; источник 75 — 4 копии weekly-updates; 82 — 2 копии) + 1 устаревшая копия без номера
+└── pages/          # 77 файлов: 76 страниц/снапшотов источников (HTML; 19, 53, 117, текстовые снапшоты 77 и README пина 81b — Markdown/TOML/bash/JSON (`77_code-proof-prerequisites.json`); источник 75 — 4 копии weekly-updates; 82 — 2 копии; 110 — 3 копии; 77 — 8 снапшотов) + 1 устаревшая копия без номера (`osmani-self-improving-agents.outdated.html` — см. «Примечания»)
 ```
 
 ## Репозитории
 
-Ссылки на апстримы, коммиты и команды shallow-клона — в [repositories.md](repositories.md). Локальные git-копии в репозиторий не коммитятся; при необходимости клонируйте по командам из файла.
+Ссылки на апстримы, коммиты и команды фиксации (fetch-by-SHA) — в [repositories.md](repositories.md). Локальные git-копии в репозиторий не коммитятся; при необходимости клонируйте по командам из файла.
 
 ## Статьи (arXiv)
 
@@ -102,7 +102,7 @@ sources/
 | 47 | Cloudflare Blog: Code Mode — the better way to use MCP | `pages/47_cloudflare-code-mode.html` |
 | 48 | Cloudflare Blog: Code Mode — an entire API in 1,000 tokens | `pages/48_cloudflare-code-mode-1000-tokens.html` |
 | 49 | Amazon Science: Deploying PTC with pre-execution validation | `pages/49_amazon-science-ptc-pre-execution-validation.html` |
-| 52 | Qwen Code — Settings (`tools.codeModeOnly`, `tools.mode: "repl"`) | `pages/52_qwen-settings-code-mode.html` |
+| 52 | Qwen Code — Settings (Code Mode: `tools.mode: direct/code_mode/repl`, легаси `codeModeOnly`, `freeform`) — копия обновлена 2026-12-24 | `pages/52_qwen-settings-code-mode.html` |
 | 53 | Qwen Code — дизайн-док *Discovering tools inside Code Mode* (Markdown из репозитория `QwenLM/qwen-code`) | `pages/53_qwen-code-mode-tool-catalog.md` |
 | 54 | OpenSpec Installation | `pages/54_openspec-installation.html` |
 | 55 | OpenSpec Set up your project | `pages/55_openspec-setup.html` |
@@ -117,9 +117,10 @@ sources/
 | 74 | Qwen Code — LSP | `pages/74_qwen-lsp.html` |
 | 75 | Qwen Code — Weekly updates по Workflow tool (4 заметки) | `pages/75_qwen-weekly-2026-06-11.html` … `pages/75_qwen-weekly-2026-11-26.html` |
 | 76 | Qwen Code — Approval Mode | `pages/76_qwen-approval-mode.html` |
+| 77 | code-proof — снапшоты закреплённого коммита `a985584`: SKILL.md, BREEZE.md, FLIGHT.md, PINS.toml, preflight.sh, memguard.sh, prerequisites.json, LICENSE (сверены 2026-12-24) | `pages/77_code-proof-SKILL.md`, `pages/77_code-proof-BREEZE.md`, `pages/77_code-proof-FLIGHT.md`, `pages/77_code-proof-PINS.toml`, `pages/77_code-proof-preflight.sh`, `pages/77_code-proof-memguard.sh`, `pages/77_code-proof-prerequisites.json`, `pages/77_code-proof-LICENSE` |
 | 79 | Meta — Code Proof For Everybody | `pages/79_meta-code-proof.html` |
 | 80 | Qwen Code — Skills | `pages/80_qwen-skills.html` |
-| 81 | Playwright CLI — Coding agents | `pages/81_playwright-cli-coding-agents.html` |
+| 81 | Playwright CLI — Coding agents + README закреплённого пина `e21cc1f` (дефолт `--skills` = `agents`, Node ≥ 20; добавлен при рецензии 2026-12-26) | `pages/81_playwright-cli-coding-agents.html`, `pages/81b_playwright-cli-readme-e21cc1f.md` |
 | 82 | Playwright CLI — Introduction / Command Reference | `pages/82_playwright-cli-introduction.html`, `pages/82_playwright-cli-configuration.html` |
 | 104 | SafeSkill.io — Home | `pages/104_safeskill-home.html` |
 | 105 | SafeSkill.io — API Docs | `pages/105_safeskill-api-docs.html` |
@@ -127,25 +128,43 @@ sources/
 | 107 | ThreatBook — SafeSkill | `pages/107_threatbook-safeskill.html` |
 | 108 | Semgrep — CLI reference | `pages/108_semgrep-cli-reference.html` |
 | 109 | Semgrep Rules License v. 1.0 | `pages/109_semgrep-rules-license.html` |
-| 110 | OSV-Scanner — Usage | `pages/110_osv-scanner-usage.html` |
+| 110 | OSV-Scanner — Usage + подстраницы scan-source / scan-image (копии обновлены 2026-12-24) | `pages/110_osv-scanner-usage.html`, `pages/110_osv-scanner-scan-source.html`, `pages/110_osv-scanner-scan-image.html` |
 | 111 | OSV-Scanner — Configuration | `pages/111_osv-scanner-configuration.html` |
 | 112 | OSV-Scanner — Offline Mode | `pages/112_osv-scanner-offline-mode.html` |
 | 113 | OSV-Scanner — Output | `pages/113_osv-scanner-output.html` |
 | 114 | Semgrep — Supported languages | `pages/114_semgrep-supported-languages.html` |
 | 115 | OSV.dev | `pages/115_osv-dev.html` |
+| 117 | OpenSpec — Agent Contract (Markdown из репозитория, страница не опубликована на openspec.dev) | `pages/117_openspec-agent-contract.md` |
 
 ## Примечания
 
 - **Источник 19** отдаёт `403` при прямом обращении (Cisco Community блокирует не-браузерные клиенты), поэтому сохранён в Markdown через reader-прокси; остальные страницы — прямые HTML-копии.
-- Копия Addy Osmani *Self-Improving Coding Agents* (ранее нумеровалась как 42) исключена из списка источников руководства и оставлена в `pages/osmani-self-improving-agents.outdated.html` без номера; нумерация `pages/` приведена к разделу 6 README.md (42 — Command Workflows, 43 — Headless Mode).
+- Копия Addy Osmani *Self-Improving Coding Agents* (ранее нумеровалась как 42) исключена из списка источников руководства и оставлена в `pages/osmani-self-improving-agents.outdated.html` без номера; нумерация `pages/` приведена к разделу 8 README.md (42 — Command Workflows, 43 — Headless Mode).
 - **Источник 38** сохранён дважды: PDF (основной) и HTML-версия arXiv.
 - **Источник 83** скачан через страницу Satisfice (`https://www.satisfice.com/download/session-based-test-management`, прямой `articles/sbtm.pdf` отдаёт 404); **102** — PDF ACL Anthology (`2026.emnlp-main.1370.pdf`); **103** — PDF Zenodo (DOI `10.5281/zenodo.22904595`, опциональный источник, не входит в 24 обязательных).
 - **Источник 82** сохранён двумя копиями: introduction и configuration/command reference.
-- **Источники 104–107** — страницы SafeSkill.io и ThreatBook; заявления о возможностях, времени проверки (<30 секунд), метриках и кампании «ClawHavoc» являются вендорскими и помечены в `guide/08_bezopasnost.md` как Инж. (заявлено вендором). Платформа проприетарная/облачная; `@safeskill/cli` — MIT (проверено по npm `0.3.2`).
+- **Источники 104–107** — страницы SafeSkill.io и ThreatBook; заявления о возможностях, времени проверки (<30 секунд), метриках и кампании «ClawHavoc» являются вендорскими и помечены в `guide/04_bezopasnost.md` как Инж. (заявлено вендором). Платформа проприетарная/облачная; `@safeskill/cli` — MIT (проверено по npm `0.3.2`).
 - **Источники 108–109, 114** — документация Semgrep CLI, лицензия правил и список поддерживаемых языков (35+); CLI — LGPL-2.1-only (проверено по `LICENSE` репозитория `semgrep/semgrep`), правила из реестра — Semgrep Rules License v1.0 (не OSI).
-- **Источники 110–113, 115** — документация OSV-Scanner V2 и OSV.dev; CLI — Apache-2.0 (проверено по `LICENSE` репозитория `google/osv-scanner`). Офлайн-база и коды возврата проверены в spike 2026-12-21 (см. `BACKLOG.md`).
+- **Источники 110–113, 115** — документация OSV-Scanner V2 и OSV.dev; CLI — Apache-2.0 (проверено по `LICENSE` репозитория `google/osv-scanner`). Офлайн-база и коды возврата проверены в spike 2026-12-21 (результаты — в guide 7.4).
 - **Источник 89** — arXiv v5 (PDF `89_confirmation-bias_2603.18740.pdf`, DOI/страница v5); **78** — arXiv `2612.19763v1`.
 - Дубли из исходного списка не заводились: OpenSpec Lifecycle Actions = `[6]`, OpenSpec `config.yaml` = `[5]`, TDD-Bench Verified = `[30]`; Playwright CLI заменяет Playwright MCP (соответствующая строка BACKLOG удалена).
 - Регламент обновления: раз в квартал или при новой версии — повторная загрузка теми же именами, сверка версии/коммита, дословная перепроверка цифр и обновление даты выгрузки здесь.
 - Страницы сохранены «как есть», с абсолютными ссылками на оригиналы внутри HTML. Для чтения офлайн откройте файл в браузере.
-- Обновление копий: репозитории — повторный shallow-клон по командам из [repositories.md](repositories.md) (или `git -C sources/repositories/<dir> pull` для уже склонированных), страницы и PDF — повторная загрузка по URL из таблиц.
+- Обновление копий: репозитории — повторный fetch-by-SHA по командам из [repositories.md](repositories.md) (обычный `git -C <клон> pull` закреплённый detached-пин не восстанавливает: он двигает ветку, а не пин; обновление — осознанная смена SHA в таблице с перепроверкой навыка по протоколу допуска); локальные клоны в репозиторий руководства не коммитятся. Страницы и PDF — повторная загрузка по URL из таблиц.
+
+## Регламент пополнения (репозиторий руководства, не целевой проект)
+
+Этот регламент — обслуживание самого руководства: во внедряемых проектах каталог `sources/` не создаётся, их происхождение и пины внешних навыков фиксирует `docs/third-party-skills.md` (Шаг 5 руководства). При добавлении нового раздела гайда (как Разделы 3–7):
+
+1. Скачайте новые PDF в `sources/papers/` и веб-страницы в `sources/pages/` (имена — `<номер>_<слаг>.<ext>`; у источника 75 — 4 копии weekly, у 82 — две, у 110 — три; см. таблицы выше).
+2. Добавьте строки в таблицы `sources/README.md` и `sources/repositories.md` (для скиллов — репозиторий, зафиксированный коммит), обновите дату догрузки и счётчики.
+3. Внесите источники в `guide/08_istochniki.md` с уникальными якорями `<a id="src-N"></a>` и классом (`A`/`B`/`C`/`Инж.`); существующую нумерацию не сдвигайте.
+4. Проверьте целостность:
+
+```bash
+shopt -s nullglob
+for f in sources/papers/*.pdf; do file "$f" | grep -q PDF || echo "BAD $f"; done
+grep -oE 'src-[0-9]+' guide/08_istochniki.md | sort | uniq -d   # пусто = якоря уникальны
+```
+
+Регламент обновления — квартальный (см. «Примечания»): повторная загрузка теми же именами → сверка версии/коммита → дословная перепроверка цифр → обновление `sources/README.md` и `guide/08_istochniki.md`. Если цифра не подтвердилась, правим утверждение в тексте руководства (например, `guide/03_qa_check.md`), а не источник.

@@ -1,0 +1,40 @@
+# Норматив ignore-правил каркаса — этот файл (guide/05a, Шаг 8, п. 2); главы ссылаются
+# на него, а не пересказывают. НЕ добавлять в исключения openspec/**/targets.txt —
+# coverage-гейт читает его из git.
+test-trace*.jsonl
+junit.xml
+coverage/
+dist/
+node_modules/
+.DS_Store
+.tmp/
+
+# security-audit: baseline и отчёты храните в приватном хранилище / артефактах CI,
+# вывод аудитов направляйте в игнорируемый .tmp/ (см. блок «Внешние навыки и инструменты»);
+# ниже — страховка от случайного появления отчётов в корне репозитория
+baseline.json
+/security-audit-out/
+/security-audit-report/
+/findings.json
+/final.json
+/FINAL-REPORT.md
+/review-packet.md
+/review-result.json
+/review-comment.md
+/review.sarif
+/audit.sarif
+
+# qa-check: browser evidence, auth state and Lean artifacts
+.code-proof/
+# .lake/ без ведущего слэша — совпадение на любой глубине, включая кэш внутри
+# установленного навыка (.agents/skills/code-proof/breeze/lean/.lake/); апстрим кладёт
+# свой шаблон templates/project/gitignore через init-project.sh внутрь
+# .code-proof/flight/.gitignore, а не в корень
+.lake/
+# lake-packages/ — собственное правило руководства (в апстримном шаблоне его нет)
+lake-packages/
+.playwright-cli/
+# Qwen Code writes raw skill invocation args here (e.g. qwen-skill-args-qa-check.txt)
+.qwen/tmp/
+qa-explore/auth-*.json
+qa-explore/screenshots/

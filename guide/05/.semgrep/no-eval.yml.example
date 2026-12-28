@@ -1,0 +1,11 @@
+rules:
+  - id: ovd-no-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Do not call eval() on untrusted input"
+    pattern: eval(...)
+  - id: ovd-no-eval-py
+    languages: [python]
+    severity: ERROR
+    message: "Do not call eval() on untrusted input"
+    pattern: eval(...)
