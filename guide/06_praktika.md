@@ -143,23 +143,21 @@ OPENSPEC_CHANGE=small-tweak TEST_CMD="npm test" git commit -m "feat: small tweak
 
 Держите `specs/` краткими и проверяемыми: длинные сгенерированные спецификации становятся узким местом при ревью человеком [[29](08_istochniki.md#src-29)].
 
-```text
-1 /openspec-explore            → изучение модулей (код не тронут)
-2 /ovd-clarify                 → агент создаёт change, пишет targets.txt; ваши ответы 1a 2c 5b
-3 /openspec-propose <id>       → proposal.md, specs/, design.md (здесь обязателен); targets.txt не перезаписывает
-4 /ovd-goldfish-review         → review.xml; NEEDS_REVISION → /openspec-update-change → шаг 4
-                               → READY → агент дозаполняет tasks.md (Coverage Map)
-5 (новая сессия) /openspec-apply-change <id>   → код по tasks.md
-                               → неучтённый потребитель → шаг 4
-6 /openspec-verify-change + /ovd-spec-completeness (+ /qa-check lean при x-formal != none)
-                               → находки → /ovd-fix-findings → шаг 6;  [SPEC_CONFLICT] → шаг 4
-7 /open-code-review-delegate + security-audit diff-review --baseline
-                               → находки → /ovd-fix-findings → перепрогон тестов → шаг 7
-8 git commit                   → провал гейта → Self-Debug → шаг 8
-9 /openspec-archive-change <id> → sync дельт + archive/YYYY-MM-DD-<id>/
-```
+Порядок жёсткий: **1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9**; назад идут только петли, указанные в последней колонке. Каждая строка — один вызов (или группа вызовов, выполняемых подряд); номера шагов совпадают с подрасписками ниже и с отсылками других глав («цикл 6.2, шаги 1–8» в 6.3, «шаг 3» в 5b, «шаг 6» в про `x-formal`).
 
-> **Автономный режим ([Раздел 7](07_orkestraciya.md)).** Шаги 4–8 выполняет конвейер `/openspec-feature <id>` (workflow Qwen Code): вы вручную проходите шаги 1–3 — и не забудьте `git add`/`git commit` для `targets.txt`, иначе стадия setup вернёт `BLOCKED`, — затем одна команда запускает review-gate → apply → verify → ревью кода → commit с петлями по внешним гейтам и останавливается перед архивацией. Шаг 9 всегда ваш. Ниже шаги 4–8 описаны так, как их выполняет конвейер; этот же текст служит маршрутом для ручного прогона и для клиентов без Workflow tool.
+| № | Что запустить (по порядку) | Что должно получиться (критерий «идём дальше») | Если нет — куда |
+| :-- | :--- | :--- | :--- |
+| 1 | `/openspec-explore <тема>` (при 3+ модулях — параллельные read-only субагенты с профилем `ro-research`) | Карта затронутых модулей и контрактов; код не изменён | → 2 |
+| 2 | `/ovd-clarify` (схема `intent-driven`) | Навык сам создал change (`openspec new change`), записан `openspec/changes/<id>/targets.txt`; ваши ответы (`1a 2c 5b`) внесены в `proposal.md`/`specs/` | → 3 |
+| 3 | `/openspec-propose <id>` | `proposal.md`, `specs/**/*.md`, `design.md` (для средней задачи обязателен); появились **черновой** `tasks.md` и placeholder `review.xml` с `NEEDS_REVISION`; `targets.txt` не перезаписан | → 4 |
+| 4 | Сначала коммит границ: `git add openspec/changes/<id>/targets.txt && git commit -m "chore(openspec): targets <id>"`. Затем `/ovd-goldfish-review` | `review.xml` валиден по XSD и `verdict=READY`; после READY агент финализировал `tasks.md` (Coverage Map) | `NEEDS_REVISION` → `/openspec-update-change <id>` («Fix findings from review.xml») → **повтор 4** |
+| 5 | **Новая чистая сессия** → `/openspec-apply-change <id>` | Все чекбоксы `tasks.md` закрыты `- [x]`; неучтённых файлов нет | `SCOPE_DRIFT` → `/openspec-update-change <id>` → goldfish до READY → **4 → повтор 5** |
+| 6 | `/openspec-verify-change <id>`, затем `/ovd-spec-completeness`; при `x-formal != none` — ещё `/qa-check lean` | Ни находок `[FIX_NOW]`, ни `[SPEC_CONFLICT]` | находки → `/ovd-fix-findings <id>` → **повтор 6**; `[SPEC_CONFLICT]` → **шаг 4** |
+| 7 | `/open-code-review-delegate`, затем `security-audit` в режиме `diff-review` против `main` с `--baseline` (отчёты Semgrep/OSV из `.tmp/` — вход этого же шага) | Нет блокирующих находок (`critical\|high` при `confidence: high`); гейт `exit 0` | находки → `/ovd-fix-findings` → перепрогон `ovd-run-tests-with-trace.mjs` → **повтор 7**; `exit 2` = «ревью не выполнено» → **перезапуск 7** (это не фикс) |
+| 8 | `OPENSPEC_CHANGE=<id> TEST_CMD="npm test" git commit -m "feat(…): …"` | `pre-commit` прошёл (`exit 0`) | `FAIL` → Self-Debug по внешнему сигналу → **повтор 8** (`--no-verify` запрещён) |
+| 9 | `/openspec-archive-change <id>` (всегда вручную) | Дельты смержены в `openspec/specs/`; каталог перенесён в `archive/YYYY-MM-DD-<id>/` | — |
+
+> **Автономный режим ([Раздел 7](07_orkestraciya.md)).** Шаги 4–8 выполняет конвейер `/openspec-feature <id>` (workflow Qwen Code): вы вручную проходите шаги 1–3 — и коммит `targets.txt` из строки 4 таблицы тоже остаётся вашим (сделайте его до запуска конвейера, иначе стадия setup вернёт `BLOCKED`), — затем одна команда запускает review-gate → apply → verify → ревью кода → commit с петлями по внешним гейтам и останавливается перед архивацией. Шаг 9 всегда ваш. Ниже шаги 4–8 описаны так, как их выполняет конвейер; этот же текст служит маршрутом для ручного прогона и для клиентов без Workflow tool.
 
 **Шаг 1. Исследование.** `/openspec-explore <тема>` — агент изучает затронутые модули через LSP. При 3+ модулях делает это параллельными read-only субагентами с профилем `ro-research` ([Раздел 7.1](07_orkestraciya.md#71-подготовка-субагенты-разрешения-workspace)) — это экономия токенов на общем префиксе промпта, вас не касается.
 
