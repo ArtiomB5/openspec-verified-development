@@ -114,6 +114,40 @@ const changesDir = 'openspec/changes';
 // Раннего выхода при отсутствии каталога нет: getStatusAll() вызывает CLI напрямую,
 // а staged-код без активного change должен попасть на fail-closed ветку ниже.
 
+// Архивированный change проверяется на тех же правах, что и активный: перенос каталога
+// в archive/ не должен выключать гейт — иначе «архивируй незакрытое» становится легальным
+// обходом Stop-хука (проверено прогоном guide/06 §6.1: после mv stop-gate давал exit 0).
+// `openspec status --all` архивные каталоги не перечисляет, поэтому статус синтезируется
+// вызывающим кодом, а наличие файлов определяется по самому каталогу.
+function resolveChangeDir(entry) {
+  const active = path.join(changesDir, entry);
+  if (fs.existsSync(active)) return { dir: active, archived: false };
+  const archiveRoot = path.join(changesDir, 'archive');
+  if (!fs.existsSync(archiveRoot)) return { dir: active, archived: false };
+  const esc = entry.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const archRe = new RegExp(`^(\\d{4}-\\d{2}-\\d{2}-)?${esc}$`);
+  for (const d of fs.readdirSync(archiveRoot, { withFileTypes: true })) {
+    if (d.isDirectory() && archRe.test(d.name)) {
+      const full = path.join(archiveRoot, d.name);
+      if (fs.existsSync(path.join(full, 'tasks.md')) || fs.existsSync(path.join(full, 'review.xml'))) {
+        return { dir: full, archived: true };
+      }
+    }
+  }
+  return { dir: active, archived: false };
+}
+
+// Нормализация targets.txt — та же, что в AGENTS.md rule 5, pre-commit и apply-loop.
+function readTargets(dir) {
+  const p = path.join(dir, 'targets.txt');
+  if (!fs.existsSync(p)) return null;
+  return new Set(fs.readFileSync(p, 'utf8')
+    .split('\n')
+    .map(l => l.replace(/\r$/, '').trim())
+    .filter(l => l && !l.startsWith('#'))
+    .map(l => l.replace(/^\.\//, '')));
+}
+
 let stagedFiles;
 try {
   stagedFiles = execFileSync('git', ['diff', '--cached', '--name-only', '-z'], {
@@ -128,7 +162,8 @@ const hasStagedCode = stagedFiles.some(f => !isNonCodeFile(f));
 
 const activeStatuses = getStatusAll();
 const explicitChange = process.env.OPENSPEC_CHANGE;
-if (explicitChange && !activeStatuses.some(c => c.changeName === explicitChange)) {
+const explicitArchived = explicitChange ? resolveChangeDir(explicitChange).archived : false;
+if (explicitChange && !activeStatuses.some(c => c.changeName === explicitChange) && !explicitArchived) {
   // Явно запрошенный change отсутствует или не загрузился (load-invalid — см. WARN выше):
   // молча проходить самопроверку нельзя, иначе OPENSPEC_CHANGE на битом change = false pass.
   // Если WARN не напечатан — change вообще не виден CLI (`openspec status --all` не перечисляет его каталог)
@@ -145,7 +180,9 @@ if (activeStatuses.length === 0) {
     console.error('FAIL: staged code with no active OpenSpec change. Create one in chat (`/openspec-propose <id>`) or commit docs/artifacts separately.');
     process.exit(1);
   }
-  process.exit(0);
+  // Архивированный change под OPENSPEC_CHANGE — единственный случай, когда проверку нужно
+  // продолжить при пустом списке активных (см. resolveChangeDir).
+  if (!explicitArchived) process.exit(0);
 }
 
 const statusByName = new Map(activeStatuses.map(c => [c.changeName, c]));
@@ -226,18 +263,55 @@ if (LOCK_CLASSES) {
     console.error('FAIL [lock-classes]: ровно один change (OPENSPEC_CHANGE=<id>) — multiple or none active');
     process.exit(1);
   }
-  const snap = lockClasses(path.join(changesDir, targetChanges[0]));
+  const snap = lockClasses(resolveChangeDir(targetChanges[0]).dir);
   if (!snap) process.exit(1);
   console.log(JSON.stringify(snap, null, 2));
   process.exit(0);
 }
 
 for (const entry of targetChanges) {
-  const statusObj = statusByName.get(entry);
-  const dir = path.join(changesDir, entry);
+  const resolved = resolveChangeDir(entry);
+  const dir = resolved.dir;
+  // Для архивного change статус синтезируется: CLI его не перечисляет, а `hasTasks` ниже
+  // определяется существованием tasks.md, поэтому пустой artifacts-набор безопасен.
+  const statusObj = statusByName.get(entry) || (resolved.archived ? { changeName: entry, artifacts: [] } : undefined);
   if (!statusObj || !fs.existsSync(dir)) {
     console.error(`FAIL: change "${entry}" not found in active changes`);
     process.exit(1);
+  }
+
+  // Гигиена каталога change. apply-loop и стадия B исключают весь `openspec/changes/<id>/`
+  // из обратного coverage (иначе тики, квитанции и снимок классов считались бы дрейфом),
+  // поэтому мусор, осевший внутри каталога, не ловится больше нигде — прогон guide/06 §6.1
+  // показал, что `proposal.md.bak` от пробника уехал в коммит молча.
+  {
+    const KNOWN = new Set(['proposal.md', 'tasks.md', 'design.md', 'review.xml', 'targets.txt', 'clarify.md',
+      '.openspec.yaml', '.task-classes.json', 'checks.json', 'README.md']);
+    const KNOWN_DIRS = new Set(['specs', 'evidence', 'fixtures', 'proofs', 'qa']);
+    const JUNK_RE = /\.(bak|orig|rej|tmp|swp)$/i;
+    const walk = (d, rel = '') => {
+      const files = [];
+      for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+        const r = rel ? `${rel}/${e.name}` : e.name;
+        if (e.isDirectory()) files.push(...walk(path.join(d, e.name), r));
+        else if (e.isFile()) files.push(r);
+      }
+      return files;
+    };
+    const files = walk(dir);
+    const junk = files.filter(f => JUNK_RE.test(f) || f.endsWith('~'));
+    if (junk.length) {
+      console.error(`FAIL [${entry}]: в каталоге change лежат служебные файлы редактора/бэкапов: ${junk.join(', ')} — удалите их (внутри openspec/changes/<id>/ их не видит ни один coverage-гейт)`);
+      process.exit(1);
+    }
+    const extra = files.filter(f => {
+      const top = f.split('/')[0];
+      if (f.includes('/')) return !KNOWN_DIRS.has(top);
+      return !KNOWN.has(f);
+    });
+    if (extra.length) {
+      console.warn(`WARN [artifacts ${entry}]: файлы change вне известного набора артефактов: ${extra.join(', ')} — если это не артефакт схемы, вынесите в .tmp/`);
+    }
   }
 
   const propPath = path.join(dir, 'proposal.md');
@@ -294,6 +368,7 @@ for (const entry of targetChanges) {
       console.warn(`WARN [impact-map ${entry}]: ${impactSections.length} секции «## Impact Map» в proposal.md — объедините их в одну`);
     }
     const requiredFiles = new Set();
+    const mapRows = [];
 
     for (const line of impactSections.join('\n').split('\n')) {
       const impactRow = line.trim();
@@ -307,26 +382,79 @@ for (const entry of targetChanges) {
         console.error(`FAIL [${entry}]: Impact Map row has ${cols.length} columns (exactly 5 required: Target Symbol / Contract | Consumer File / Location | Role | Action | Rationale)`);
         process.exit(1);
       }
-      const action = cols[3].replace(/^`|`$/g, '').trim();
-      if (/^(create|update|migrate)$/i.test(action)) {
-        // `\|` — экранированная вертикальная черта внутри ячейки: снимаем escape после split.
-        // Снимаем обрамляющие обёртки (` " ' и **bold**): путь в Impact Map может быть выделен жирным,
-        // как и в tasks.md (см. inTasks ниже), иначе **src/foo.ts** дал бы ложный FAIL.
-        // Суффикс `:line` убираем и ДО, и ПОСЛЕ снятия обёрток: в записи вида `path`:42 closing-бэктик
-        // оказывается в середине после снятия ведущего, и одиночный проход оставил бы `path\``.
-        const fileRef = cols[1]
-          .replace(/:\d+(?:-\d+)?$/, '')
-          .replace(/^\*\*|\*\*$/g, '')
-          .replace(/^[`"']+|[`"']+$/g, '')
-          .replace(/\\\|/g, '|')
-          .replace(/:\d+(?:-\d+)?$/, '')
-          .trim();
-        if (fileRef && !fileRef.startsWith('<')) requiredFiles.add(fileRef);
+      // `\|` — экранированная вертикальная черта внутри ячейки: снимаем escape после split.
+      // Снимаем обрамляющие обёртки (` " ' и **bold**): путь в Impact Map может быть выделен жирным,
+      // как и в tasks.md (см. inTasks ниже), иначе **src/foo.ts** дал бы ложный FAIL.
+      // Суффикс `:line` убираем и ДО, и ПОСЛЕ снятия обёрток: в записи вида `path`:42 closing-бэктик
+      // оказывается в середине после снятия ведущего, и одиночный проход оставил бы `path\``.
+      const unquote = (s) => s
+        .replace(/:\d+(?:-\d+)?$/, '')
+        .replace(/^\*\*|\*\*$/g, '')
+        .replace(/^[`"']+|[`"']+$/g, '')
+        .replace(/\\\|/g, '|')
+        .replace(/:\d+(?:-\d+)?$/, '')
+        .trim()
+        .replace(/^\.\//, '');
+      const role = unquote(cols[2]).toLowerCase();
+      const action = unquote(cols[3]).toLowerCase();
+      const fileRef = unquote(cols[1]);
+      // Enum колонок: колонка Role перечислена в шаблоне proposal.md и config.rules.proposal,
+      // но раньше не проверялась — `define`/`вызов` проходили гейт, и строка переставала
+      // читаться как доказательство аудита потребителя (проверено прогоном guide/06 §6.1).
+      if (role && !/^(?:def|call-site|impl|dto|schema|test|config)$/.test(role)) {
+        console.error(`FAIL [${entry}]: Impact Map row "${fileRef}" has role "${cols[2]}" — allowed: def/call-site/impl/dto/schema/test/config`);
+        process.exit(1);
       }
+      if (action && !/^(?:create|update|migrate|unchanged)$/.test(action)) {
+        console.error(`FAIL [${entry}]: Impact Map row "${fileRef}" has action "${cols[3]}" — allowed: create/update/migrate/unchanged`);
+        process.exit(1);
+      }
+      if (fileRef && !fileRef.startsWith('<')) mapRows.push({ file: fileRef, role, action });
+      if (/^(create|update|migrate)$/i.test(action) && fileRef && !fileRef.startsWith('<')) requiredFiles.add(fileRef);
     }
 
     if (requiredFiles.size === 0 && !skipSpecs) {
       console.error(`FAIL [${entry}]: Impact Map in proposal.md has no valid create/update/migrate targets`);
+      process.exit(1);
+    }
+
+    // Границы правки (`targets.txt`) и карта потребителей сверяются МЕЖДУ СОБОЙ, а не только
+    // с tasks.md. До этого картотека и границы были независимыми: update-строка карты могла
+    // отсутствовать в targets.txt (её правку никто не требовал), в targets.txt мог лежать
+    // несуществующий путь или файл, которого в карте нет вовсе (проверено прогоном guide/06 §6.1:
+    // все четыре подмены давали exit 0). Сверка имеет смысл только когда карта заполнена:
+    // change со skip_specs и пустой картой остаются на прежнем exemption.
+    const targets = readTargets(dir);
+    if (mapRows.length > 0 && targets !== null) {
+      const mapFiles = new Set(mapRows.map(r => r.file));
+      const changeIsNew = new Set(mapRows.filter(r => r.action === 'create').map(r => r.file));
+      for (const r of mapRows) {
+        if ((r.action === 'create' || r.action === 'update' || r.action === 'migrate') && !targets.has(r.file)) {
+          console.error(`FAIL [${entry}]: Impact Map target "${r.file}" (action ${r.action}) is missing from targets.txt — границы правки расширяются через /openspec-update-change, а не молча`);
+          process.exit(1);
+        }
+        // `unchanged` — это запись аудита («потребитель проверен, правки не требует»), а не цель
+        // правки. Если такой путь попадает в targets.txt, прямое покрытие (targets ⊆ изменённое)
+        // в apply-loop/стадии B валит прогон на файле, который менять не нужно.
+        if (r.action === 'unchanged' && targets.has(r.file)) {
+          console.error(`FAIL [${entry}]: Impact Map row "${r.file}" is marked unchanged but the path is listed in targets.txt — удалите его из границ правки (apply требует, чтобы каждая цель была изменена)`);
+          process.exit(1);
+        }
+      }
+      for (const t of targets) {
+        if (!mapFiles.has(t)) {
+          console.error(`FAIL [${entry}]: targets.txt path "${t}" has no Impact Map row — каждая цель границы обязана быть описана в карте (Role + Action)`);
+          process.exit(1);
+        }
+        // Файл мог отсутствовать только потому, что его создаёт этот change (create-цель);
+        // опечатка в пути иначе всплывала бы только как «цель не тронута» в coverage-гейте.
+        if (!changeIsNew.has(t) && !fs.existsSync(t)) {
+          console.error(`FAIL [${entry}]: targets.txt path "${t}" does not exist in the working tree and is not a create-target — проверьте опечатку в границах правки`);
+          process.exit(1);
+        }
+      }
+    } else if (mapRows.length > 0 && targets === null) {
+      console.error(`FAIL [${entry}]: proposal.md описывает Impact Map, но ${dir}/targets.txt отсутствует — норматив границ правки (AGENTS.md rule 1) обязателен до генерации tasks.md`);
       process.exit(1);
     }
 
@@ -514,17 +642,37 @@ for (const entry of targetChanges) {
 // --task-state: сборка после успешной review-валидации (FAIL выше уже привёл к выходу).
 // Контракт JSON — guide/05a Шаг 8 п. 13; все массивы ошибок — объекты {task, reason, ...}.
 if (TASK_STATE) {
+  // Переменные проекта (RECOUNT_ALLOW_SCRIPTS, TEST_JUNIT_XML, BASE_REF …) читаются из
+  // openspec/project-checks.env через тот же загрузчик, что у stop-gate и apply-loop. Без
+  // этого ручной `--task-state` (не из Stop-хука) не знает allowlist-скриптов и сыпет
+  // WARN «bash script not in RECOUNT_ALLOW_SCRIPTS» на корректно настроенный проект —
+  // агент начинает чинить то, что уже починко (поймано прогоном guide/06 §6.1).
+  // Окружение имеет приоритет над файлом — та же семантика, что у ovd-load-env.sh.
+  if (fs.existsSync('scripts/ovd/hooks/ovd-load-env.sh') && fs.existsSync('openspec/project-checks.env')) {
+    const KEYS = ['RECOUNT_ALLOW_SCRIPTS', 'TEST_CMD', 'TYPECHECK_CMD', 'RESIDUAL_CMD', 'TEST_JUNIT_XML',
+      'TEST_TIMEOUT_SEC', 'BASE_REF', 'HIDDEN_TESTS_DIR', 'HIDDEN_TEST_CMD'];
+    try {
+      const script = 'source scripts/ovd/hooks/ovd-load-env.sh >/dev/null 2>&1 || exit 0; ' +
+        KEYS.map(k => "printf '%s\\0%s\\0' '" + k + "' \"${" + k + ":-}\"").join('; ');
+      const dump = execFileSync('bash', ['-c', script], { encoding: 'utf8' });
+      const pairs = dump.split('\0');
+      for (let i = 0; i + 1 < pairs.length; i += 2) {
+        const k = pairs[i], v = pairs[i + 1];
+        if (k && v !== '' && process.env[k] === undefined) process.env[k] = v;
+      }
+    } catch { /* нет bash/env-файла — работаем с текущим окружением (fail-open только для подсказок) */ }
+  }
   if (targetChanges.length !== 1) {
     console.error('FAIL [task-state]: ровно один change (OPENSPEC_CHANGE=<id>)');
     process.exit(1);
   }
-  const state = buildTaskState(path.join(changesDir, targetChanges[0]), { verifyCi: VERIFY_CI });
+  const state = buildTaskState(resolveChangeDir(targetChanges[0]).dir, { verifyCi: VERIFY_CI });
   console.log(JSON.stringify(state, null, 2));
   const integrityClean =
     state.missing_receipt.length === 0 && state.stale.length === 0 &&
     state.broken_refs.length === 0 && state.reclassified.length === 0 &&
     state.recount_diff.length === 0 && state.gate.length === 0 &&
-    state.audit_mismatch.length === 0;
+    state.audit_mismatch.length === 0 && state.fail_to_pass.length === 0;
   if (ALLOW_OPEN) process.exit(integrityClean ? 0 : 1);
   process.exit(integrityClean && state.open.length === 0 ? 0 : 1);
 }

@@ -22,7 +22,18 @@ if [ -z "$CHANGE_ID" ]; then
   [ "$(printf '%s\n' "$CHANGES" | grep -c . || true)" -eq 1 ] && CHANGE_ID="$CHANGES"
 fi
 [ -n "$CHANGE_ID" ] || exit 0                      # нет активного change — не мешаем
-[ -d "openspec/changes/$CHANGE_ID" ] || exit 0
+# Каталог change: активный или уже перенесённый в archive/. Раньше отсутствие
+# openspec/changes/<id>/ означало exit 0, и перенос каталога становился легальным обходом
+# гейта: незакрытый change архивировался и Stop-хук замолкал (проверено прогоном guide/06 §6.1).
+CHANGE_DIR="openspec/changes/$CHANGE_ID"
+if [ ! -d "$CHANGE_DIR" ]; then
+  ARCHIVED=""
+  for d in openspec/changes/archive/"$CHANGE_ID" openspec/changes/archive/*-"$CHANGE_ID"; do
+    [ -d "$d" ] && { ARCHIVED="$d"; break; }
+  done
+  [ -n "$ARCHIVED" ] || exit 0
+  CHANGE_DIR="$ARCHIVED"
+fi
 # Резолванный change экспортируем ДО загрузки env-файла: KEEP-логика загрузчика сохраняет
 # уже выставленные переменные, и OPENSPEC_CHANGE из project-checks.env не заставит валидатор
 # проверять не тот change (без экспорта маркерная ветка оставляла validate-review no-op).
@@ -31,22 +42,28 @@ export OPENSPEC_CHANGE="$CHANGE_ID"
 # Env-файл — значения по умолчанию; переменные реального окружения не перезатираются (см. ovd-load-env.sh).
 # shellcheck disable=SC1091
 source scripts/ovd/hooks/ovd-load-env.sh
+_ovd_env_rc=$?
 
 FAIL=""
 GATE_LOG=".tmp/stop-gate.log"
 TMP_OUT=".tmp/stop-gate-step.log"
 mkdir -p .tmp
 : > "$GATE_LOG"
+: > "$TMP_OUT"
 # log_fail <метка> — помечает провал И дописывает хвост вывода шага в GATE_LOG, чтобы агент
 # получил внешний сигнал Self-Debug, а не только список меток (прежний >/dev/null его глушил).
 log_fail() {
   FAIL="$FAIL $1"
   { echo "=== $1 ==="; tail -n 15 "$TMP_OUT"; } >> "$GATE_LOG"
 }
+# Неразобраный project-checks.env — fail-closed: иначе TYPECHECK/RESIDUAL/TEST просто
+# молча не исполняются, и гейт слабее заявленного (проверено прогоном guide/06 §6.2:
+# двойные кавычки со `$f` в значении раскрываются при source под set -u и обрывают загрузку).
+[ "$_ovd_env_rc" -eq 0 ] || log_fail env
 # Строгий --task-state: готовность (open пуст) требует готовых квитанций/классов; на середине
 # apply хук и раньше не отпускал по unchecked-tasks — здесь тот же слой, плюс целостность.
 node scripts/ovd/hooks/ovd-validate-review.mjs --task-state >"$TMP_OUT" 2>&1 || log_fail task-state
-TASKS_FILE="openspec/changes/$CHANGE_ID/tasks.md"
+TASKS_FILE="$CHANGE_DIR/tasks.md"
 # отсутствие tasks.md — тоже fail-closed; чекбоксы считаем ВНЕ fenced code blocks, иначе пример
 # `- [ ]` внутри ``` повесил бы гейт навсегда. Провал пишем через log_fail, чтобы в .tmp/stop-gate.log
 # была причина, а не только метка.
