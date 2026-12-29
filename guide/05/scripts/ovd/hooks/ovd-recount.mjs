@@ -2,7 +2,7 @@
 // Угроза: команды в tasks.md/specs/Coverage Map — непроверенный текст (чужой PR,
 // сгенерированная спека). Поэтому: (1) любые metacharacters → команда не исполняется;
 // (2) исполняются только команды из строгого allowlist-грамматики (wc -l, rg -c,
-// node <allowlisted script>) через execFileSync(argv) без shell.
+// node|bash|sh <allowlisted script>) через execFileSync(argv) без shell.
 // Отклонённые команды — WARN (reason в warnings[]), никогда не молчаливый FAIL.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,10 +39,16 @@ function parseCount(stdout) {
 }
 
 // Файловые ссылки в backticks (`src/foo.ts`) — не команды: кандидатом считается токен
-// с пробелом (похож на команду) либо с shell-метасимволом (ловит pipe-инъекции независимо
-// от бинаря). Одиночные слова без пробелов молча игнорируются — они не матчат грамматику
-// и не исполняются ни при каком раскладе.
+// с пробелом (похож на команду) либо с shell-метасимволом (ловит pipe-инъекции от
+// исполняемого бинаря). Одиночные слова без пробелов молча игнорируются — они не матчат
+// грамматику и не исполняются ни при каком раскладе.
 const CANDIDATE = /\s|[;|&$`()<>{}]/;
+
+// Кандидат обязан НАЧИНАТЬСЯ с бинаря грамматики classify (wc|rg|node|bash|sh): спан,
+// начинающийся с другого токена, не исполняется ни при каком раскладе, и предупреждение
+// о нём — только шум, тонущий реальные отказ-причины (проверено прогоном guide/06 §6.2:
+// `applyDiscount(items, rule)`, `{kind, value}` и т.п. давали ~40 WARN на зелёный план).
+const EXEC_START = /^(wc|rg|node|bash|sh)\b/;
 
 // Извлекает backtick-команды из блока каждой задачи tasks.md.
 function extractCommands(tasks) {
@@ -51,7 +57,7 @@ function extractCommands(tasks) {
     const text = t.block.join('\n').replace(/<!--[\s\S]*?-->/g, '');
     for (const m of text.matchAll(/`([^`\n]+)`/g)) {
       const command = m[1].trim();
-      if (CANDIDATE.test(command)) cmds.push({ task: t.id, command });
+      if (EXEC_START.test(command) && CANDIDATE.test(command)) cmds.push({ task: t.id, command });
     }
   }
   return cmds;
@@ -70,15 +76,19 @@ function classify(cmd, root) {
     if (!fs.existsSync(path.resolve(root, tokens[3]))) return { reject: `rg: path not found: ${tokens[3]}` };
     return ['rg', [tokens[1], tokens[2], path.resolve(root, tokens[3])]];
   }
-  if (bin === 'node' && tokens.length >= 2) {
+  // `bash <скрипт>` — та же доверенная область, что и `node <скрипт>`: каркасные гейты пишутся
+  // и на шелле (ovd-resolve-base.sh, ovd-check-scope.sh, ovd-run-residual.sh), а задача обязана
+  // ссылаться ровно на ту команду, которую действительно прогнали. Иначе единственный способ
+  // закрыть `check:local` — квитанция от посторонней команды.
+  if ((bin === 'node' || bin === 'bash' || bin === 'sh') && tokens.length >= 2) {
     const script = tokens[1];
     const allowed = allowScripts().map(s => path.resolve(root, s));
     if (!allowed.includes(path.resolve(root, script))) {
-      return { reject: `node script not in RECOUNT_ALLOW_SCRIPTS: ${script}` };
+      return { reject: `${bin} script not in RECOUNT_ALLOW_SCRIPTS: ${script}` };
     }
-    return ['node', [path.resolve(root, script), ...tokens.slice(2)]];
+    return [bin, [path.resolve(root, script), ...tokens.slice(2)]];
   }
-  return { reject: 'command not in allowlist (allowed: wc -l <file>, rg -c <pattern> <file>, node <allowlisted-script>)' };
+  return { reject: 'command not in allowlist (allowed: wc -l <file>, rg -c <pattern> <file>, node|bash|sh <allowlisted-script>)' };
 }
 
 export function recountNumbers(changeDir, { root = process.cwd() } = {}) {

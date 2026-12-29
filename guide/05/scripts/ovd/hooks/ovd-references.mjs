@@ -25,8 +25,12 @@ function stripRef(raw) {
 // Кандидат пути: содержит '/' и одно слово (путь). Токены с пробелами — команды
 // ("rm -rf /"), не пути; без слэша — не пути (Node.js, package.json допускаем только
 // если лежат в корне — см. exists).
+// Ведущий '/' — имя слэш-команды клиента (/ovd-goldfish-review, /openspec-archive-change):
+// план пишет их в бэктиках штатно, резолв от корня давал ложные broken_refs
+// (проверено прогоном guide/06 §6.2). Настоящие absolute-пути в tasks.md не приняты;
+// если такой всё же нужен и существует — проверка его просто пропустит (lenient-направление).
 function looksLikePath(tok) {
-  return tok.includes('/') && !/\s/.test(tok) && !URLISH.test(tok) && !VERSIONLIKE.test(tok) && !PLACEHOLDER.test(tok) && /\S/.test(tok);
+  return tok.includes('/') && !tok.startsWith('/') && !/\s/.test(tok) && !URLISH.test(tok) && !VERSIONLIKE.test(tok) && !PLACEHOLDER.test(tok) && /\S/.test(tok);
 }
 
 // Символьная ссылка ClassName.method — проверка существования метода по его имени
@@ -55,11 +59,28 @@ export function checkReferences(changeDir, { root = process.cwd() } = {}) {
   const raw = fs.readFileSync(tasksPath, 'utf8');
   const broken = [];
   const warnRg = [];
+  // Ссылка на собственный файл change (`openspec/changes/<id>/evidence/index.json`) обязана
+  // жить вместе с каталогом: после переноса в `archive/2026-MM-DD-<id>/` путь из задачи
+  // становится битым, и Stop-хук навечно блокировал бы корректно заархивированный change
+  // (поймано прогоном guide/06 §6.1: `broken_refs` на уже закрытом change).
+  const selfName = path.basename(changeDir).replace(/^\d{4}-\d{2}-\d{2}-/, '');
 
   const checkPath = (taskId, tok, ctxLine) => {
     if (ctxLine && DELETED.test(ctxLine)) return;          // намеренная ссылка на удаляемое
     if (!looksLikePath(tok)) return;
-    const abs = path.resolve(root, tok);
+    let abs = path.resolve(root, tok);
+    if (!fs.existsSync(abs)) {
+      // `openspec/changes/<id>/…` и `openspec/changes/archive/[<date>-]<id>/…` — один и тот же
+      // файл change: после переноса каталога ссылка остаётся живой.
+      const self = tok.match(/^openspec\/changes\/(?:archive\/)?([^/]+)\/(.+)$/) ||
+                   tok.match(/^openspec\/changes\/archive\/[^/]+\/([^/]+)\/(.+)$/);
+      if (self && self[1].replace(/^\d{4}-\d{2}-\d{2}-/, '') === selfName) abs = path.join(changeDir, self[2]);
+    }
+    if (!fs.existsSync(abs)) {
+      // часть путей план пишет относительно каталога change (`specs/pricing/spec.md`) —
+      // второй кандидат, иначе живая ссылка даёт ложный broken_refs (прогон guide/06 §6.2).
+      abs = path.resolve(changeDir, tok);
+    }
     if (/[?*[\]]/.test(tok) && typeof fs.globSync === 'function') {
       // glob-ссылка (`src/g/*.ts`): живая, если маска раскрывается хотя бы в один файл
       let hits = [];
