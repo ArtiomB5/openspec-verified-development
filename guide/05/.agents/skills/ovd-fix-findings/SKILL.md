@@ -17,7 +17,7 @@ description: "Triage /openspec-verify-change, ocr, security-audit, Semgrep/OSV-S
    - `[SPEC_CONFLICT]`: contradiction within `specs/` itself (requires `/openspec-update-change`, do not patch code blindly).
    - `[DEFERRED]`: requires prod environment, E2E staging, or belongs to future changes.
 3. Sequentially for each `[FIX_NOW]`: write a brief Self-Debug explanation from the external signal -> fix the root invariant -> check LSP diagnostics and run `scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`.
-4. Update checkboxes and the "Coverage Map & Verification Receipt" table in `tasks.md`, then re-run `/openspec-verify-change <change-id>` (and `ocr` / `security-audit` `diff-review` / `/qa-check` if they triggered the fix).
+4. Update checkboxes and the "Coverage Map & Verification Receipt" table in `tasks.md`, then refresh each newly ticked non-docs task's receipt (`node scripts/ovd/hooks/ovd-receipts.mjs --change <change-id> --task <id> --record --command '<argv, no shell metachars>'` — guide/05a Step 8 item 4a; stale receipts fail the strict `--task-state` gate), then re-run `/openspec-verify-change <change-id>` (and `ocr` / `security-audit` `diff-review` / `/qa-check` if they triggered the fix).
 
 # Final Reminder
 Confirm zero `[DEFERRED]` items were touched and all `[FIX_NOW]` items pass tests. Escalate to the user ONLY on `[SPEC_CONFLICT]`. Report outcomes faithfully.
