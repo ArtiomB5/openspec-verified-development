@@ -72,20 +72,51 @@ function expandToFiles(tok, root) {
 export function inputsHash(changeDir, task, specIndex, root = repoRoot()) {
   const files = new Set();
   const text = task.block.join('\n').replace(/<!--[\s\S]*?-->/g, '');
-  for (const tok of fileTokens(text)) for (const f of expandToFiles(tok, root)) files.add(f);
+  // Идентичность собственного change (активный каталог или archive/[date-]<id>/ — одно и то
+  // же): токены вида `openspec/changes/<id>/…` переписываются в ФАКТИЧЕСКИЙ changeDir до
+  // резолва, а пути в хеш-области канонизируются в `<change>/…`. Иначе после архивации
+  // ссылка на `…/<id>/targets.txt` исчезает из области и задача «протухает» без изменения
+  // входов (проверено прогоном guide/06 §6.2: задача 2.1 давала stale на закрытом архиве).
+  const selfName = path.basename(path.resolve(changeDir)).replace(/^\d{4}-\d{2}-\d{2}-/, '');
+  const selfEsc = selfName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const selfDirRe = new RegExp('^openspec/changes/(?:archive/(?:\\d{4}-\\d{2}-\\d{2}-)?' + selfEsc + '|' + selfEsc + ')(/|$)');
+  const changeRel = path.relative(root, path.resolve(changeDir)).split(path.sep).join('/') + '/';
+  const resolveTok = (tok) => (selfDirRe.test(tok) ? changeRel + tok.replace(selfDirRe, '') : tok);
+  for (const tok of fileTokens(text)) for (const f of expandToFiles(resolveTok(tok), root)) files.add(f);
   const reqs = new Set([...text.matchAll(/REQ-[A-Z0-9]+(?:-[A-Z0-9]+)*/g)].map(m => m[0]));
   for (const row of parseCoverageMap(fs.readFileSync(path.join(changeDir, 'tasks.md'), 'utf8'))) {
     if (!reqs.has(row.req)) continue;
-    for (const cell of [row.codeFile, row.testProof]) for (const f of expandToFiles(cell, root)) files.add(f);
+    for (const cell of [row.codeFile, row.testProof]) for (const f of expandToFiles(resolveTok(cell), root)) files.add(f);
     const spec = specIndex.get(row.req);
     if (spec) files.add(path.resolve(root, spec));
   }
-  const parts = [...files].map(f => path.relative(root, f).split(path.sep).join('/')).sort();
-  const body = parts.map(rel => {
-    const abs = path.resolve(root, rel);
-    return rel + ':' + (fs.existsSync(abs) ? sha256(fs.readFileSync(abs)) : 'DELETED');
+  // Бухгалтерия самого change исключена из области: её пишут те же команды, которым
+  // служит квитанция. Иначе задача, упомянувшая `evidence/index.json` (например «журнал
+  // застейджены»), инвалидирует собственную квитанцию — запись её же меняет хеш, и
+  // `--task-state` навсегда остаётся `stale` (тупик найден прогоном guide/06 §6.1).
+  // Сюда же tasks.md: тик чекбокса правит файл, на который ссылка может указывать.
+  // Пути собственного change канонизируются в `<change>/…` перед хешированием: активный
+  // каталог и перенесённый в `archive/[date-]<id>/` дают один хеш. Без этого архивация
+  // легально закрытого change превращает каждую его квитанцию в `stale` (проверено
+  // прогоном guide/06 §6.2: A/C-сценарии archive-гейта), а «записать заново» для
+  // архива — уже недопустимое действие. selfName/selfEsc — из шапки функции.
+  const selfRe = new RegExp('^openspec/changes/(?:archive/(?:\\d{4}-\\d{2}-\\d{2}-)?' + selfEsc + '/' + '|' + selfEsc + '/)(.*)$');
+  const isBookkeeping = (inner) =>
+    inner.startsWith('evidence/') || inner === '.task-classes.json' || inner === 'tasks.md';
+  const entries = new Map();
+  for (const f of files) {
+    const real = path.relative(root, f).split(path.sep).join('/');
+    const m = real.match(selfRe);
+    if (m && isBookkeeping(m[1])) continue;
+    const canon = m ? '<change>/' + m[1] : real;
+    if (!entries.has(canon)) entries.set(canon, real);
+  }
+  const parts = [...entries.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const body = parts.map(([canon, real]) => {
+    const abs = path.resolve(root, real);
+    return canon + ':' + (fs.existsSync(abs) ? sha256(fs.readFileSync(abs)) : 'DELETED');
   }).join('\n');
-  return sha256('scope-v1\n' + body + '\nfiles=' + parts.length);
+  return sha256('scope-v2\n' + body + '\nfiles=' + parts.length);   // v2: канонизация <change>/ для archive-переносов
 }
 
 export function receiptsPath(changeDir) { return path.join(changeDir, 'evidence', 'index.json'); }
@@ -136,17 +167,43 @@ export function verifyReceipts(changeDir, tasks, classes, receipts, specIndex, r
     if (cls === 'docs') continue;
     // Валидны локальные (--record) и CI (--verify-run) квитанции; type:'audit' — записи
     // расхождений аудита, они верификацией не считаются.
-    const ok = receipts.filter(r => r.task === t.id && r.exit_code === 0 && r.type !== 'audit');
-    if (!ok.length) {
-      missing.push({ task: t.id, reason: 'no successful receipt in evidence/index.json' });
+    const all = receipts.filter(r => r.task === t.id && r.type !== 'audit');
+    // Считается ПОСЛЕДНЯЯ запись, а не последняя успешная: прежний фильтр пропускал change,
+    // где агент писал зелёную квитанцию, а свежий прогон той же задачи падал (дрейф границ,
+    // упавший тест) — журнал выглядел «проверено», хотя последнее наблюдение было красным.
+    // Красная квитанция fail-to-pass легитимна только как исходная: её перекрывает зелёная
+    // запись той же задачи ниже (проверка наличия красного следа — в failToPassCheck).
+    const last = all[all.length - 1];
+    if (!last || Number(last.exit_code) !== 0) {
+      missing.push({
+        task: t.id,
+        reason: !last ? 'no receipt in evidence/index.json'
+          : `latest receipt failed (exit ${last.exit_code}) — re-record after the fix: ${last.command || ''}`.trim(),
+      });
       continue;
     }
-    const latest = ok[ok.length - 1];
-    if (latest.inputs_hash !== inputsHash(changeDir, t, specIndex, root)) {
+    if (last.inputs_hash !== inputsHash(changeDir, t, specIndex, root)) {
       stale.push({ task: t.id, reason: 'inputs_hash changed since receipt — re-record' });
     }
   }
   return { missing, stale };
+}
+
+// TDAD (AGENTS.md rule 6, guide/06 §6.0.1): задача, объявленная как «падающий fail-to-pass
+// регресс», обязана оставить красный след в журнале квитанций. Без этого порядок «сначала
+// упавший тест, потом правка» оставался обещанием в прозе: test-trace.jsonl гит-игнорируется,
+// а зелёная квитанция не отличает «тест был красным» от «тест написал сразу passing».
+export function failToPassCheck(tasks, receipts) {
+  const out = [];
+  for (const t of tasks) {
+    if (!/fail-to-pass/i.test(t.block.join('\n'))) continue;
+    const red = receipts.filter(r => r.task === t.id && r.type !== 'audit' &&
+      (Number(r.exit_code) !== 0 || r.expected_fail === true));
+    if (!red.length) {
+      out.push({ task: t.id, reason: 'fail-to-pass задача без красной квитанции — запишите падающий прогон: ovd-receipts.mjs --record --expect-fail --command \'<argv>\'' });
+    }
+  }
+  return out;
 }
 
 // Единая точка сборки JSON-контракта --task-state (общие соглашения плана).
@@ -166,6 +223,7 @@ export function buildTaskState(changeDir, { root = repoRoot(), verifyCi = false 
   const recount = recountNumbers(changeDir, { root });
   const recountDiffOut = recountDiff(recount.results, receipts);
   const gate = validateGateFields(changeDir, tasks);
+  const failToPass = failToPassCheck(tasks, receipts);
   // В audit_mismatch попадают только блокирующие расхождения перезапуска (P9).
   // Журнальные записи escape-hatch ({type:'audit', reason:'reclassified: …'}) — история,
   // не ошибка: иначе легальный пересмотр класса навсегда блокировал бы ready.
@@ -176,7 +234,7 @@ export function buildTaskState(changeDir, { root = repoRoot(), verifyCi = false 
 
   const integrityClean =
     !missing.length && !stale.length && !brokenRefs.length && !reclassified.length &&
-    !recountDiffOut.length && !gate.length && !auditMismatch.length;
+    !recountDiffOut.length && !gate.length && !auditMismatch.length && !failToPass.length;
 
   const state = {
     ready: open.length === 0 && integrityClean,
@@ -187,6 +245,7 @@ export function buildTaskState(changeDir, { root = repoRoot(), verifyCi = false 
     reclassified,
     recount_diff: recountDiffOut,
     audit_mismatch: auditMismatch,
+    fail_to_pass: failToPass,
     gate,
     warnings,
     critical: criticalTasks(tasks),
@@ -215,6 +274,7 @@ function ciRunCheck(receipts) {
 
 // ── Record CLI (единственный легальный способ создать локальную квитанцию) ──
 // node scripts/ovd/hooks/ovd-receipts.mjs --change <id> --task <t> --record --command '<argv...>'
+// node scripts/ovd/hooks/ovd-receipts.mjs --change <id> --task <t> --record --expect-fail --command '<argv...>'
 // node scripts/ovd/hooks/ovd-receipts.mjs --change <id> --task <t> --reclassified --reason '<text>'
 function cliMain() {
   const argv = process.argv.slice(2);
@@ -225,7 +285,17 @@ function cliMain() {
     console.error('FAIL: --change <id> and --task <task-id> required');
     process.exit(1);
   }
-  const changeDir = path.join('openspec', 'changes', changeId);
+  // Тот же порядок разрешения, что в ovd-validate-review.mjs: после переноса change в
+  // archive/ журнал квитанций продолжает жить в его каталоге (иначе `--record` падал бы на
+  // отсутствующем tasks.md, а escape-hatch для уже закрытой работы был бы недоступен).
+  let changeDir = path.join('openspec', 'changes', changeId);
+  if (!fs.existsSync(changeDir)) {
+    const archiveRoot = path.join('openspec', 'changes', 'archive');
+    for (const cand of [path.join(archiveRoot, changeId), ...((fs.existsSync(archiveRoot) && fs.readdirSync(archiveRoot)) || [])
+      .filter(d => d.endsWith('-' + changeId)).map(d => path.join(archiveRoot, d))]) {
+      if (fs.existsSync(path.join(cand, 'tasks.md'))) { changeDir = cand; break; }
+    }
+  }
   if (!fs.existsSync(changeDir)) { console.error(`FAIL: change not found: ${changeDir}`); process.exit(1); }
 
   if (argv.includes('--reclassified')) {
@@ -242,6 +312,10 @@ function cliMain() {
   if (argv.includes('--record')) {
     const command = opt('--command');
     if (!command) { console.error('FAIL: --record requires --command'); process.exit(1); }
+    // --expect-fail: красная квитанция для fail-to-pass (TDAD, guide/06 §6.0.1). Падающий
+    // прогон раньше жил только в git-игнорируемом test-trace.jsonl, поэтому требование
+    // «сначала падающий тест» post factum не проверялось вообще.
+    const expectFail = argv.includes('--expect-fail');
     // Команду передаёт ОПАРАТОР (argv), шелл не используется: bin+args из tokenize.
     const tokens = command.trim().split(/\s+/);
     let exitCode;
@@ -254,6 +328,10 @@ function cliMain() {
       stdout = typeof e.stdout === 'string' ? e.stdout : '';
     }
     process.stdout.write(stdout);
+    if (expectFail && exitCode === 0) {
+      console.error(`FAIL: --expect-fail требует ненулевого кода возврата (red-квитанция fail-to-pass) — команда "${command}" прошла; снимите флаг или почините тест`);
+      process.exit(1);
+    }
     const root = repoRoot();
     const tasks = parseTasks(fs.readFileSync(path.join(changeDir, 'tasks.md'), 'utf8'));
     const t = tasks.find(x => x.id === task);
@@ -265,7 +343,7 @@ function cliMain() {
     const rec = appendReceipt(changeDir, {
       task, nonce: crypto.randomUUID(), inputs_hash: inputsHash(changeDir, t, buildSpecIndex(changeDir), root),
       command, exit_code: exitCode, result: out, run_id: process.env.GITHUB_RUN_ID || null,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date().toISOString(), ...(expectFail ? { expected_fail: true } : {}),
     });
     console.log(JSON.stringify(rec));
     return;
