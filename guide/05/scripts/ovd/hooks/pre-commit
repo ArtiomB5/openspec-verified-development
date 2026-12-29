@@ -42,8 +42,20 @@ if [ "$HAS_CODE" -eq 1 ] && [ -z "$CHANGE" ]; then
   fi
 fi
 
-if [ -n "$CHANGE" ] && [ -d "openspec/changes/$CHANGE" ]; then
-  CH_DIR="openspec/changes/$CHANGE"
+# Каталог change: активный или уже перенесённый в archive/ (тот же порядок разрешения, что в
+# ovd-validate-review.mjs resolveChangeDir — иначе перенос каталога выключал бы и индикатор).
+CH_DIR=""
+if [ -n "$CHANGE" ]; then
+  if [ -d "openspec/changes/$CHANGE" ]; then
+    CH_DIR="openspec/changes/$CHANGE"
+  else
+    for d in openspec/changes/archive/"$CHANGE" openspec/changes/archive/*-"$CHANGE"; do
+      [ -d "$d" ] && { CH_DIR="$d"; break; }
+    done
+  fi
+fi
+
+if [ -n "$CH_DIR" ]; then
   if [ -f "$CH_DIR/tasks.md" ]; then
     UNCHECKED=$(awk '/^[[:space:]]*(```|~~~)/{f=!f;next} !f' "$CH_DIR/tasks.md" \
       | { grep -cE '^[[:space:]]*-[[:space:]]*\[[[:space:]]\]' || true; })
@@ -53,6 +65,13 @@ if [ -n "$CHANGE" ] && [ -d "openspec/changes/$CHANGE" ]; then
   fi
   if [ "$HAS_CODE" -eq 1 ] && [ ! -f "$CH_DIR/targets.txt" ]; then
     note "у change '$CHANGE' нет targets.txt — список целей не зафиксирован"
+  fi
+  # Обратный coverage как индикатор. Жёсткая двусторонняя сверка границ — у ovd-check-scope.sh,
+  # apply-loop и стадии B конвейера; здесь только NOTE: на маршруте guide/06 §6.1 (без конвейера
+  # и без apply-loop) файлы вне targets.txt не ловились ничем — проверено полным прогоном.
+  if [ "$HAS_CODE" -eq 1 ] && [ -f "$CH_DIR/targets.txt" ] && [ -x scripts/ovd/hooks/ovd-check-scope.sh ]; then
+    OUTSIDE=$(bash scripts/ovd/hooks/ovd-check-scope.sh --changed-only "$CHANGE" 2>/dev/null || true)
+    [ -n "$OUTSIDE" ] && note "изменены файлы вне $CH_DIR/targets.txt: $(printf '%s\n' "$OUTSIDE" | tr '\n' ' ')— границы расширяет /openspec-update-change (+ ревью), блокирующая сверка: bash scripts/ovd/hooks/ovd-check-scope.sh $CHANGE"
   fi
   # Механическая проверка review.xml/specs/Impact Map + целостности task-state — тот же валидатор,
   # что в Stop-хуке и гейтовых стадиях конвейера; здесь мягкий режим --allow-open: незакрытые
@@ -66,7 +85,7 @@ if [ -n "$CHANGE" ] && [ -d "openspec/changes/$CHANGE" ]; then
       if [ -n "$FIRST" ]; then
         note "ревью плана не завершено (verdict != READY или артефакты невалидны): ${FIRST}"
       else
-        BAD=$(node -e "try{const s=JSON.parse(require('fs').readFileSync('.tmp/pre-commit-taskstate.json','utf8'));const k=['missing_receipt','stale','broken_refs','reclassified','recount_diff','gate','audit_mismatch'];const b=k.filter(x=>Array.isArray(s[x])&&s[x].length);console.log(b.length?b.map(x=>x+'('+s[x].length+')').join(', '):'task-state failed');}catch(e){console.log('task-state JSON unreadable');}" 2>/dev/null)
+        BAD=$(node -e "try{const s=JSON.parse(require('fs').readFileSync('.tmp/pre-commit-taskstate.json','utf8'));const k=['missing_receipt','stale','broken_refs','reclassified','recount_diff','gate','audit_mismatch','fail_to_pass'];const b=k.filter(x=>Array.isArray(s[x])&&s[x].length);console.log(b.length?b.map(x=>x+'('+s[x].length+')').join(', '):'task-state failed');}catch(e){console.log('task-state JSON unreadable');}" 2>/dev/null)
         note "task-state: нарушена целостность квитанций/классов/ссылок — ${BAD:-см. .tmp/pre-commit.log}"
       fi
     fi

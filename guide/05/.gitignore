@@ -36,5 +36,9 @@ lake-packages/
 .playwright-cli/
 # Qwen Code writes raw skill invocation args here (e.g. qwen-skill-args-qa-check.txt)
 .qwen/tmp/
+# Transient session/workflow state (journal.jsonl, manifests под
+# .qwen/sessions/<id>/workflows/runs/) — поймано прогоном guide/06 §6.2: boundary-гейт
+# считал их untracked-дрейфом внутри активного change
+.qwen/sessions/
 qa-explore/auth-*.json
 qa-explore/screenshots/
