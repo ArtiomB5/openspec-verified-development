@@ -17,6 +17,7 @@ fi
 # Тот же загрузчик, что в stop-gate (см. ovd-load-env.sh).
 # shellcheck disable=SC1091
 source scripts/ovd/hooks/ovd-load-env.sh
+[ $? -eq 0 ] || { echo "FAIL: cannot parse openspec/project-checks.env — переменные гейтов (TEST_CMD/TYPECHECK_CMD/RESIDUAL_CMD) не загружены; команды со \$var пишите в одинарных кавычках"; exit 1; }
 
 # Дефолты — ПОСЛЕ загрузки env-файла: если задать их до source, KEEP-логика сочтёт их
 # «заданными из окружения», и значения MAX_ITERS/AGENT_CMD из project-checks.env будут проигнорированы.
