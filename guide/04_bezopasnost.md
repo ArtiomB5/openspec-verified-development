@@ -12,7 +12,7 @@
 | ----- | ----- | ----- | ----- | ----- | ----- | 
 | **Входной контроль навыков** | SafeSkill.io + локальный протокол | До добавления стороннего навыка в `.agents/skills/` | Prompt injection, закладки, кража ключей, опасные вызовы в самом навыке | Нет (ручной чек-лист / сервис) | опционально, облако (см. запрет в 4.2) | 
 | **Превенция при написании кода** | CoSAI `CodeGuard` | `specs`, `ovd-goldfish-review`, `apply` | Слабые алгоритмы, пропущенная авторизация, SQLi при генерации | Встроены | в гайде, локально, open source | 
-| **Детерминированный SAST** | Semgrep | `pre-commit` / CI по диффу | Типовые уязвимости кода (SQLi, XSS, десериализация), секреты (regex), запреты API | **Да** (YAML-правила или готовые наборы, 4.3) | spike пройден; кандидат в гейт | 
+| **Детерминированный SAST** | Semgrep | CI-джоб по проекту / агент по диффу | Типовые уязвимости кода (SQLi, XSS, десериализация), секреты (regex), запреты API | **Да** (YAML-правила или готовые наборы, 4.3) | spike пройден; кандидат в гейт | 
 | **Детерминированный SCA** | Google OSV-Scanner | CI после установки зависимостей | Известные CVE в lock-файлах, SBOM и Docker-образах | Нет (база OSV.dev) | spike пройден; кандидат в гейт | 
 | **Глубокий аудит** | Cloudflare `security-audit` | `diff-review` в `apply`, `unit-review` в CI/релизе | Логические и межмодульные уязвимости, потоки данных | Нет (нужен `THREAT-MODEL.md`) | в гайде, локально | 
 
@@ -122,7 +122,7 @@
 
 **Локальный пример и нюанс мульти-язычности.** На CLI `1.190.0` единое правило с `languages: [python, javascript, typescript]` **молча пропускает Python** (`eval(input())` → 0 находок, проверено 2026-12-26). Пишите отдельную карточку для Python:
 
-Готовые карточки (`ovd-no-eval` + отдельная `ovd-no-eval-py`): [.semgrep/no-eval.yml.example](05/.semgrep/no-eval.yml.example) — тот же файл ставится в `.semgrep/` на Шаге 8 раздела [5a](05a_vnedrenie_greenfield.md#шаг-8-скрипты-гейтов-xsd-схема-и-pre-commit-хук) **с переименованием** из `*.yml.example` в `*.yml`: и блок хука ниже, и `--config .semgrep/` в CI находят только `*.yml`/`*.yaml`.
+Готовые карточки (`ovd-no-eval` + отдельная `ovd-no-eval-py`): [.semgrep/no-eval.yml.example](05/.semgrep/no-eval.yml.example) — тот же файл ставится в `.semgrep/` на Шаге 8 раздела [5a](05a_vnedrenie_greenfield.md#шаг-8-скрипты-гейтов-xsd-схема-и-pre-commit-хук) **с переименованием** из `*.yml.example` в `*.yml`: и diff-скан агента ниже, и `--config .semgrep/` в CI находят только `*.yml`/`*.yaml`.
 
 **Команды запуска:**
 
@@ -249,34 +249,25 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 * **Кандидаты в жёсткий гейт** (готовый workflow `.github/workflows/security.yml` лежит в каркасе; в жёсткий режим их переводит решение проекта — пока правила не заведены, джоб `semgrep` на пустом `.semgrep/` остаётся красным по политике «unscanned != clean», это ожидаемо, а не поломка CI):
 
-  * **Semgrep** — `pre-commit` по путям из индекса (быстрые узкие правила, блок ниже) и CI-джоб по проекту; **fail-closed** (всё кроме `0`/`1` — ошибка). Подключение — Шаг 8 раздела 5a (переименование правил + вставка блока).
+  * **Semgrep** — CI-джоб по проекту; быстрый diff-скан по изменённым файлам выполняет агент на шагах 6–7 маршрута (команда ниже, вход `/ovd-fix-findings`) — в индикаторный `pre-commit` блок не вставляется. **Fail-closed** (всё кроме `0`/`1` — ошибка). Подключение — Шаг 8 раздела 5a (переименование правил).
 
-  * **OSV-Scanner** — отдельный CI-job после установки зависимостей (тяжёлые прогоны по всем экосистемам выносятся из `pre-commit`); **fail-closed** (включая `128`).
+  * **OSV-Scanner** — отдельный CI-job после установки зависимостей (тяжёлые прогоны по всем экосистемам — только CI); **fail-closed** (включая `128`).
 
   * **Отчёты** — только в `.tmp/semgrep/` и `.tmp/osv/` (уже в `.gitignore`); в контекст агента — сжатая сводка (правило 8 `AGENTS.md`). Исключения и baseline не коммитятся в публичный репо без осознанного решения.
 
 * **Правило 7 `AGENTS.md` (Security Gate)** уже закрепляет проверку сторонних навыков и локальные Semgrep/OSV (лимит ≤ 200 строк соблюдается, детальный протокол остаётся здесь).
 
-**Готовые конфиги для локального хука и CI (кандидаты в гейт):**
+**Готовые конфиги для агента, локального скана и CI (кандидаты в гейт):**
 
-Фрагмент для `scripts/ovd/hooks/pre-commit` (под `core.hooksPath` из раздела 5a — быстрый скан по путям из индекса с правилами `.semgrep/`). Вставляйте блок ПОСЛЕ блока 0 (частичный стейджинг): semgrep читает содержимое этих путей из рабочего дерева, и при частичном стейджинге без блока 0 просканировалось бы незакоммиченное содержимое:
+Команда быстрого diff-скана (её выполняет **агент** по изменённым файлам активного change; отчёты — в `.tmp/semgrep/`). В git-хук она не вставляется: `pre-commit` индикаторный и долгие сканеры не запускает.
 
 ```bash
-# Опциональный блок Semgrep (только если в .semgrep/ есть рабочие *.yml/*.yaml)
-# Блок вставляется в хук с `set -euo pipefail` (см. pre-commit в guide/05a) — иначе сбой git
-# во втором конвейере маскируется (xargs отработает с пустым входом, код git не дойдёт до `||`).
-if [ -d .semgrep ] && find .semgrep -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit | grep -q .; then
-  STAGED_LIST=$(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACM)
-  if [ -n "$STAGED_LIST" ]; then
-    # NUL-разделитель: пути с пробелами и спецсимволами не ломают передачу (xargs -0)
-    git -c core.quotePath=false diff --cached --name-only -z --diff-filter=ACM |
-      xargs -0 semgrep scan --error --config .semgrep/ \
-        --metrics=off --disable-version-check || { echo "FAIL [semgrep]: findings or scanner error"; exit 1; }
-  fi
-fi
+# только если в .semgrep/ есть рабочие *.yml/*.yaml; BASE — из ovd-resolve-base.sh
+git -c core.quotePath=false diff --name-only -z "$BASE" -- . |
+  xargs -0 -r semgrep scan --error --config .semgrep/     --metrics=off --disable-version-check || echo "Semgrep: findings or scanner error (fail-closed)"
 ```
 
-*(Если вместо `core.hooksPath` вы используете Python-фреймворк `pre-commit`, подключайте `.pre-commit-config.yaml` с `entry: semgrep scan --error --config .semgrep/ --metrics=off --disable-version-check` и полным `types_or` под ваш стек, включая `c`, `c++`, `rust`, `ruby`, `php`, `kotlin`, `scala`, `c#`, `swift`, `hcl`.)*
+*(Сторонний блокирующий фреймворк `pre-commit` с `.pre-commit-config.yaml` каркас не использует: жёсткий слой — контур воркфлоу и CI-джобы.)*
 
 `.github/workflows/security.yml` (джобы `semgrep`, `osv-scanner` и `proof-audit` — аудит свежести `openspec/proofs/` из Шага 8, п. 7 раздела 5a; политика — fail-closed по любому ненулевому коду: находки — код `1`, ошибки сканера — прочие ненулевые; артефакты в `.tmp/`, при необходимости — `actions/upload-artifact`):
 

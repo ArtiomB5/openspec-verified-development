@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Stop-хук Qwen Code (hooks.md, событие Stop): не даёт агенту завершить ход,
 # пока детерминированные гейты стоп-точки активного change не зелёные
-# (validate-review, unchecked-tasks, typecheck, residual, tests; coverage
-# targets.txt и ast-rules — на pre-commit, они зависят от индекса).
+# (task-state — строгий режим валидатора: review.xml/specs + ready:true (open пуст, квитанции
+# свежие, классы заморожены, ссылки целы); unchecked-tasks, typecheck, residual, tests; coverage
+# targets.txt и ast-rules — на гейтовых стадиях конвейера /openspec-feature и в CI;
+# git-хук pre-commit чисто индикаторный и ничего не блокирует — guide/05a, Шаг 8, п. 11).
 # exit 2 + reason в stderr = «продолжай работать»; cap повторных блоков — 8
 # (QWEN_CODE_STOP_HOOK_BLOCK_CAP), после него ход завершается принудительно.
 # Подключение — файл каркаса .qwen/settings.json (блок hooks.Stop; путь от $QWEN_PROJECT_DIR,
@@ -41,7 +43,9 @@ log_fail() {
   FAIL="$FAIL $1"
   { echo "=== $1 ==="; tail -n 15 "$TMP_OUT"; } >> "$GATE_LOG"
 }
-node scripts/ovd/hooks/ovd-validate-review.mjs >"$TMP_OUT" 2>&1 || log_fail validate-review
+# Строгий --task-state: готовность (open пуст) требует готовых квитанций/классов; на середине
+# apply хук и раньше не отпускал по unchecked-tasks — здесь тот же слой, плюс целостность.
+node scripts/ovd/hooks/ovd-validate-review.mjs --task-state >"$TMP_OUT" 2>&1 || log_fail task-state
 TASKS_FILE="openspec/changes/$CHANGE_ID/tasks.md"
 # отсутствие tasks.md — тоже fail-closed; чекбоксы считаем ВНЕ fenced code blocks, иначе пример
 # `- [ ]` внутри ``` повесил бы гейт навсегда. Провал пишем через log_fail, чтобы в .tmp/stop-gate.log
@@ -58,7 +62,7 @@ if [ -n "${TYPECHECK_CMD:-}" ]; then
 fi
 if [ -n "${RESIDUAL_CMD:-}" ]; then
   bash -c "$RESIDUAL_CMD" >"$TMP_OUT" 2>&1
-  # семантика та же, что в pre-commit: exit 1 = совпадений нет (OK), 0 = остаток найден, >=2 = ошибка команды
+  # семантика RESIDUAL_CMD (rg/grep): exit 1 = совпадений нет (OK), 0 = остаток найден, >=2 = ошибка команды
   [ $? -eq 1 ] || log_fail residual
 fi
 if [ -n "${TEST_CMD:-}" ] && ! node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs >"$TMP_OUT" 2>&1; then

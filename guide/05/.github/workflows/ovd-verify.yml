@@ -1,0 +1,44 @@
+# P8: ручной CI-гейт check:ci-задач активного change. Запускается только by dispatch
+# мейнтейнером на выбранном sha — команды из checks.json исполняются в этом job
+# (граница доверия как у TYPECHECK_CMD: git-tracked конфиг проекта, непроверенный
+# markdown в автоматических хуках не исполняется никогда).
+# Квитанции с run_id пишутся в evidence/index.json; офлайн-валидатор их через gh
+# не проверяет — только под флагом --verify-ci.
+name: OVD Verify (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      change:
+        description: 'OpenSpec change id'
+        required: true
+        type: string
+      sha:
+        description: 'Commit SHA to verify'
+        required: true
+        type: string
+
+jobs:
+  verify-run:
+    runs-on: ubuntu-latest
+    env:
+      CHANGE: ${{ inputs.change }}
+    steps:
+      - uses: actions/checkout@v4
+        # env-контекст недоступен в with: — ref берём прямо из объявленного input
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci || npm install
+      # --write обязателен в CI: квитанции должны попасть в evidence/index.json
+      # (артефакт-коммит или последующий --verify-ci прогон их прочитает)
+      - run: node scripts/ovd/hooks/ovd-verify-run.mjs --change "$CHANGE" --write
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ovd-verify-${{ inputs.change }}
+          path: |
+            openspec/changes/*/evidence/index.json
+            test-trace*.jsonl
+          if-no-files-found: warn

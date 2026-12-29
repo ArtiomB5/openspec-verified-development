@@ -44,27 +44,35 @@
 ├── osv-scanner.toml.example         # Шаблон триажа OSV (Раздел 4)
 ├── openspec/
 │   ├── config.yaml                  # Конфиг, rules и lifecycle.actions
-│   ├── project-checks.env.example   # Шаблон обязательных TYPECHECK_CMD и TEST_CMD для pre-commit/CI
+│   ├── project-checks.env.example   # Шаблон обязательных TYPECHECK_CMD и TEST_CMD для Stop-хука и конвейера (pre-commit их не читает)
 │   ├── project-checks.env             # Рабочая копия (коммитится; секреты сюда не пишут) — Шаг 8, п.10
 │   ├── ast-rules/                   # Структурные AST-правила (+ негативные правила миграций)
 │   ├── schemas/intent-driven/       # Схема фич + templates/ (proposal, spec, design, review.xml, tasks)
 │   ├── proofs/                      # Git-tracked слепки доказательств `x-formal: breeze|flight` (норматив состава и директив — README каталога, Шаг 8, п. 7)
 │   ├── specs/                       # Спецификации системы (после archive)
-│   ├── changes/                     # Активные изменения (в каждом: targets.txt — список файлов, 1 строка = 1 путь)
+│   ├── changes/                     # Активные изменения (в каждом: targets.txt — список файлов, 1 строка = 1 путь;
+│   │   │                            #   evidence/index.json — журнал квитанций, .task-classes.json — замороженные
+│   │   │                            #   классы задач, checks.json — маппинг check:ci (п. 4a))
 │   └── changes/archive/             # Архив завершённых изменений
 └── scripts/ovd/
     ├── ovd-run-apply-loop.sh             # Fallback-цикл apply для клиентов без Workflow tool (Раздел 7.4)
     └── hooks/
-        ├── ovd-review.xsd                # XSD-схема для review.xml
-        ├── ovd-validate-review.mjs       # Проверка review.xml и REQ-XXX
+        ├── ovd-review.xsd                # XSD-схема для review.xml (finding: severity + опц. task-id)
+        ├── ovd-validate-review.mjs       # Проверка review.xml и REQ-XXX + режимы task-state (п. 4a)
+        ├── ovd-task-classes.mjs          # Парсинг tasks.md, классы задач, --lock-classes (п. 4a)
+        ├── ovd-receipts.mjs              # Квитанции evidence/index.json, per-task inputs_hash, сборка --task-state (п. 4a)
+        ├── ovd-recount.mjs               # Пересчёт backtick-команд по строгому allowlist без шелла (п. 4a)
+        ├── ovd-references.mjs            # Проверка ссылок tasks.md / Coverage Map (п. 4a)
+        ├── ovd-verify-run.mjs            # CI-исполнитель checks.json → квитанции с run_id (job ovd-verify, п. 4a)
+        ├── ovd-audit-reexec.mjs          # Перезапуск critical-задач, сравнение exit_code + fail-set (п. 4a)
         ├── ovd-check-ast-rules.mjs       # Проверка AST-правил и негативных правил (конвенция forbid-*.{yml,yaml} / # max_matches: 0)
         ├── ovd-check-context-rot.mjs     # Аудит путей в AGENTS/CLAUDE/QWEN.md
         ├── ovd-check-proofs.mjs          # CI-проверка свежести openspec/proofs/ (не в pre-commit)
         ├── ovd-run-tests-with-trace.mjs  # Запуск тестов с таймаутом и трассой
-        ├── ovd-load-env.sh               # Общий загрузчик project-checks.env (env=дефолты, окружение не перезатирается); его source-ят stop-gate / apply-loop / pre-commit
-        ├── ovd-resolve-base.sh           # Единый резолвер BASE/START_REF; нормативная цепочка приоритета живёт только здесь, её зовут pre-commit / apply-loop / workflow (фаза B)
+        ├── ovd-load-env.sh               # Общий загрузчик project-checks.env (env=дефолты, окружение не перезатирается); его source-ят stop-gate / apply-loop
+        ├── ovd-resolve-base.sh           # Единый резолвер BASE/START_REF; нормативная цепочка приоритета живёт только здесь, её зовут apply-loop / workflow (фаза B)
         ├── ovd-stop-gate.sh              # Stop-хук Qwen Code: не отпускает агента, пока гейты не зелёные (Раздел 7.4)
-        └── pre-commit                    # Git-хук (имя задано Git)
+        └── pre-commit                    # Git-хук: индикатор незавершённого воркфлоу, всегда exit 0 (имя задано Git)
 
 ```
 
@@ -88,7 +96,7 @@
 
 Навыки `ovd-clarify`, `ovd-goldfish-review`, `ovd-blind-regeneration`, `ovd-fix-findings`, `ovd-spec-completeness`, `ovd-route-task`, а также внешние `codeguard`, `security-audit`, `open-code-review-delegate` лежат в `.agents/skills/` (Шаг 5) и вызываются **как отдельные шаги**: в `config.yaml` часть из них названа в `context`/`rules`/`operations.*.guidance` (строки 3–5 таблицы), остальные — по `AGENTS.md`, автономным конвейером `/openspec-feature` (workflow Qwen Code, не навык OpenSpec; [Раздел 7.2–7.5](07_orkestraciya.md)) или вручную по маршрутам [Раздела 6](06_praktika.md).
 
-Ограничение, из-за которого одними `lifecycle`-действиями дело не заканчивается: они advisory — агент получает их через `openspec instructions` и может не выполнить, а прямые CLI-команды (`openspec new change`, `openspec archive`) их не запускают вовсе. Поэтому обязательные проверки продублированы скриптами гейтов (Шаг 8) и блокируются на `pre-commit`/CI.
+Ограничение, из-за которого одними `lifecycle`-действиями дело не заканчивается: они advisory — агент получает их через `openspec instructions` и может не выполнить, а прямые CLI-команды (`openspec new change`, `openspec archive`) их не запускают вовсе. Поэтому обязательные проверки продублированы скриптами гейтов (Шаг 8): блокирует Stop-хук `ovd-stop-gate.sh` (агента) и гейтовые стадии конвейера `/openspec-feature` (guide/07), а `pre-commit` — только индикатор незавершённого воркфлоу, он никогда не блокирует коммит.
 
 ### Шаг 1. Установка базовых CLI-утилит
 
@@ -126,7 +134,7 @@ playwright-cli --version
 
 > **Официальные способы установки OpenSpec** [[54](08_istochniki.md#src-54)]: помимо npm есть standalone-бинарник без Node.js (`curl -fsSL https://openspec.dev/cli/install.sh | sh` на macOS/Linux, `irm https://openspec.dev/cli/install.ps1 | iex` на Windows), Homebrew (`brew install openspec`) и Nix (`nix profile add github:Fission-AI/OpenSpec`). В гайде фиксируем npm-версию `2.4.1` ради воспроизводимости. `openspec update` проверяет новую версию CLI и обновляет установленные навыки (навыки сами по себе не обновляются); для standalone также есть `openspec install` — перевод с npm на standalone без переинициализации проектов.
 
-2. Установите **`ripgrep`**, **`xmllint`**, **`ast-grep`** и **`jq`** (`jq` ставится попутно: апстрим `code-proof` требует его для всех lane (`prerequisites.json: required: true`, README «all lanes»), скрипты навыка читают им JSON (`preflight.sh` пробивает его как `WARN`, `scripts/cdb-oracle-pin.sh` — обязательный потребитель, Linux/`flight`); собственные гейты каркаса (pre-commit/хуки) его не используют, но он нужен в CI-примерах фолбэк-контура — разбор вердикта гейта через `jq` (см. Раздел 7.4); flight на macOS недоступен):
+2. Установите **`ripgrep`**, **`xmllint`**, **`ast-grep`** и **`jq`** (`jq` ставится попутно: апстрим `code-proof` требует его для всех lane (`prerequisites.json: required: true`, README «all lanes»), скрипты навыка читают им JSON (`preflight.sh` пробивает его как `WARN`, `scripts/cdb-oracle-pin.sh` — обязательный потребитель, Linux/`flight`); собственные гейты каркаса (stop-gate, apply-loop, стадии конвейера) его не используют, но он нужен в CI-примерах фолбэк-контура — разбор вердикта гейта через `jq` (см. Раздел 7.4); flight на macOS недоступен):
 
 * **macOS (Homebrew):**
 
@@ -207,7 +215,7 @@ openspec schema fork spec-driven intent-driven
 
 > **YAML-нюанс:** значения, содержащие `: `, берите в двойные кавычки (см. `rules.proposal`, `rules.review` — правило `covered='n/a'` с `"- FROM:"`/`"- TO:"` — и `operations.apply.guidance`). Без кавычек YAML прочитает их как вложенные ключи, и невалидные поля будут проигнорированы — правило `proposal` и `guidance` для `apply` до агента не дойдут; невалидные поля не валят команду и отбрасываются с предупреждением [[5](08_istochniki.md#src-5)] (канал — `console.warn` при разборе конфига любой командой, файл — `src/core/project-config.ts` — детали по исходникам апстрима, офлайн-копией не покрыты; в установленной сборке 2.4.1 соответствующий код — `dist/core/project-config.js`, проверено локально; жёсткого отказа нет), а потребляются эти поля через `openspec instructions`, не через сам `openspec update`.
 
-> **Перенос зависимости вперёд:** плейсхолдер `BASE=$(bash scripts/ovd/hooks/ovd-resolve-base.sh <change-id>)` (здесь, в шаблоне `tasks.md` п. 4.6, в правиле 5 `AGENTS.md` Шага 6 и в навыке `ovd-spec-completeness`) ссылается на резолвер, который создаётся только на Шаге 8, — строку оставляем как есть; фактический `BASE` резолвит `ovd-resolve-base.sh` (единственный норматив цепочки приоритета), а не `pre-commit` инлайн; порядок шагов менять не нужно (та же оговорка — в примечании к Шагу 5 про скрипты навыков).
+> **Перенос зависимости вперёд:** плейсхолдер `BASE=$(bash scripts/ovd/hooks/ovd-resolve-base.sh <change-id>)` (здесь, в шаблоне `tasks.md` п. 4.6, в правиле 5 `AGENTS.md` Шага 6 и в навыке `ovd-spec-completeness`) ссылается на резолвер, который создаётся только на Шаге 8, — строку оставляем как есть; фактический `BASE` резолвит `ovd-resolve-base.sh` (единственный норматив цепочки приоритета), а не инлайн-вызовы потребителей; порядок шагов менять не нужно (та же оговорка — в примечании к Шагу 5 про скрипты навыков).
 
 ### Шаг 4. Настройка схемы `intent-driven` и шаблонов
 
@@ -499,6 +507,18 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Скрипт целиком: [ovd-validate-review.mjs](05/scripts/ovd/hooks/ovd-validate-review.mjs). Логика: выбор целевых changes (`OPENSPEC_CHANGE` → staged-артефакты change → единственный активный; 2+ при staged-коде — FAIL; в CI при пустом индексе — только changes, которых касается дифф ветки от `BASE_REF`/merge-base, а код в диффе без явного выбора — FAIL), fail-closed на staged-коде без активного change, проверка `parent_epic` (активный change или архив с датой), Impact Map (ровно 5 колонок; каждая create/update/migrate-цель обязана упоминаться в `tasks.md`), exemption `skip_specs: true`, XSD-валидация `review.xml` через `xmllint`, сверка `status`/`<verdict>`, запрет READY при CRITICAL/`covered="false"`/`covered="n/a"` вне REMOVED/RENAMED-`FROM`, двусторонняя сверка REQ-XXX со `specs/`.
 
+**4a. Система task-state (квитанции, классы, пересчёт, ссылки).** Тот же валидатор дополняется четырьмя флагами и шестью модулями-помощниками; без флагов поведение не меняется.
+
+* **Режимы (P1):** `--task-state` печатает JSON и требует готовности — `exit 0` только при `ready:true` (все чекбоксы закрыты, целостность чиста). Это слой Stop-хука, apply-loop, стадии B конвейера и CI. `--task-state --allow-open` — мягкий режим индикаторного `pre-commit`: непустой `open` допустим (промежуточные коммиты), `exit 0` при чистой целостности. Хук `pre-commit` жёсткие проверки не исполняет никогда.
+* **JSON-контракт (P7):** поля `ready`, `open`, `missing_receipt`, `stale`, `broken_refs`, `reclassified`, `recount_diff`, `audit_mismatch`, `gate`, `warnings`, `critical`; все массивы ошибок — объекты `{task, reason, ...}`, строк в них нет. В `ovd-review.xsd` у `<finding>` добавлен опциональный атрибут `task-id` (привязка дефекта к задаче); старые review.xml без него валидны.
+* **Квитанции (P2/P6):** `openspec/changes/<id>/evidence/index.json` — git-tracked append-only журнал записей `{task, nonce, inputs_hash, command, exit_code, result, run_id?, timestamp}`. Писатели: `ovd-receipts.mjs --change <id> --task <t> --record --command '<argv>'` (локальная верификация, argv без шелла), `ovd-verify-run.mjs` (CI) и `ovd-audit-reexec.mjs` (записи `{type:"audit"}`). Честная граница: локальный журнал пишет тот же агент — `nonce` ловит **халатность** (копипаст старой квитанции), но не подделку; независимость исполнения дают CI-перезапуск (P8) и аудит-перезапуск (P9). `inputs_hash` — **per-task** область (пути блока задачи + колонки Coverage Map её REQ + specs этих REQ): правка чужой задачи не инвалидирует тяжёлые квитанции; удалённые файлы и glob раскрываются без падения, пути нормализуются к корню репо.
+* **Классы задач (P5):** `--lock-classes` — единственный писатель `.task-classes.json` (запускается после verdict=READY, до apply; снимок стейджится вместе с change). Валидация `--task-state` файл не пишет (read-only); расхождение текущей классификации со снимком → `reclassified`. Escape hatch для легального пересмотра класса (READY → NEEDS_REVISION): `ovd-receipts.mjs --reclassified --task <t> --reason '<причина>'` (запись в журнал) и повторный `--lock-classes`. Здесь же проверки `gate:rollout` (в `proposal.md` обязана быть ссылка на деплой-гейт) и `deferred:<id>` (непустой id follow-up) → массив `gate`.
+* **Пересчёт (P4):** `ovd-recount.mjs` исполняет backtick-команды из `tasks.md` **только** по строгой грамматике allowlist (`wc -l <file>`, `rg -c <pat> <file>`, `node <скрипт из RECOUNT_ALLOW_SCRIPTS>`), argv-массивом, без шелла; любой shell-метасимвол — команда пропускается с `warning`, исполнению не подлежит никогда. Так непроверенный PR или сгенерированная спека не исполняют код через этот путь (никакого `sh -c` из содержимого markdown). Расхождение свежего пересчёта со значением квитанции → `recount_diff`.
+* **Ссылки (P3):** `ovd-references.mjs` берёт цели только из явных мест (backticks закрытых задач и колонки `Code File`/`Test / Proof` Coverage Map); пути — через `fs.existsSync`, символы `Class.method` — через `rg` по имени метода (текстовый ast-grep `ClassName.method` объявление в классе не находит; структурный якорь — `reference-check.yml.example` в `openspec/ast-rules/`). Незакрытые задачи не проверяются (create-цели ещё могут не существовать).
+* **CI и аудит (P8/P9):** job `ovd-verify.yml` (`workflow_dispatch`, входы `change` и `sha` объявлены) исполняет `checks.json` — машиночитаемый маппинг `task_id → command` (git-tracked конфиг change, тот же уровень доверия, что `project-checks.env`), пишет квитанции с `run_id`. Прямой `gh run view` в `pre-commit` не живёт: сверка `run_id` — только под флагом `--verify-ci`. `ovd-audit-reexec.mjs` перезапускает задачи с явным тегом `critical: true` и сравнивает `exit_code` и нормализованный fail-set из `test-trace.jsonl` — не сырой stdout; поиск по словам `deny|rollback|money` даёт только `warning`.
+
+Модули целиком: [ovd-task-classes.mjs](05/scripts/ovd/hooks/ovd-task-classes.mjs), [ovd-receipts.mjs](05/scripts/ovd/hooks/ovd-receipts.mjs), [ovd-recount.mjs](05/scripts/ovd/hooks/ovd-recount.mjs), [ovd-references.mjs](05/scripts/ovd/hooks/ovd-references.mjs), [ovd-verify-run.mjs](05/scripts/ovd/hooks/ovd-verify-run.mjs), [ovd-audit-reexec.mjs](05/scripts/ovd/hooks/ovd-audit-reexec.mjs); CI-workflow: [ovd-verify.yml](05/.github/workflows/ovd-verify.yml).
+
 5. Создайте **`scripts/ovd/hooks/ovd-run-tests-with-trace.mjs`** *(переменная `TEST_JUNIT_XML` опциональна)*:
 
 Скрипт целиком: [ovd-run-tests-with-trace.mjs](05/scripts/ovd/hooks/ovd-run-tests-with-trace.mjs).
@@ -513,9 +533,9 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Скрипт целиком: [ovd-check-proofs.mjs](05/scripts/ovd/hooks/ovd-check-proofs.mjs).
 
-8. Создайте **`scripts/ovd/hooks/ovd-stop-gate.sh`** (Stop-хук Qwen Code, Раздел 7.4) — не отпускает агента, пока гейты стоп-точки не зелёные: `validate-review`, открытые чекбоксы `tasks.md`, `TYPECHECK_CMD`, `RESIDUAL_CMD`, `TEST_CMD`. Coverage `targets.txt` и ast-rules остаются на `pre-commit` — они зависят от staged-состояния индекса, которого в стоп-точке может не быть. Change-id хук берёт из `OPENSPEC_CHANGE` (ручной запуск, apply-loop), иначе из маркера `.tmp/active-change` (его пишет `ovd-run-apply-loop.sh`; окружение Stop-хука интерактивной сессии `OPENSPEC_CHANGE` не обязано содержать), иначе — если активный change ровно один.
+8. Создайте **`scripts/ovd/hooks/ovd-stop-gate.sh`** (Stop-хук Qwen Code, Раздел 7.4) — не отпускает агента, пока гейты стоп-точки не зелёные: `task-state` (строгий режим валидатора, п. 4a: review.xml/specs + `ready:true` — закрытые чекбоксы, свежие квитанции, замороженные классы, целые ссылки), `TYPECHECK_CMD`, `RESIDUAL_CMD`, `TEST_CMD`. Coverage `targets.txt` (против рабочего дерева от `BASE`) и ast-rules `--strict` проверяются гейтовой стадией B конвейера `/openspec-feature` (guide/07); в Stop-хуке их нет, `pre-commit` — только индикатор (п. 11). Change-id хук берёт из `OPENSPEC_CHANGE` (ручной запуск, apply-loop), иначе из маркера `.tmp/active-change` (его пишет `ovd-run-apply-loop.sh`; окружение Stop-хука интерактивной сессии `OPENSPEC_CHANGE` не обязано содержать), иначе — если активный change ровно один.
 
-Сначала создайте общий загрузчик env-файла **`scripts/ovd/hooks/ovd-load-env.sh`** — его подключают через `source` все три гейт-скрипта (`ovd-stop-gate.sh`, `ovd-run-apply-loop.sh`, `pre-commit`), поэтому env-контракт реализован в одном месте и больше не дублируется:
+Сначала создайте общий загрузчик env-файла **`scripts/ovd/hooks/ovd-load-env.sh`** — его подключают через `source` оба гейт-скрипта (`ovd-stop-gate.sh`, `ovd-run-apply-loop.sh`), поэтому env-контракт реализован в одном месте и больше не дублируется:
 
 Файл целиком: [ovd-load-env.sh](05/scripts/ovd/hooks/ovd-load-env.sh).
 
@@ -527,15 +547,15 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Файл целиком: [.qwen/settings.json](05/.qwen/settings.json).
 
-9. Сначала создайте единый резолвер базы сравнения **`scripts/ovd/hooks/ovd-resolve-base.sh`** — единственный норматив цепочки приоритета; его зовут `pre-commit` (блок 1b), apply-loop (ниже) и workflow-фаза B (`--strict` — никогда не отдавать `HEAD` базой). Цепочка: `BASE_REF` → коммит перед появлением `targets.txt` активного change (его root-коммит → empty tree) → merge-base с `origin/main`/`origin/master`/`main`/`master` → `HEAD` с предупреждением; до первого коммита — empty tree:
+9. Сначала создайте единый резолвер базы сравнения **`scripts/ovd/hooks/ovd-resolve-base.sh`** — единственный норматив цепочки приоритета; его зовут apply-loop (ниже) и workflow-фаза B (`--strict` — никогда не отдавать `HEAD` базой); индикаторный `pre-commit` базу не резолвит. Цепочка: `BASE_REF` → коммит перед появлением `targets.txt` активного change (его root-коммит → empty tree) → merge-base с `origin/main`/`origin/master`/`main`/`master` → `HEAD` с предупреждением; до первого коммита — empty tree:
 
 Файл целиком: [ovd-resolve-base.sh](05/scripts/ovd/hooks/ovd-resolve-base.sh).
 
-Затем создайте **`scripts/ovd/ovd-run-apply-loop.sh`** (fallback-цикл apply для клиентов без Workflow tool, Раздел 7.4). База сравнения `START_REF` вычисляется тем же резолвером, что и `BASE` в `pre-commit`, иначе коммиты агента внутри итерации сбросят прогресс по `targets.txt`; loop также пишет маркер `.tmp/active-change` для Stop-хука (п. 8):
+Затем создайте **`scripts/ovd/ovd-run-apply-loop.sh`** (fallback-цикл apply для клиентов без Workflow tool, Раздел 7.4). База сравнения `START_REF` вычисляется тем же резолвером, что и `BASE` в workflow-фазе B, иначе коммиты агента внутри итерации сбросят прогресс по `targets.txt`; loop также пишет маркер `.tmp/active-change` для Stop-хука (п. 8):
 
 Скрипт целиком: [ovd-run-apply-loop.sh](05/scripts/ovd/ovd-run-apply-loop.sh).
 
-10. Создайте шаблон **`openspec/project-checks.env.example`** (Итоговая карта файлов — начало этого раздела; `pre-commit` и CI читают его копию `openspec/project-checks.env`) и скопируйте его под свой проект:
+10. Создайте шаблон **`openspec/project-checks.env.example`** (Итоговая карта файлов — начало этого раздела; stop-gate, apply-loop и гейтовые стадии конвейера читают его копию `openspec/project-checks.env`) и скопируйте его под свой проект:
 
 Шаблон целиком: [project-checks.env.example](05/openspec/project-checks.env.example).
 
@@ -545,7 +565,7 @@ cp openspec/project-checks.env.example openspec/project-checks.env
 
 11. Создайте **`scripts/ovd/hooks/pre-commit`** и подключите его к Git:
 
-Хук целиком: [pre-commit](05/scripts/ovd/hooks/pre-commit). Блоки по порядку: 0 — частичный стейджинг; 1 — определение активного change; 1b — резолвинг `BASE` через `ovd-resolve-base.sh` (единственный норматив приоритета; тот же вызов у apply-loop и workflow); 2 — coverage `targets.txt` по индексу и коммитам относительно `BASE`; 3 — `RESIDUAL_CMD`; 4 — лёгкие гейты OpenSpec (`validate-review`, `ast-rules --warn/--strict`, `context-rot`); 5 — `TYPECHECK_CMD`; 6 — `TEST_CMD`.
+Хук целиком: [pre-commit](05/scripts/ovd/hooks/pre-commit). Это **индикатор, а не гейт**: воркфлоу не включает коммит, хук лишь информирует разработчика, что цикл не завершён, и **всегда завершается с `exit 0`**. Проверки по порядку: определение активного change (`OPENSPEC_CHANGE` → застейджённые артефакты → единственный активный; при 2+ — подсказка указать вручную); `NOTE [pre-commit]` о коде вне активного change; незакрытые чекбоксы `tasks.md`; отсутствие `targets.txt`; `ovd-validate-review.mjs` (вердикт != READY или битые артефакты → `NOTE`); тот же валидатор в мягком режиме `--task-state --allow-open` (нарушения целостности квитанций/классов/ссылок/пересчёта → `NOTE` со списком непустых массивов; JSON — в `.tmp/pre-commit-taskstate.json`, лог — в `.tmp/pre-commit.log`). `TYPECHECK_CMD`, `TEST_CMD`, `RESIDUAL_CMD`, coverage `targets.txt`, ast-rules и частичный стейджинг в хуке **не живут** — жёсткий слой только контур воркфлоу: Stop-хук `ovd-stop-gate.sh` (п. 8) и гейтовые стадии конвейера `/openspec-feature` ([guide/07](07_orkestraciya.md)).
 
 Выполните в корне проекта:
 
@@ -554,9 +574,9 @@ chmod +x scripts/ovd/hooks/pre-commit scripts/ovd/ovd-run-apply-loop.sh
 git config core.hooksPath scripts/ovd/hooks
 ```
 
-`core.hooksPath` работает на всех ОС и не зависит от симлинков — этот вариант зафиксирован в руководстве. Альтернатива — симлинк `ln -sf ../../scripts/ovd/hooks/pre-commit .git/hooks/pre-commit` (на Windows без Developer Mode скопируйте файл: `cp scripts/ovd/hooks/pre-commit .git/hooks/pre-commit`). Опциональный diff-блок Semgrep для этого же хука приведён в [Разделе 4.7](04_bezopasnost.md#47-стыковка-с-openspec-и-гейтами) (файл `.pre-commit-config.yaml` при включённом `core.hooksPath` не используется).
+`core.hooksPath` работает на всех ОС и не зависит от симлинков — этот вариант зафиксирован в руководстве. Альтернатива — симлинк `ln -sf ../../scripts/ovd/hooks/pre-commit .git/hooks/pre-commit` (на Windows без Developer Mode скопируйте файл: `cp scripts/ovd/hooks/pre-commit .git/hooks/pre-commit`). Diff-скан Semgrep в хук **не вставляется** (хук не исполняет долгие проверки) — он живёт отдельным CI-джобом, см. [Раздел 4.7](04_bezopasnost.md#47-стыковка-с-openspec-и-гейтами).
 
-> **Первый коммит каркаса.** `scripts/ovd/**` — код по `NONCODE_RE`, а активного change при переносе каркаса ещё нет, поэтому включённый хук заблокировал бы сам bootstrap-коммит («staged code with no active OpenSpec change» — дословная строка валидатора). Порядок: коммитите каркас **до** `git config core.hooksPath …` (пункт 11 выше), либо — для репозитория, где хук уже активен — заведите bootstrap-change (`/openspec-propose add-ovd-scaffold`: `targets.txt` = файлы каркаса; каркас дельт спеков не несёт, поэтому `skip_specs: true` — валидатор по этому флагу пропускает проверку `review.xml`, держать его в `NEEDS_REVISION` не нужно) и коммитьте через гейт. Обход `--no-verify` запрещён тем же правилом, что и в рабочих маршрутах.
+> **Первый коммит каркаса.** Специального порядка нет: индикаторный `pre-commit` ничего не блокирует, bootstrap-коммит (`scripts/ovd/**`, `openspec/`) пройдёт при активном хуке так же, как и без него.
 
 > Имя файла хука задаёт Git: `scripts/ovd/hooks/pre-commit` всегда называется `pre-commit`, без префикса `ovd-`.
 
@@ -579,16 +599,17 @@ fi
 
 ```
 
-> **Оговорка:** `ovd-validate-review.mjs` и `ovd-check-ast-rules.mjs` читают рабочее дерево; `pre-commit` сверяет `targets.txt` с индексом git и коммитами ветки относительно `BASE` (в CI `BASE_REF` обязателен; локально `BASE` — коммит перед появлением `targets.txt` активного change, иначе merge-base с `origin/main`/`origin/master`/`main`/`master`, а при отсутствии того и другого — `HEAD` с предупреждением). Частичный стейджинг ловит блок 0 хука; если коммитите не всё изменённое в дереве, убедитесь, что файлы из `targets.txt` застейджены или уже закоммичены в ветке, иначе проверка выполнена для содержимого, отличного от коммитимого.
+> **Оговорка:** `ovd-validate-review.mjs` и `ovd-check-ast-rules.mjs` читают рабочее дерево; coverage `targets.txt` нормативно сверяется стадией B конвейера `/openspec-feature` и apply-loop (рабочее дерево + untracked относительно `BASE`; `BASE` — из `ovd-resolve-base.sh`, в CI обязателен `BASE_REF`). Индикаторный `pre-commit` ничего не сверяет с индексом и не ловит частичный стейджинг: состав коммита — ответственность человека, коммит вне воркфлоу допустим, хук лишь напомнит о незакрытом цикле.
 
 13. **Контракты вывода (для парсинга агентскими скриптами).** Исследования Anthropic и Amazon Science показывают: главная причина сбоев пакетного исполнения (Code Mode / PTC) — генерация скрипта «вслепую», по угаданным именам полей ответа [[45](08_istochniki.md#src-45), [46](08_istochniki.md#src-46), [49](08_istochniki.md#src-49)]. Ниже — стабильные контракты этого стека; правило 9 `AGENTS.md` обязывает агенты читать вывод только по ним. Контракты совпадают с фактическим поведением скриптов Шагов 7–8 (их менять не нужно):
 
 | Источник | Контракт успеха | Контракт ошибки / провала |
 | :--- | :--- | :--- |
 | `ovd-check-proofs.mjs` (только CI; НЕ в `pre-commit`; формат директивы `INPUT.md` — `openspec/proofs/README.md`, п. 7) | `exit 0` (чисто или `openspec/proofs/` отсутствует / пуст) | `exit 1`; `FAIL [proof-stale <module>]: <relpath> changed (expected <old>, got <new>)`, `FAIL [proof-drift <module>]: <lean-toolchain\|semantics\|breeze-lean> …` (слепок не описывает закреплённое окружение доказательства), `WARN [proof-drift <module>]: registry key(s) missing …` (в `docs/third-party-skills.md` нет ожидаемого ключа — drift-проверка пропущена явно, а не молча), `FAIL [proof-audit <module>]` (нет артефакта/директивы, незаполненные обязательные атрибуты, запрещённый файл, `INPUT.md frozen=… does not match the latest frozen hash in LEDGER*.md (…)`, `no "frozen: <hash>" line under "## Frozen" …`), плюс `FAIL: run ovd-check-proofs.mjs from the repository root` при запуске не из корня |
-| `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs` (context-rot штатно — advisory: `exit 0` и только `WARN`, в хуке вызывается с `\|\| true`; `FAIL`/`exit 1` у него один случай — запуск не из корня репозитория) | `exit 0`; **stderr** может содержать служебную строку `xmllint` (валидатор зовёт его с `stdio: 'inherit'` — «… validates» идёт в stderr, stdout при этом пуст), `WARN`-строки context-rot и `WARN [ast-rule <файл>]: …` (`ovd-check-ast-rules.mjs` в режиме `--warn`, который локально использует `pre-commit`, — дрейф помечен, но `exit 0`); решение — только по коду выхода | `exit 1`; в stdout/stderr строки формата `FAIL: <сообщение>` (в т.ч. `FAIL: run <script> from the repository root` — общий guard всех трёх скриптов и `ovd-check-proofs.mjs`) или `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot в штатном режиме — только `WARN [context-rot]: missing path "<путь>" referenced in <файл>` |
-| `ovd-stop-gate.sh` (Stop-хук; п. 8) | `exit 0` — молча (нет активного change или гейты зелёные) | `exit 2` + в stderr одна строка `STOP-GATE: change '<id>' не завершён:<список меток>` (метки: `validate-review`, `unchecked-tasks`, `typecheck`, `residual`, `tests`); вывод провалившихся шагов (хвост 15 строк на метку) пишется в `.tmp/stop-gate.log` для Self-Debug; кап последовательных блоков — 8 (`QWEN_CODE_STOP_HOOK_BLOCK_CAP`, вне него хук не повторяется); отсутствие `tasks.md` у активного change — тоже `unchecked-tasks` (fail-closed) |
-| `scripts/ovd/hooks/pre-commit` | `exit 0`; при активном change с `review.xml` в stderr печатается служебная строка xmllint (`… validates`); docs-only и пустой staged проходят без `review.xml` молча только при отсутствии кода в staged и отсутствии `tasks.md` у активного change (либо `skip_specs: true`); иначе валидатор требует `review.xml` при `hasTasks || hasStagedCode` (код валидатора — [ovd-validate-review.mjs](05/scripts/ovd/hooks/ovd-validate-review.mjs)) | `exit 1`; теги в stdout/stderr: `FAIL [base]` (нет `BASE_REF` в CI; не-коммит `BASE`; `WARN [base]` — HEAD как база), `FAIL [index]` (частичный стейджинг), `FAIL [change]` (2+ активных changes; `WARN [change]` — load-invalid исключён из авто-определения), `FAIL [targets.txt]` (нет списка / не покрыт), `FAIL [residual]`, `FAIL [typecheck]`, `FAIL [tests]` (`FAIL [hidden-tests]` — только если блок п. 12 добавлен в хук) — плюс строки вызываемых скриптов (`FAIL: …`, `DRIFT […]`, коды 0/1/≥2 `RESIDUAL_CMD`) |
+| `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`, `ovd-check-context-rot.mjs` (context-rot штатно — advisory: `exit 0` и только `WARN`, в хуке вызывается с `\|\| true`; `FAIL`/`exit 1` у него один случай — запуск не из корня репозитория) | `exit 0`; **stderr** может содержать служебную строку `xmllint` (валидатор зовёт его с `stdio: 'inherit'` — «… validates» идёт в stderr, stdout при этом пуст), `WARN`-строки context-rot и `WARN [ast-rule <файл>]: …` (`ovd-check-ast-rules.mjs` в режиме `--warn`, который использует apply-loop, — дрейф помечен, но `exit 0`); решение — только по коду выхода | `exit 1`; в stdout/stderr строки формата `FAIL: <сообщение>` (в т.ч. `FAIL: run <script> from the repository root` — общий guard всех трёх скриптов и `ovd-check-proofs.mjs`) или `FAIL [<тег>]: <сообщение>` и `DRIFT [ast-rule <файл>]: <сообщение>`; context-rot в штатном режиме — только `WARN [context-rot]: missing path "<путь>" referenced in <файл>` |
+| `ovd-validate-review.mjs --task-state` (п. 4a; строгий — Stop-хук/apply-loop/стадия B/CI, мягкий `--allow-open` — индикаторный `pre-commit`) | `exit 0`; **stdout** — JSON: `ready` (bool), `open` (string[]), `missing_receipt`/`stale`/`broken_refs`/`reclassified`/`recount_diff`/`audit_mismatch`/`gate` — **массивы объектов** `{task, reason, ...}`, `warnings`, `critical` (string[]); под `--verify-ci` дополнительно `ci_runs` | `exit 1`; JSON печатается и при провале — маршрутизировать массивы, а не только код; `FAIL [task-state]: …` / `FAIL [lock-classes]: …` в stderr; причины: незакрытые задачи (strict), отсутствие снимка классов, квитанция без свежего `inputs_hash`, битые ссылки, расхождение классов/пересчёта, `gate:rollout` без деплой-гейта, пустой `deferred:`, audit-расхождения |
+| `ovd-stop-gate.sh` (Stop-хук; п. 8) | `exit 0` — молча (нет активного change или гейты зелёные) | `exit 2` + в stderr одна строка `STOP-GATE: change '<id>' не завершён:<список меток>` (метки: `task-state`, `unchecked-tasks`, `typecheck`, `residual`, `tests`); вывод провалившихся шагов (хвост 15 строк на метку) пишется в `.tmp/stop-gate.log` для Self-Debug; кап последовательных блоков — 8 (`QWEN_CODE_STOP_HOOK_BLOCK_CAP`, вне него хук не повторяется); отсутствие `tasks.md` у активного change — тоже `unchecked-tasks` (fail-closed) |
+| `scripts/ovd/hooks/pre-commit` (индикаторный хук; п. 11) | **всегда** `exit 0` — коммит не блокируется ни при каком вердикте; молчит, когда staged-кода нет или воркфлоу активного change завершён (при активном change в stderr возможна служебная строка xmllint `… validates` — её печатает валидатор) | только строки `NOTE [pre-commit]: …` в stdout: код вне активного change / несколько активных changes (укажите `OPENSPEC_CHANGE=<id>`) / незакрытые чекбоксы `tasks.md` / отсутствует `targets.txt` / `review.xml` не READY (первая decisive FAIL-строка `ovd-validate-review.mjs`, полный лог — `.tmp/pre-commit.log`) / `task-state` целостность: непустые `missing_receipt`/`stale`/`broken_refs`/`reclassified`/`recount_diff`/`gate`/`audit_mismatch` в мягком режиме `--allow-open` (JSON — `.tmp/pre-commit-taskstate.json`). `FAIL`-тегов хук не печатает и `TYPECHECK_CMD`/`TEST_CMD`/`RESIDUAL_CMD` не исполняет — контракты этих команд у их потребителей (п. 8 `ovd-stop-gate.sh`, apply-loop, стадия B конвейера) |
 | `ovd-run-tests-with-trace.mjs` | `exit 0`; `test-trace.jsonl` удалён | провал — ненулевой код выхода тестовой команды (скрипт пробрасывает его; `1`, если записи junit есть, но команда завершилась с `0`; `1` — если процесс убит сигналом вне обёртки, close code `null`: в trace пишется `exit_code: 1`, скрипт выходит с `1`), `124` (таймаут), `130`/`143` (SIGINT/SIGTERM), `127` (сам shell не запустился — spawn error). Провал фиксируется в `test-trace.jsonl` (см. ниже) |
 | Cloudflare `security-audit` (`diff-review`, гейт `gate.cjs`) | `exit 0`; артефакты в переданном `OUT` (конвенция руководства — `.tmp/security-audit/`): `review-result.json` с полями `findings[].severity` ∈ `critical`, `high`, `medium`, `low`, `confidence` ∈ `high`, `medium`, `low`, `change` ∈ `introduced`, `reopened`, `exposed`; `review-comment.md`, SARIF | `1` — есть блокирующие находки; `2` — ревью **не выполнено** (отсутствует/битый вывод ревьюера — не путать с «чисто»); `3` — среди блокирующих находок ни одна не имеет `confidence: high` (нужен verdict-check: `confirmed`, `refuted`, `unclear`); `4` — diff-бюджет покрыт не полностью |
 | Semgrep (`semgrep scan --config .semgrep/ --metrics=off --disable-version-check --error --json`, вывод в `.tmp/semgrep/`) | `exit 0` — чисто; JSON `results[]` с `check_id`, `path`, `start.line`, `extra.message`, `extra.severity`, `extra.fingerprint`; SARIF 2.1.0 | `exit 1` — находки при `--error`; `2` — фатальная ошибка (наблюдалось: несуществующий target; на 1.190.0 в «доковых» сценариях кодов `3/4/5` также воспроизводился `2`/`7` — см. спайк Раздела 4.3); `4/5/7/8` — правило/конфиг/язык (наблюдалось `7` для битого/отсутствующего YAML); `13` — API key; любой другой ненулевой — **fail-closed**, не «чисто» |
@@ -644,7 +665,7 @@ osv-scanner scan source -r . --format json --output-file .tmp/osv/report.json ||
 
 ### Шаг 9. Smoke-test на scratch-копии каркаса
 
-Тестовые коммиты делают п.6 и п.8 (коммит архивации), и HEAD-как-существующий-коммит нужен уже с п.3 (`BASE_REF=HEAD` должен быть коммитом), а к п.6–п.8 без него локальная база (`git log … targets.txt`) неопределима и `git merge-base <текущая ветка> HEAD == HEAD` даёт «слепой» coverage. Выполняйте smoke-test в отдельном scratch-репозитории — `git init /tmp/ovd-smoke` + копия каркаса + базовый коммит `git add -A && git commit -m ovd-scaffold` **до** включения хука (`git config core.hooksPath` из п.11 выполняйте после базового коммита — см. «Первый коммит каркаса» в Шаге 8); либо в основном репозитории сразу после коммита каркаса. Выполните в корне (после проверки удалите `fixtures/`, `openspec/changes/smoke-test/`, `openspec/specs/smoke/` (дельты смержены в specs при п.8 — их тоже надо убрать), `src/smoke.ts`, `src/a.ts`, `src/b.ts`, `src/probe.ts`, `qa-explore/reports/smoke-p8.md`, каталог `openspec/changes/archive/*-smoke-test`, если возврат п.8 не выполнялся, и откатите тестовые коммиты, включая коммит архивации п.8; `/tmp/targets.bak` остаётся только если п.7 прервался до возврата):
+Тестовые коммиты делают п.5 (коммит change + кода через хук) и п.8 (коммит архивации), поэтому scratch-репозиторию нужен хотя бы один коммит до них. Выполняйте smoke-test в отдельном scratch-репозитории — `git init /tmp/ovd-smoke` + копия каркаса + базовый коммит `git add -A && git commit -m ovd-scaffold`, затем `git config core.hooksPath scripts/ovd/hooks` (п. 11 Шага 8; порядок не важен — индикаторный хук не блокирует коммиты, см. «Первый коммит каркаса»); либо в основном репозитории сразу после коммита каркаса. Выполните в корне (после проверки удалите `fixtures/`, включая `fixtures/review-taskid.xml`, `openspec/changes/smoke-test/`, `openspec/specs/smoke/` (дельты смержены в specs при п.8 — их тоже надо убрать), `src/smoke.ts`, `src/probe.ts`, `qa-explore/reports/smoke-p8.md`, каталог `openspec/changes/archive/*-smoke-test`, если возврат п.8 не выполнялся, и откатите тестовые коммиты, включая коммит архивации п.8; `/tmp/targets.bak` остаётся только если п.7 прервался до возврата):
 
 ```bash
 mkdir -p fixtures
@@ -672,7 +693,22 @@ cat << 'EOF' > fixtures/review-xsd-bad.xml
 </review>
 EOF
 
+cat << 'EOF' > fixtures/review-taskid.xml
+<review status="READY">
+  <requirement req_id="REQ-001" covered="true">
+    <finding severity="MINOR" task-id="1.1">anchor drift</finding>
+  </requirement>
+  <verdict>READY</verdict>
+</review>
+EOF
+
 node --check scripts/ovd/hooks/ovd-validate-review.mjs
+node --check scripts/ovd/hooks/ovd-task-classes.mjs
+node --check scripts/ovd/hooks/ovd-receipts.mjs
+node --check scripts/ovd/hooks/ovd-recount.mjs
+node --check scripts/ovd/hooks/ovd-references.mjs
+node --check scripts/ovd/hooks/ovd-verify-run.mjs
+node --check scripts/ovd/hooks/ovd-audit-reexec.mjs
 node --check scripts/ovd/hooks/ovd-check-ast-rules.mjs
 node --check scripts/ovd/hooks/ovd-run-tests-with-trace.mjs
 node --check scripts/ovd/hooks/ovd-check-context-rot.mjs
@@ -698,19 +734,20 @@ xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd fixtures/review.xml
 xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd fixtures/review-bad.xml
 # Негатив XSD: covered="yes" вне перечисления — ожидаем ненулевой выход:
 ! xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd fixtures/review-xsd-bad.xml 2>/dev/null && echo "XSD negative test OK" || { echo "FAIL: XSD приняла covered=\"yes\""; exit 1; }
+# Позитив XSD: опциональный атрибут task-id у <finding> (п. 4a):
+xmllint --noout --schema scripts/ovd/hooks/ovd-review.xsd fixtures/review-taskid.xml && echo "XSD task-id OK"
 ast-grep --version
 
 ```
 
 Для проверки негативного сценария создайте временный `change` (`openspec new change smoke-test --schema intent-driven` — обязательный флаг: без него `.openspec.yaml` получится `spec-driven` и проверка review.xml не сработает; самопроверка гейтов, техтерминал вне чатового маршрута OpenSpec), добавьте `specs/smoke/spec.md` (с `REQ-001`, `#### Scenario:` и текстом требования — иначе п.8 не сможет прогнать `openspec archive`), `tasks.md`, `targets.txt` с единственной строкой `src/smoke.ts` (файл пока не создаём — он появится в п.5), копию `fixtures/review-bad.xml` как `review.xml` и `proposal.md` с заполненной таблицей `Impact Map` (строка `update` на файл, который упомянут в `tasks.md`, например `| Foo.bar | src/smoke.ts | def | update | Изменение сигнатуры |`), затем запустите `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` — скрипт должен завершиться с кодом `1`.
 
-**Негативные тесты `Impact Map`** — в том же change замените `review.xml` на копию `fixtures/review.xml` (`verdict=READY`, чтобы блокировала только карта) и проверьте оба отказа карты (далее — проверки `targets.txt` и расширенные регрессии валидатора):
+**Негативные тесты `Impact Map`** — в том же change замените `review.xml` на копию `fixtures/review.xml` (`verdict=READY`, чтобы блокировала только карта) и проверьте оба отказа карты (далее — проверка индикаторного хука и расширенные регрессии валидатора):
 
 1. **Пустая `Impact Map`:** оставьте в секции `## Impact Map` файла `proposal.md` только шапку и строки с файловыми ссылками-плейсхолдерами `<...>` (ни одной валидной строки `create`/`update`/`migrate`) — `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map in proposal.md has no valid create/update/migrate targets`.
 2. **Пропуск узла в `tasks.md`:** добавьте в `Impact Map` строку `| Foo.bar | src/unlisted.ts | call-site | update | Adapt signature |`, не упоминая `src/unlisted.ts` в `tasks.md`, — скрипт должен завершиться с кодом `1` и вывести `FAIL [smoke-test]: Impact Map target "src/unlisted.ts" (create/update/migrate) is missing from tasks.md`. Уберите строку — иначе проверки 4–5 не вернут `exit 0`.
-3. **Негативные тесты `targets.txt` + `RESIDUAL_CMD`:**
-   * **Нетронутый файл из `targets.txt`:** staged-код обязателен (без него `pre-commit` пропускает проверку `targets.txt` через `has_staged_code`), а `src/smoke.ts` появится только в п.5 — создайте пробник: `mkdir -p src && echo 'export const probe = 1;' > src/probe.ts && git add src/probe.ts`. Добавьте `src/unmodified.ts` в `openspec/changes/smoke-test/targets.txt` (кроме уже лежащей там `src/smoke.ts` — обе строки незакрыты) и запустите `OPENSPEC_CHANGE=smoke-test BASE_REF=HEAD bash scripts/ovd/hooks/pre-commit` → должен вернуть `exit 1` с `FAIL [targets.txt]`.
-   * **Остаточное старое вхождение:** выполняйте ПОСЛЕ предыдущей проверки. Сначала удалите `src/unmodified.ts` из `targets.txt` (иначе раньше сработает `FAIL [targets.txt]` — блоки в хуке идут по порядку) и застейджьте `src/smoke.ts`, чтобы coverage-блок **прошёл** (единственная оставшаяся цель застейджена — `MISSING` пуст; блок не пропускается, он выполняется и зелёный): `echo 'export const smoke = true;' > src/smoke.ts && git add src/smoke.ts` (п.5 просто перезапишет файл). Затем `OPENSPEC_CHANGE=smoke-test BASE_REF=HEAD RESIDUAL_CMD="rg -q 'REQ-001' openspec/changes/smoke-test" TYPECHECK_CMD=true TEST_CMD=true bash scripts/ovd/hooks/pre-commit` → должен вернуть `exit 1` с `FAIL [residual]`. По завершении п.3 снимите пробник, иначе он останется в индексе и попадёт в коммит п.6 (`git add -A`) мимо `targets.txt` — и сломает позитивный `exit 0` п.5: `git reset -q -- src/probe.ts && rm -f src/probe.ts`.
+3. **Индикаторный `pre-commit` не блокирует (негативное состояние):** staged-код обязателен (без кода хук молчанием ничего не проверяет). Пробник: `mkdir -p src && echo 'export const probe = 1;' > src/probe.ts && git add src/probe.ts`; в `review.xml` верните копию `fixtures/review-bad.xml` (`verdict=NEEDS_REVISION` с CRITICAL). Запуск `OPENSPEC_CHANGE=smoke-test bash scripts/ovd/hooks/pre-commit` → ожидаем **`exit 0`** и строку `NOTE [pre-commit]: ревью плана не завершено…` — хук информирует, коммит не блокируется (жёсткий слой — Stop-хук и стадии конвейера, п. 8/11 Шага 8). По завершении верните `review.xml` = копию `fixtures/review.xml` и снимите пробник, иначе он попадёт в коммит п.5 мимо `targets.txt`: `git reset -q -- src/probe.ts && rm -f src/probe.ts`.
+
 4. **Расширенные тесты валидатора (регрессии против тихого ослабления гейта):**
    * **Буквенный REQ-ID:** замените в `specs/smoke/spec.md` `REQ-001` на `REQ-AUTH-1` (в секции `## ADDED Requirements`) и в `review.xml` (`covered="true"`) → `OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs` должен вернуть `exit 0` (грамматика XSD и валидатора совпадает).
    * **Отсутствие `specs/`:** временно переименуйте каталог (`mv openspec/changes/smoke-test/specs openspec/changes/smoke-test/specs.bak`) → `exit 1` с `specs/ directory is missing`; верните обратно.
@@ -727,49 +764,76 @@ ast-grep --version
    * **`frozen` сверяется с ledger:** `mkdir -p openspec/proofs/smoke && printf '## Frozen\nfrozen: deadbeef\n' > openspec/proofs/smoke/LEDGER.md && echo 'export const a = 1;' > src/proof-target.ts && echo '# r' > openspec/proofs/smoke/REPORT.md && echo 'x' > openspec/proofs/smoke/Verify.lean`, затем директива с хешем, посчитанным тем же crypto, что и гейт: `printf '<!-- ovd-proof: source=src/proof-target.ts sha256=%s lane=breeze semantics=wp toolchain=v4.35.0 pins=x frozen=COMPLETELY_WRONG -->\n' "$(node -e 'const c=require("crypto"),f=require("fs");process.stdout.write(c.createHash("sha256").update(f.readFileSync("src/proof-target.ts")).digest("hex"))')" > openspec/proofs/smoke/INPUT.md` → `node scripts/ovd/hooks/ovd-check-proofs.mjs` обязан вернуть `exit 1` со строкой `INPUT.md frozen=COMPLETELY_WRONG does not match the latest frozen hash in LEDGER.md (deadbeef)`; перезапишите `INPUT.md` с `frozen=deadbeef` (команда выше, только с другим значением) → `exit 0`. Удалите `openspec/proofs/smoke` и `src/proof-target.ts`.
    * **Маркер негативного правила с хвостовым комментарием:** `mkdir -p openspec/ast-rules && printf '# max_matches: 0 # legacy, until the last caller moves\nid: smoke-negative\nlanguage: typescript\nseverity: hint\nmessage: "x"\nfiles:\n  - "src/**"\nrule:\n  pattern: legacyCall($$$)\n' > openspec/ast-rules/smoke-negative.yml && printf 'export const x = legacyCall(1);\n' > src/neg.ts` → `node scripts/ovd/hooks/ovd-check-ast-rules.mjs --strict` обязан вернуть `exit 1` с `DRIFT [ast-rule smoke-negative.yml]: forbidden pattern still has 1 occurrence(s)` (без `(?:#[^\n]*)?` в регулярке правило считалось бы позитивным и дал `exit 0`). Удалите и правило, и `src/neg.ts`.
 
-5. **Позитивный end-to-end `pre-commit`** (ловит ложные срабатывания, которые пропускают негативные проверки). Сначала полный возврат состояния п.4 — в том числе `rm -rf openspec/proofs/smoke openspec/ast-rules/smoke-negative.yml src/proof-target.ts src/neg.ts .tmp/sub` (иначе `ovd-check-proofs.mjs`, `ovd-check-ast-rules.mjs --strict` и `openspec archive` в п.8 поедят тестовые артефакты) — иначе последующие exit-0 проверки и архивация в п.8 невозможны: в `proposal.md` удалите вторую секцию `## Impact Map` и строку `parent_epic` (или поставьте `parent_epic: null`); в `specs/smoke/spec.md` верните `REQ-001` (из `REQ-AUTH-1`), верните секцию `## ADDED Requirements` (если переносили в `REMOVED`) и уберите строку `See REQ-OLD …`. Затем в том же change: `targets.txt` = одна строка `src/smoke.ts`, `specs/smoke/spec.md` с `### Requirement: REQ-001 …` и `#### Scenario:`, `tasks.md` с `- [x] 1.1 Touch src/smoke.ts` и упомянутым `src/smoke.ts`, `review.xml` = `fixtures/review.xml`, `proposal.md` со строкой Impact Map на `src/smoke.ts`. Затем:
+5. **Позитивный end-to-end `pre-commit`** (ловит ложные срабатывания NOTE, которые пропускают негативные проверки). Сначала полный возврат состояния п.4 — в том числе `rm -rf openspec/proofs/smoke openspec/ast-rules/smoke-negative.yml src/proof-target.ts src/neg.ts .tmp/sub` (иначе `ovd-check-proofs.mjs`, `ovd-check-ast-rules.mjs --strict` и `openspec archive` в п.8 поедят тестовые артефакты) — иначе последующие exit-0 проверки и архивация в п.8 невозможны: в `proposal.md` удалите вторую секцию `## Impact Map` и строку `parent_epic` (или поставьте `parent_epic: null`); в `specs/smoke/spec.md` верните `REQ-001` (из `REQ-AUTH-1`), верните секцию `## ADDED Requirements` (если переносили в `REMOVED`) и уберите строку `See REQ-OLD …`. Затем в том же change: `targets.txt` = одна строка `src/smoke.ts`, `specs/smoke/spec.md` с `### Requirement: REQ-001 …` и `#### Scenario:`, `tasks.md` с `- [x] 1.1 Touch src/smoke.ts` и упомянутым `src/smoke.ts`, `review.xml` = `fixtures/review.xml`, `proposal.md` со строкой Impact Map на `src/smoke.ts`. Затем:
 
 ```bash
 mkdir -p src && echo 'export const smoke = true;' > src/smoke.ts
+# Снимок классов и квитанция (п. 4a) — иначе NOTE от --task-state --allow-open легитимен:
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes >/dev/null
+node scripts/ovd/hooks/ovd-receipts.mjs --change smoke-test --task 1.1 --record --command 'wc -l openspec/changes/smoke-test/targets.txt' >/dev/null
 git add src/smoke.ts openspec/changes/smoke-test
-OPENSPEC_CHANGE=smoke-test TYPECHECK_CMD=true TEST_CMD='true' \
-  bash scripts/ovd/hooks/pre-commit && echo "pre-commit positive test OK"   # ожидаем exit 0
+OPENSPEC_CHANGE=smoke-test bash scripts/ovd/hooks/pre-commit > .tmp/hook.out; rc=$?
+[ "$rc" -eq 0 ] && ! grep -q '^NOTE' .tmp/hook.out && echo "hook positive OK"   # ожидаем exit 0 и НИКАКИХ NOTE
+git commit -m "smoke: change + code"   # коммит через установленный хук обязан пройти
 ```
 
-6. **Регрессия локальной базы (без `BASE_REF`)** — сценарий «план → код → правки», в том числе при коммитах прямо в основную ветку (где `git merge-base <ветка> HEAD == HEAD` и одна merge-base не помогает): создайте `src/a.ts` и `src/b.ts`, допишите оба в `targets.txt` (там уже лежит первая строка `src/smoke.ts`; в отсортированном представлении гейта третьей строкой останется `src/smoke.ts`; в `tasks.md`/Impact Map их упоминать не нужно — валидатор проверяет только обратное включение), затем закоммитьте change целиком с обоими target-файлами (`src/a.ts`, `src/b.ts`), затем измените только `src/a.ts` (например, добавьте экспорт) и застейджьте **без нового коммита** (`git add src/a.ts`) — staged-код обязателен, иначе гейт coverage вообще не выполнится. Запуск `pre-commit` без `BASE_REF` должен вернуть `exit 0` — уже закоммиченный `src/b.ts` считается покрытым, потому что `BASE` берётся как коммит перед появлением `targets.txt`. Проверьте, что база действительно не `HEAD`:
+5a. **Цикл `task-state`** (п. 4a) — на том же закоммиченном change проверяем мягкий/строгий режимы и escape hatch классов:
 
 ```bash
-# Коммит идёт через установленный хук (core.hooksPath) — закрываем env-оверрайдами,
-# иначе в scratch-репозитории без package.json провалятся npx tsc / npm test из project-checks.env:
-git add -A && OPENSPEC_CHANGE=smoke-test TYPECHECK_CMD=true TEST_CMD=true git commit -m "smoke: change + a/b"
-echo 'export const a2 = 2;' >> src/a.ts && git add src/a.ts   # staged-правка без нового коммита
-OPENSPEC_CHANGE=smoke-test TYPECHECK_CMD=true TEST_CMD=true bash scripts/ovd/hooks/pre-commit   # ожидаем exit 0: b.ts покрыт локальной базой
-PLAN=$(git log --diff-filter=A --format=%H -1 -- openspec/changes/smoke-test/targets.txt)
-echo "BASE = $(git rev-parse --verify -q "${PLAN}^")"   # != HEAD (для root-коммита — hash пустого дерева через || git hash-object -t tree /dev/null)
-BR=$(git symbolic-ref --short HEAD); echo "merge-base $BR HEAD = $(git merge-base "$BR" HEAD)"   # == HEAD при работе в текущей ветке
-git reset -q -- src/a.ts && git checkout -q -- src/a.ts   # возврат: дальше — без staged-кода в индексе
+printf '\n- [ ] 1.2 Follow-up touching `src/smoke.ts` via `wc -l targets.txt`.\n' >> openspec/changes/smoke-test/tasks.md
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes >/dev/null   # новая задача — обновить снимок
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --task-state --allow-open >/dev/null 2>&1 \
+  && echo "allow-open OK" || echo "FAIL: --allow-open не должен блокировать открытые задачи"
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --task-state >/dev/null 2>&1 \
+  && echo "FAIL: strict обязан блокировать непустой open" || echo "strict block OK"
+# Escape hatch (P5): смена класса без перелок → reclassified; запись причины + перелок → чисто
+sed -i.bak 's/via `wc -l targets.txt`/with `npm test`/' openspec/changes/smoke-test/tasks.md
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --task-state 2>/dev/null \
+  | grep -q 'class changed after lock' && echo "class drift OK" || echo "FAIL: смена класса не поймана"
+node scripts/ovd/hooks/ovd-receipts.mjs --change smoke-test --task 1.2 --reclassified --reason "class corrected after scope split" >/dev/null
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes >/dev/null && echo "relock OK"
+# Пересчёт-allowlist (P4): wc -l исполняется, команда с метасимволом — только warning
+printf '\n- [ ] 1.3 Count via `wc -l targets.txt` and never via `wc -l targets.txt | tee /tmp/x`.\n' >> openspec/changes/smoke-test/tasks.md
+OPENSPEC_CHANGE=smoke-test node scripts/ovd/hooks/ovd-validate-review.mjs --task-state 2>/dev/null \
+  | grep -q 'unsafe command skipped' && echo "recount guard OK" || echo "FAIL: pipe-команда не отклонена"
+rm -f openspec/changes/smoke-test/tasks.md.bak
+git add openspec/changes/smoke-test && git commit -m "smoke: task-state cycle"
 ```
 
-7. **Fail-closed `targets.txt`:** уберите список целей из рабочего дерева при активном change со staged-кодом (в индексе и HEAD файл остаётся — блок 2 проверяет именно `[ ! -f "$TARGETS_FILE" ]`, то есть отсутствие файла на диске):
+6. **Регрессия резолвера базы (без `BASE_REF`)** — `ovd-resolve-base.sh` теперь вне хука (потребители: apply-loop и стадия B конвейера), проверяется напрямую; сценарий «план → код → правки», в том числе при коммитах прямо в основную ветку (где `git merge-base <ветка> HEAD == HEAD` и одна merge-base не помогает): `src/smoke.ts` закоммичен в п.5 вместе с `targets.txt`.
+
+```bash
+PLAN=$(git log --diff-filter=A --format=%H -1 -- openspec/changes/smoke-test/targets.txt)
+BASE=$(bash scripts/ovd/hooks/ovd-resolve-base.sh smoke-test)
+EXPECTED=$(git rev-parse --verify -q "${PLAN}^" 2>/dev/null || git hash-object -t tree /dev/null)
+[ "$BASE" = "$EXPECTED" ] && echo "base = коммит перед появлением targets.txt OK"   # != HEAD для не-root случая
+BASE_REF=HEAD bash scripts/ovd/hooks/ovd-resolve-base.sh smoke-test   # env-переменная приоритетна → HEAD
+git checkout -q HEAD^   # detached — targets-шаг недоступен
+bash scripts/ovd/hooks/ovd-resolve-base.sh "" --strict; echo "rc=$?"   # ожидаем rc=1 no-base-ref: --strict никогда не отдаёт HEAD базой
+git checkout -q -
+bash scripts/ovd/hooks/ovd-resolve-base.sh ""   # пустой change-id — шаг targets.txt пропускается, цепочка merge-base/HEAD
+```
+
+7. **Отсутствие `targets.txt` не блокирует коммит:** хук обязан дать NOTE и выйти 0 (fail-closed coverage живёт на стадии B конвейера и в apply-loop, не в git-хуке):
 
 ```bash
 mv openspec/changes/smoke-test/targets.txt /tmp/targets.bak
-echo 'export const t = 1;' > src/gate-probe.ts   # обязателен: без staged-кода блок 2 не срабатывает
+echo 'export const t = 1;' > src/gate-probe.ts   # обязателен: NOTE про targets печатается только при staged-коде
 git add src/gate-probe.ts   # НЕ git add -A: в индекс только артефакт теста
-OPENSPEC_CHANGE=smoke-test TYPECHECK_CMD=true TEST_CMD=true bash scripts/ovd/hooks/pre-commit   # ожидаем exit 1
+OPENSPEC_CHANGE=smoke-test bash scripts/ovd/hooks/pre-commit; echo "rc=$?"   # ожидаем exit 0 + NOTE про targets.txt
 git reset -q -- src/gate-probe.ts && rm -f src/gate-probe.ts
 mv /tmp/targets.bak openspec/changes/smoke-test/targets.txt   # возврат состояния самопроверки
 ```
 
-Ожидается `FAIL [targets.txt]: missing openspec/changes/<id>/targets.txt` — отсутствие списка целей не является пропуском гейта. Порядок важен: `git rm --cached` без удаления файла оставил бы его в рабочем дереве, и проверка прошла бы по coverage, а не по отсутствию; без staged-кода блок вообще не выполняется (план коммитится раньше кода). Возврат — тот же `mv` обратно (индекс мы не трогали, так что staged-изменений по `targets.txt` не остаётся). Возврат состояния — точечный `git reset -- <файл>`, а не `git reset --hard`: hard-сброс стёр бы все незакоммиченные правки каркаса.
+Возврат состояния — точечный `git reset -- <файл>`, а не `git reset --hard`: hard-сброс стёр бы все незакоммиченные правки каркаса.
 
-8. **Проверки после архивации (выполнять последними):** артефакты change уже закоммичены (п.6), поэтому архивируйте и фиксируйте перенос — иначе `git mv` при возврате не найдёт source, а валидатор не увидит staged-кода:
+8. **Проверки после архивации (выполнять последними):** артефакты change уже закоммичены (п.5), поэтому архивируйте и фиксируйте перенос — иначе `git mv` при возврате не найдёт source, а валидатор не увидит staged-кода:
 
    ```bash
    openspec archive smoke-test --yes   # --yes обязателен неинтерактивно: CLI спрашивает «Proceed with spec updates?» и падает без stdin
-   # коммит архива идёт через хук: в индексе только openspec/-пути (не код) — хук проходит,
-   # но TYPECHECK/TEST всё равно исполняются — снова оверрайд:
-   git add -A openspec/changes openspec/specs && TYPECHECK_CMD=true TEST_CMD=true git commit -m "archive: smoke-test"
+   # коммит архива идёт через индикаторный хук: в индексе только openspec/-пути (не код) — хук молчит;
+   # env-оверрайды больше не нужны — хук TYPECHECK/TEST не исполняет:
+   git add -A openspec/changes openspec/specs && git commit -m "archive: smoke-test"
    mkdir -p qa-explore/reports   # каталога нет в каркасе — его создаёт /qa-check, здесь нужен явно
    # staged-код при отсутствии активного change → exit 1 (важно: именно НОВАЯ правка,
    # иначе после коммита в индексе пусто и гейт не срабатывает):

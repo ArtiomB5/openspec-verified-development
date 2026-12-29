@@ -14,7 +14,7 @@ fi
 
 # Env-файл — значения по умолчанию; переменные из окружения (например
 # `MAX_ITERS=2 ./scripts/ovd/ovd-run-apply-loop.sh …` или CI) не перезатираются.
-# Тот же загрузчик, что в pre-commit и stop-gate (см. ovd-load-env.sh).
+# Тот же загрузчик, что в stop-gate (см. ovd-load-env.sh).
 # shellcheck disable=SC1091
 source scripts/ovd/hooks/ovd-load-env.sh
 
@@ -28,10 +28,10 @@ AGENT_CMD="${AGENT_CMD-qwen -p}"
 
 # База сравнения фиксируется ДО цикла: промежуточные git-commit агента внутри итерации
 # не сбрасывают прогресс по targets.txt (иначе git diff HEAD пустел бы и цикл зацикливался).
-# Цепочка — единый нормативный резолвер (тот же BASE, что в pre-commit).
+# Цепочка — единый нормативный резолвер (тот же, что в фазе B конвейера).
 START_REF="$(bash scripts/ovd/hooks/ovd-resolve-base.sh "$CHANGE_ID")"
 
-# Как и BASE в pre-commit: START_REF обязан быть коммитом либо пустым деревом. Случайный
+# Как и BASE фазы B: START_REF обязан быть коммитом либо пустым деревом. Случайный
 # не-коммит (битый BASE_REF) отсекается сразу: иначе diff ниже печатает сырые fatal,
 # молча теряет изменения, и цикл со лживым STATE прожигает все итерации.
 EMPTY_TREE="$(git hash-object -t tree /dev/null)"
@@ -48,6 +48,13 @@ if git check-ignore -q "$TARGETS_FILE" 2>/dev/null; then
   exit 1
 fi
 node scripts/ovd/hooks/ovd-validate-review.mjs
+
+# Замороженный снимок классов — предусловие apply (P5): его создаёт явный --lock-classes
+# после verdict=READY (стадия A конвейера или вручную). Без него --task-state невалиден.
+if [ ! -f "openspec/changes/${CHANGE_ID}/.task-classes.json" ]; then
+  echo "FAIL: missing openspec/changes/${CHANGE_ID}/.task-classes.json — run: OPENSPEC_CHANGE=${CHANGE_ID} node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes && git add openspec/changes/${CHANGE_ID}/.task-classes.json"
+  exit 1
+fi
 
 # Нормализация списков: CRLF, пробелы, комментарии/пустые строки; детерминированная сортировка
 norm_lines() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | { grep -vE '^(#|$)' || true; } | LC_ALL=C sort -u; }
@@ -89,7 +96,7 @@ for i in $(seq 1 "$MAX_ITERS"); do
     echo "WARN: TYPECHECK_CMD fails at iteration start — agent instructed to fix the base first."
   fi
 
-  PROMPT="${BASE_HINT}CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run ast-grep run --rewrite with -U (non-interactive) and re-run typecheck+tests. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. In tasks.md change ONLY checkbox states and Coverage Map statuses; never delete tests and never weaken existing assertions. CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
+  PROMPT="${BASE_HINT}CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run ast-grep run --rewrite with -U (non-interactive) and re-run typecheck+tests. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. In tasks.md change ONLY checkbox states and Coverage Map statuses; never delete tests and never weaken existing assertions. After ticking a task's checkbox, record its verification receipt: node scripts/ovd/hooks/ovd-receipts.mjs --change ${CHANGE_ID} --task <id> --record --command '<argv without shell metachars>' (docs-class tasks need no receipt). CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
 
   set +e
   "${AGENT_ARGV[@]}" "$PROMPT" >"$ITER_LOG" 2>&1
@@ -121,6 +128,9 @@ for i in $(seq 1 "$MAX_ITERS"); do
     fi
   fi
   node scripts/ovd/hooks/ovd-validate-review.mjs || { echo "validate-review gate failed — see FAIL lines above."; GATES_OK=0; }
+  # Строгий --task-state: открытые задачи — штатная причина GATES_OK=0 в средних итерациях;
+  # на последней (все чекбоксы закрыты, квитанции записаны) обязан выйти 0.
+  node scripts/ovd/hooks/ovd-validate-review.mjs --task-state >/dev/null || { echo "task-state gate failed — детали: node scripts/ovd/hooks/ovd-validate-review.mjs --task-state"; GATES_OK=0; }
   # без флага = warn-режим вне CI: дрейф привязки AST посреди цикла только печатается
   # (строка DRIFT ниже по выводу), блокирует же его CI (--strict) и гейт стадии B в /openspec-feature
   node scripts/ovd/hooks/ovd-check-ast-rules.mjs || { echo "ast-rules gate failed — see DRIFT/FAIL lines above."; GATES_OK=0; }

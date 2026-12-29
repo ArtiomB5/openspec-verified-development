@@ -37,7 +37,7 @@ function killTree(pid) {
 if (junitPath && fs.existsSync(junitPath)) {
   try { fs.unlinkSync(junitPath); } catch {}
 }
-// каталог трейса создаётся до спавна: signal/error-хэндчеры пишут append без mkdir,
+// каталог трейса создаётся до спавна: signal/error-хэндлеры пишут append без mkdir,
 // иначе запись о провале теряется молча (контракт «провал фиксируется» нарушался)
 try {
   const traceDir = path.dirname(traceFile);
@@ -176,7 +176,7 @@ child.on('close', code => {
   }
 
   if (records.length > 0) {
-    // append + mkdir: signal/error-хэндчеры могли записать строку раньше close-хэндчера;
+    // append + mkdir: signal/error-хэндлеры могли записать строку раньше close-хэндлера;
     // провал записи не должен тонуть uncaught-исключением (контракт — внешний сигнал в stderr)
     try {
       const traceDir = path.dirname(traceFile);

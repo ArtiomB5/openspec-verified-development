@@ -25,7 +25,7 @@ and cover the removal with `## REMOVED Requirements` in `specs/`. -->
 
 - **Targets file:** `openspec/changes/<id>/targets.txt` (`<exact line count via wc -l>`)
 - **Strategy:** `direct` (`<= 10 files`) | `ast-grep --rewrite + tail` (`> 10 files`)
-- **Residual check (`RESIDUAL_CMD`):** `<rg/grep command returning exit 1 when 0 matches remain (ast-grep run --json=compact natively returns 0/1/2 — 0 = matches found, 1 = no matches, 2 = error; при отсутствии бинаря shell вернёт 127 (это не код ast-grep); exit-code semantics verified locally on `@ast-grep/cli` 0.51.4 (offline docs do not list exit codes; caveat: a malformed pattern parses as an error node and exits 0 with ZERO matches — so prefer rg/grep for RESIDUAL_CMD, or assert on non-empty `--json=compact` output, not the exit code alone); see pre-commit comment)>`
+- **Residual check (`RESIDUAL_CMD`):** `<rg/grep command returning exit 1 when 0 matches remain (ast-grep run --json=compact natively returns 0/1/2 — 0 = matches found, 1 = no matches, 2 = error; при отсутствии бинаря shell вернёт 127 (это не код ast-grep); exit-code semantics verified locally on `@ast-grep/cli` 0.51.4 (offline docs do not list exit codes; caveat: a malformed pattern parses as an error node and exits 0 with ZERO matches — so prefer rg/grep for RESIDUAL_CMD, or assert on non-empty `--json=compact` output, not the exit code alone); see guide/04)>`
 
 | Target Symbol / Contract | Consumer File / Location | Role (`def`/`call-site`/`impl`/`dto`/`schema`/`test`/`config`) | Action (`create`/`update`/`migrate`/`unchanged`) | Rationale / Strategy |
 | :--- | :--- | :--- | :--- | :--- |

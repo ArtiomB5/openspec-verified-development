@@ -14,6 +14,12 @@
 
 <!-- Assurance: Proven (Lean + Mutation Check killed) | Tested (unit/e2e/qa-check) | Trusted (// TRUSTED + boundary test) | Not applicable (out of scope/not promised) -->
 
+<!-- task-state (guide/05a, Шаг 8, п. 4a):
+     after verdict=READY freeze classes once: OPENSPEC_CHANGE=<id> node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes && git add openspec/changes/<id>/.task-classes.json
+     tick "- [x]" only after its receipt: node scripts/ovd/hooks/ovd-receipts.mjs --change <id> --task <id> --record --command '<argv, no shell metachars>'
+     docs-class tasks need no receipt; gate:rollout must reference a deploy gate in proposal.md; deferred:<follow-up-id> must be non-empty;
+     mark must-reexec tasks with a `critical: true` comment on the task line (drives ovd-audit-reexec.mjs). -->
+
 | REQ-ID | Code File | Test / Proof | Assurance | Not checked / Assumption |
 | :--- | :--- | :--- | :--- | :--- |
 | REQ-001 | `src/...` | `tests/...` | `Tested` | Specific test inputs only |

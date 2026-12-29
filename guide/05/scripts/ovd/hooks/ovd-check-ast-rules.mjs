@@ -45,7 +45,7 @@ for (const file of files) {
   // отступ ast-grep отклоняет сам (exit != 0), и ниже это даёт FAIL [ast-rule]: ast-grep error —
   // то есть проверка не «проглатывает» такое правило молча. Регулярка намеренно без отступа.
   // Оба утверждения про коды выхода ast-grep (здесь и ниже про severity: error) проверены
-  // локально на 0.51.4 — offline docs do not list exit codes (см. шаблон proposal.md, Шаг 4.2).
+  // локально на 0.51.4 — offline docs do not list exit codes (см. шаблон proposal.md, блок Residual check).
   const severities = [...ruleContent.matchAll(/^severity:\s*['"]?([A-Za-z_]+)['"]?\s*(?:#.*)?$/gm)].map(m => m[1].toLowerCase());
   if (severities.some(s => s !== 'hint')) {
     console.error(`FAIL [ast-rule ${file}]: only severity: hint is allowed (severity: error makes ast-grep scan exit non-zero on matches and breaks drift reporting); found: ${severities.join(', ')}`);
@@ -74,8 +74,8 @@ for (const file of files) {
         console.error('FAIL: ast-grep not found in PATH (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1, brew не используем ради пина версии)');
         process.exit(1);
       }
-      // вне CI отсутствие бинаря не блокирует локальный коммит (ср. pre-commit: отсутствие
-      // openspec там же считается допустимым); сканирование пропускается для всех правил,
+      // вне --strict отсутствие бинаря не даёт DRIFT (предупреждающий режим; ср. отсутствие
+      // openspec CLI, которое валидатор считает допустимым); сканирование пропускается для всех правил,
       // но статические проверки (files:, severity: error) дочитываются до конца цикла
       console.warn('WARN: ast-grep not found in PATH — drift checks skipped (pinned install: npm install -g @ast-grep/cli@0.51.4 — см. Шаг 1)');
       missingBin = true;

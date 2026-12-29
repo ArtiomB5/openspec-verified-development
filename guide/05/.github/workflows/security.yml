@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 22
       # Аудит свежести openspec/proofs/ (sha256/пины/ledger), Раздел 3.8: отдельный job,
-      # вне pre-commit. Без openspec/proofs/ скрипт выходит 0 — job зелёный в пустом проекте.
+      # только в CI (git-хуки ничего не блокируют). Без openspec/proofs/ скрипт выходит 0 — job зелёный в пустом проекте.
       - run: node scripts/ovd/hooks/ovd-check-proofs.mjs
 
   osv-scanner:

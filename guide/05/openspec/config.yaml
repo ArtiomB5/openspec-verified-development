@@ -38,6 +38,7 @@ rules:
     - "Treat `tasks.md` as a draft until `targets.txt` is complete and `review.xml` reaches `verdict=READY`: the standard propose flow writes the full `requires` closure including a draft `tasks.md`, but checklists are finalized and applied only AFTER READY (finalize in the review step; the Stop hook blocks stopping while boxes are unchecked, and the apply-loop treats un-ticked tasks as an unfinished iteration)."
     - "If `wc -l targets.txt > 10`, Task 1.1 MUST pilot the `ast-grep` pattern on 3–5 files (one negative must-not-match control), then run `ast-grep --rewrite`; remaining files from `comm -23` are batched by module/directory."
     - "For medium and large tasks, append the 5-column Coverage Map & Verification Receipt table (REQ-ID | Code File | Test / Proof | Assurance | Not checked / Assumption) at the end."
+    - "task-state cycle (guide/05a Step 8, item 4a): after verdict=READY freeze task classes with `ovd-validate-review.mjs --lock-classes` (stage the snapshot); tick a checkbox only after recording its receipt with `ovd-receipts.mjs --record` (docs class exempt); strict `--task-state` at the stop-gate requires ready:true — intermediate commits use pre-commit's soft `--allow-open`."
     - "Within a task, identical read-only checks SHOULD run as one batch script instead of separate tool calls (see AGENTS.md rule 8)."
 
 operations:

@@ -1,6 +1,27 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { lockClasses } from './ovd-task-classes.mjs';
+import { buildTaskState } from './ovd-receipts.mjs';
+
+// Флаги (контракт — guide/05a, Шаг 8, п. 13):
+//   --task-state    после проверки review.xml/specs собирает JSON task-state в stdout;
+//                   exit 0 только при ready:true (open пуст + целостность чиста) — строгий финальный гейт;
+//   --allow-open    только с --task-state: непустой open допускается (промежуточные коммиты/индикатор),
+//                   exit 0 при чистой целостности;
+//   --lock-classes  единственная пишущая команда: замораживает .task-classes.json (P5);
+//   --verify-ci     разрешает gh run view для run_id квитанций (P8); вне флага gh не вызывается.
+// Без флагов поведение идентично прежнему (read-only валидатор review.xml/specs/Impact Map).
+const argv = process.argv.slice(2);
+const TASK_STATE = argv.includes('--task-state');
+const ALLOW_OPEN = argv.includes('--allow-open');
+const LOCK_CLASSES = argv.includes('--lock-classes');
+const VERIFY_CI = argv.includes('--verify-ci');
+if (ALLOW_OPEN && !TASK_STATE) {
+  console.error('FAIL: --allow-open is valid only with --task-state');
+  process.exit(1);
+}
 
 function listMarkdownFiles(dir) {
   const out = [];
@@ -80,6 +101,13 @@ if ((topLevel && topLevel !== cwdReal) || (!fs.existsSync('openspec') && !fs.exi
   // вложенный клон из подкаталога: относительные пути (openspec/changes, XSD) молча разошлись бы
   console.error('FAIL: run ovd-validate-review.mjs from the repository root');
   process.exit(1);
+}
+
+// Контракт каркаса — запуск из корня проекта, где лежит scripts/ovd/hooks/ovd-review.xsd;
+// если относительно cwd файла нет, берём соседний с модулем путь (копии хуков вне дерева).
+function resolveXsd() {
+  if (fs.existsSync('scripts/ovd/hooks/ovd-review.xsd')) return 'scripts/ovd/hooks/ovd-review.xsd';
+  return path.join(path.dirname(fileURLToPath(import.meta.url)), 'ovd-review.xsd');
 }
 
 const changesDir = 'openspec/changes';
@@ -175,7 +203,7 @@ if (explicitChange) {
       if (!isNonCodeFile(f)) hasBranchCode = true;
     }
     if (hasBranchCode) {
-      // тот же контракт, что блок 1 pre-commit: код ветки обязан быть отнесён к change
+      // CI-режим: код ветки обязан быть отнесён к change (индекс пуст, смотрим дифф ветки)
       if (activeChanges.length === 1) targetChanges = [activeChanges[0]];
       else {
         console.error(`FAIL: CI branch diff contains code with ${activeChanges.length} active changes (${activeChanges.join(', ')}). Set OPENSPEC_CHANGE=<id>.`);
@@ -185,6 +213,23 @@ if (explicitChange) {
       targetChanges = activeChanges.filter(id => touched.has(id));
     }
   }
+}
+
+// --lock-classes: явная команда заморозки, не часть валидации (см. P5 в guide/05a).
+// В task/lock-режимах без staged-кода (stop-gate, apply-loop, ручной запуск) целевой change —
+// единственный активный: прежний staged-driven выбор здесь дал бы пустой набор и молчаливый no-op.
+if ((TASK_STATE || LOCK_CLASSES) && targetChanges.length === 0 && activeChanges.length === 1) {
+  targetChanges = [activeChanges[0]];
+}
+if (LOCK_CLASSES) {
+  if (targetChanges.length !== 1) {
+    console.error('FAIL [lock-classes]: ровно один change (OPENSPEC_CHANGE=<id>) — multiple or none active');
+    process.exit(1);
+  }
+  const snap = lockClasses(path.join(changesDir, targetChanges[0]));
+  if (!snap) process.exit(1);
+  console.log(JSON.stringify(snap, null, 2));
+  process.exit(0);
 }
 
 for (const entry of targetChanges) {
@@ -318,7 +363,7 @@ for (const entry of targetChanges) {
   if (!fs.existsSync(reviewPath)) continue;
 
   try {
-    execFileSync('xmllint', ['--noout', '--schema', 'scripts/ovd/hooks/ovd-review.xsd', reviewPath], { stdio: 'inherit' });
+    execFileSync('xmllint', ['--noout', '--schema', resolveXsd(), reviewPath], { stdio: 'inherit' });
   } catch (e) {
     const notFound = e.code === 'ENOENT' || /not recognized|не является/i.test(String(e.stderr || e.message));
     if (notFound) {
@@ -464,4 +509,22 @@ for (const entry of targetChanges) {
       }
     }
   }
+}
+
+// --task-state: сборка после успешной review-валидации (FAIL выше уже привёл к выходу).
+// Контракт JSON — guide/05a Шаг 8 п. 13; все массивы ошибок — объекты {task, reason, ...}.
+if (TASK_STATE) {
+  if (targetChanges.length !== 1) {
+    console.error('FAIL [task-state]: ровно один change (OPENSPEC_CHANGE=<id>)');
+    process.exit(1);
+  }
+  const state = buildTaskState(path.join(changesDir, targetChanges[0]), { verifyCi: VERIFY_CI });
+  console.log(JSON.stringify(state, null, 2));
+  const integrityClean =
+    state.missing_receipt.length === 0 && state.stale.length === 0 &&
+    state.broken_refs.length === 0 && state.reclassified.length === 0 &&
+    state.recount_diff.length === 0 && state.gate.length === 0 &&
+    state.audit_mismatch.length === 0;
+  if (ALLOW_OPEN) process.exit(integrityClean ? 0 : 1);
+  process.exit(integrityClean && state.open.length === 0 ? 0 : 1);
 }

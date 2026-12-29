@@ -2,7 +2,7 @@
 
 ← [Содержание](../README.md#содержание) · [Раздел 5b (браунфилд)](05b_vnedrenie_brownfield.md)
 
-OpenSpec 2.4.1 не имеет команды «сделай фичу целиком»: каждый шаг цикла — отдельный навык (skill), который агент читает и исполняет в чате IDE/CLI. Вызывается он slash-командой, активный change передаётся именем: `/openspec-apply-change <id>`. В апстриме цикл — пять шагов (`explore → propose → правка плана → apply → archive`) [[1](08_istochniki.md#src-1)]: обязательной проверки между `apply` и `archive` в нём нет — `verify` существует optional-навыком вне цепи [[2](08_istochniki.md#src-2)], поэтому у каркаса между ними стоят обязательная верификация реализации и гейт коммита, а до `apply` — ревью плана (verdict в `review.xml`, блокируется на коммите) — всего этого в апстриме нет вовсе.
+OpenSpec 2.4.1 не имеет команды «сделай фичу целиком»: каждый шаг цикла — отдельный навык (skill), который агент читает и исполняет в чате IDE/CLI. Вызывается он slash-командой, активный change передаётся именем: `/openspec-apply-change <id>`. В апстриме цикл — пять шагов (`explore → propose → правка плана → apply → archive`) [[1](08_istochniki.md#src-1)]: обязательной проверки между `apply` и `archive` в нём нет — `verify` существует optional-навыком вне цепи [[2](08_istochniki.md#src-2)], поэтому у каркаса между ними стоят обязательная верификация реализации и Stop-гейт агента, а до `apply` — ревью плана (verdict в `review.xml`, блокируется Stop-хуком и стадиями конвейера) — всего этого в апстриме нет вовсе.
 
 Дальше по этому разделу: [6.0](#60-как-пользоваться-маршрут-команды-и-общие-правила) — как выбрать маршрут и какие правила действуют всегда, [6.1](#61-реализация-небольшой-задачи-12-файла), [6.2](#62-реализация-средней-задачи-3-модуля), [6.3](#63-реализация-крупной-задачи-эпик) — готовые последовательности команд по размеру задачи.
 
@@ -10,8 +10,8 @@ OpenSpec 2.4.1 не имеет команды «сделай фичу целик
 
 | Что за задача | Маршрут |
 | :--- | :--- |
-| 1–2 файла, публичный контракт не меняется | [6.1](#61-реализация-небольшой-задачи-12-файла) — шесть команд, первую можно пропустить |
-| 3+ модуля, меняется публичный контракт, непонятные edge-кейсы или нужна миграция | [6.2](#62-реализация-средней-задачи-3-модуля) — девять команд |
+| 1–2 файла, публичный контракт не меняется | [6.1](#61-реализация-небольшой-задачи-12-файла) — пять команд, первую можно пропустить |
+| 3+ модуля, меняется публичный контракт, непонятные edge-кейсы или нужна миграция | [6.2](#62-реализация-средней-задачи-3-модуля) — восемь команд |
 | Несколько независимых changes под одной целью (эпик) | [6.3](#63-реализация-крупной-задачи-эпик) — цикл 6.2 на каждого ребёнка плюс закрытие эпика |
 | Размер не определяется этими тремя строками | `/openspec` (роутер) или `/ovd-route-task`: спросят недостающее и поведут по нужному навыку |
 
@@ -52,15 +52,15 @@ OpenSpec 2.4.1 не имеет команды «сделай фичу целик
    * Влияние на маршрут: найдены потребители в других модулях — задача уходит из 6.1 в 6.2 (или 6.3), и только потом генерируется `tasks.md`.
    * Кто проверяет: полноту и трассировку (`update`/`migrate`-строки карты ↔ `tasks.md`) механически проверяет `ovd-validate-review.mjs` (guide/05a, Шаг 8).
    * Кто заполняет: агент по slash-команде (`/openspec-propose`, `/openspec-update-change`). Терминальный `openspec new change` и ручное редактирование `proposal.md`/`tasks.md` в рабочих сценариях не используются — это внутренности навыков (исключения: установка/инициализация и запуск скриптов гейтов, guide/05a, Шаги 1–2 и 8).
-3. **`verdict=READY` в `review.xml` — до apply.** На 6.2 и 6.3 ревью пишет независимый агент (`/ovd-goldfish-review`), а не автор плана; вы в это же время читаете план и правите его через `/openspec-update-change` (по одному артефакту за раз, каждую правку подтверждаете), после чего ревью повторяется. Обхода нет: `ovd-validate-review.mjs` блокирует коммит при `verdict != READY`. На 6.1 ревью выполняет автор плана, но та же механическая проверка (`xmllint` по `ovd-review.xsd` + валидатор) остаётся.
+3. **`verdict=READY` в `review.xml` — до apply.** На 6.2 и 6.3 ревью пишет независимый агент (`/ovd-goldfish-review`), а не автор плана; вы в это же время читаете план и правите его через `/openspec-update-change` (по одному артефакту за раз, каждую правку подтверждаете), после чего ревью повторяется. Обхода нет: `ovd-validate-review.mjs` при `verdict != READY` не отпускает Stop-хук и валит гейтовую стадию конвейера (индикаторный `pre-commit` лишь напомнит об этом в выводе). На 6.1 ревью выполняет автор плана, но та же механическая проверка (`xmllint` по `ovd-review.xsd` + валидатор) остаётся.
 4. **`apply` — в новой сессии**, где в контексте только `specs/`, `tasks.md` и код (апстрим рекомендует это [[1](08_istochniki.md#src-1)], правило 4 `AGENTS.md` делает обязательным). Единственное ослабление — маршрут 6.1: там apply идёт в той же сессии, что и propose.
-5. **Между реализацией и коммитом — две разные проверки.** Верификация (`/openspec-verify-change` + `/ovd-spec-completeness`; на маршруте 6.1 — только `/openspec-verify-change`, см. шаг 4 ниже) отвечает на вопрос «сделано ли то, что в плане»; ревью кода (`/open-code-review-delegate` + `security-audit diff-review`; на 6.1 — условно: `diff-review` только при затронутых границах доверия, без `ocr`, см. шаг 4 маршрута) — «нет ли дефектов и уязвимостей в дифе». Отчёты ничего не меняют; починка — `/ovd-fix-findings`, затем проверка повторяется. В базовом апстриме между `apply` и `archive` нет обязательной проверки — `verify` существует optional-навыком вне цепи [[2](08_istochniki.md#src-2)]; каркас делает верификацию обязательной стадией и добавляет ревью плана (verdict в `review.xml`, блокируется на коммите) и гейт коммита, которых в апстриме нет вовсе [[1](08_istochniki.md#src-1)].
-6. **Коммит — только через `pre-commit`**, `--no-verify` запрещён: покрытие `targets.txt`, `TYPECHECK_CMD`, `RESIDUAL_CMD`, тесты, AST-привязки, `review.xml`. Провал разбирается по внешнему сигналу (Self-Debug), шаг повторяется.
-7. **Архивация — последним шагом**, после зелёного коммита.
+5. **Между реализацией и коммитом — две разные проверки.** Верификация (`/openspec-verify-change` + `/ovd-spec-completeness`; на маршруте 6.1 — только `/openspec-verify-change`, см. шаг 4 ниже) отвечает на вопрос «сделано ли то, что в плане»; ревью кода (`/open-code-review-delegate` + `security-audit diff-review`; на 6.1 — условно: `diff-review` только при затронутых границах доверия, без `ocr`, см. шаг 4 маршрута) — «нет ли дефектов и уязвимостей в дифе». Отчёты ничего не меняют; починка — `/ovd-fix-findings`, затем проверка повторяется. В базовом апстриме между `apply` и `archive` нет обязательной проверки — `verify` существует optional-навыком вне цепи [[2](08_istochniki.md#src-2)]; каркас делает верификацию обязательной стадией и добавляет ревью плана (verdict в `review.xml`, блокируется Stop-хуком `ovd-stop-gate.sh` и гейтовыми стадиями конвейера), которых в апстриме нет вовсе [[1](08_istochniki.md#src-1)].
+6. **Коммит — вне контура воркфлоу.** Жёсткие проверки (`TYPECHECK_CMD`, `TEST_CMD`, `RESIDUAL_CMD`, `review.xml`) исполняет контур агента: Stop-хук `ovd-stop-gate.sh` не отпускает агента при красных гейтах, стадии B–D конвейера `/openspec-feature` блокируют прогон (guide/05a, Шаг 8; [Раздел 7](07_orkestraciya.md)). Git-хук `pre-commit` — только индикатор: печатает `NOTE [pre-commit]` о незавершённом цикле и **всегда** `exit 0`; покрытие `targets.txt`, тесты и тайпчек он не исполняет.
+7. **Архивация — последним шагом**, после коммита (коммит — действие человека после зелёного контура).
 
 Если в проекте подключены детерминированные SAST/SCA (Semgrep по локальным правилам, OSV-Scanner по зависимостям), их находки на правиле 5 идут тем же маршрутом `/ovd-fix-findings`, а любой код возврата кроме `0`/`1` считается ошибкой сканера (fail-closed). Подробности — [Раздел 4](04_bezopasnost.md).
 
-Как эти правила зашиты в OpenSpec (профили, форк схемы `intent-driven`, `config.yaml` с `context`/`rules`/`operations.*.guidance`, `lifecycle`-действия) и почему `lifecycle` остаётся подсказкой агенту, а блокирует именно `pre-commit`/CI, — описано в главе настройки: [guide/05a, «Механизмы кастомизации OpenSpec»](05a_vnedrenie_greenfield.md#механизмы-кастомизации-openspec).
+Как эти правила зашиты в OpenSpec (профили, форк схемы `intent-driven`, `config.yaml` с `context`/`rules`/`operations.*.guidance`, `lifecycle`-действия) и почему `lifecycle` остаётся подсказкой агенту, а блокируют Stop-хук и гейтовые стадии конвейера, — описано в главе настройки: [guide/05a, «Механизмы кастомизации OpenSpec»](05a_vnedrenie_greenfield.md#механизмы-кастомизации-openspec).
 
 #### 6.0.1. Массовые правки, `x-formal`, багфиксы
 
@@ -69,7 +69,7 @@ OpenSpec 2.4.1 не имеет команды «сделай фичу целик
 1. Пилот паттерна **без правок** на 3–5 репрезентативных файлах. Обязательно взять один негативный контроль — файл, где совпадений быть не должно: иначе не увидеть, что правило слишком общее.
 2. Массовая правка одним проходом: `ast-grep run --pattern "oldCall($A)" --rewrite "newCall($A)" -U -l <язык>` (без `run`/`-U` файлы не правятся — см. B.4 guide/05b).
 3. `TYPECHECK_CMD` и тесты.
-4. Вручную — только файлы из `targets.txt`, которые не изменились (каноническая нормализация как в `AGENTS.md` rule 5 / `pre-commit` / Шаге 8: CRLF-стриппинг, обрезка пробелов, удаление комментариев/пустых строк, `LC_ALL=C sort -u`, `core.quotePath=false`; база `$BASE` — из единого резолвера `BASE=$(bash scripts/ovd/hooks/ovd-resolve-base.sh <id>)`, тот же вызов, что в `pre-commit` п. 1b; здесь сравнение — рабочее дерево + untracked (что агент реально тронул локально), в `pre-commit` — индекс + коммиты ветки): `comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git -c core.quotePath=false diff --name-only "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard; } | LC_ALL=C sort -u)`.
+4. Вручную — только файлы из `targets.txt`, которые не изменились (каноническая нормализация как в `AGENTS.md` rule 5 / apply-loop: CRLF-стриппинг, обрезка пробелов, удаление комментариев/пустых строк, `LC_ALL=C sort -u`, `core.quotePath=false`; база `$BASE` — из единого резолвера `BASE=$(bash scripts/ovd/hooks/ovd-resolve-base.sh <id>)`, тот же вызов, что в apply-loop и стадии B конвейера; сравнение — рабочее дерево + untracked, тот же набор, что в coverage-гейте стадии B): `comm -23 <(sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' openspec/changes/<id>/targets.txt | grep -vE '^(#|$)' | LC_ALL=C sort -u) <({ git -c core.quotePath=false diff --name-only "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard; } | LC_ALL=C sort -u)`.
 
 Пилот ловит два типовых отказа сгенерированных правил — битый YAML и слишком широкий паттерн; типы и тесты после rewrite ловят некорректные правки. Проверка после правки обязательна, потому что «паттерн применился» не значит «паттерн применился верно»: Exact Match даже у сильной модели 49–67% [[62](08_istochniki.md#src-62)]. Экономия токенов у алгебраических AST-правок кратная (~3–11% размера кодовой базы против медианных 54–562% у текстовых правок в том же замере), но проверена пока только на одиночной синтетической задаче переименования [[63](08_istochniki.md#src-63)] — отсюда проверка результата, а не доверие к полноте правки.
 
@@ -98,8 +98,8 @@ OpenSpec 2.4.1 не имеет команды «сделай фичу целик
 2 /openspec-propose small-tweak        → план: targets.txt + артефакты в openspec/changes/small-tweak/
 3 /openspec-apply-change small-tweak   → код по tasks.md
 4 /openspec-verify-change small-tweak  → отчёт; находки → /ovd-fix-findings → шаг 4
-5 git commit (через pre-commit гейты)  → блокировка при провале; фикс → шаг 5
-6 /openspec-archive-change small-tweak → sync спеков + перенос в archive/
+5 /openspec-archive-change small-tweak → sync спеков + перенос в archive/
+   (коммит — между шагами 4 и 5, вне гейт-контура: см. примечание после шага 4)
 ```
 
 **Шаг 1. Исследование — только если задача неясна.** `/openspec-explore small-tweak`: агент читает затронутые места через LSP, задаёт вопросы, сравнивает варианты; код и артефакты не трогает. Пропускается, когда вы уже знаете, что править: апстрим разделяет эти два входа — «Coming from explore, it's already running. Starting cold, when the change is clear in your head, ask directly» [[1](08_istochniki.md#src-1)]. Если непонятно, затронет ли правка публичный контракт, — это уже не 6.1, а 6.2.
@@ -129,35 +129,28 @@ OpenSpec 2.4.1 не имеет команды «сделай фичу целик
 | затронуты границы доверия | дополнительно `security-audit` в режиме `diff-review` |
 | подключены Semgrep/OSV-Scanner | прогон по изменённым файлам/зависимостям (`semgrep scan --config .semgrep/ --error ...`, `osv-scanner scan source ...`); находки → `/ovd-fix-findings`; `exit != 0/1` — ошибка сканера ([Раздел 4](04_bezopasnost.md)) |
 
-**Шаг 5. Коммит.** Сверьте `git status --short` со списком файлов из `tasks.md`, затем:
+**Коммит — между шагами 4 и 5, вне маршрута.** Сверьте `git status --short` со списком файлов из `tasks.md` и коммитьте как обычно. Индикаторный `pre-commit` при незакрытом воркфлоу напечатает `NOTE [pre-commit] …` и всё равно пропустит коммит (`exit 0`): провал шагов 3–4 (красные тесты, `verdict != READY`) чинится в том же шаге маршрута, а не на коммите.
 
-```bash
-OPENSPEC_CHANGE=small-tweak TEST_CMD="npm test" git commit -m "feat: small tweak"
-```
-
-Если гейт заблокировал — `--no-verify` запрещён: агент читает внешний сигнал (`test-trace.jsonl`, `ovd-validate-review.mjs`, `ovd-check-ast-rules.mjs`), делает Self-Debug, исправляет и **повторяет шаг 5**.
-
-**Шаг 6. Архивация.** `/openspec-archive-change small-tweak`: навык сверит незакрытые задачи, синхронизирует дельты в `openspec/specs/` и перенесёт папку в `openspec/changes/archive/YYYY-MM-DD-small-tweak/`. Прямой CLI `openspec archive small-tweak` допустим (merge — maintenance mode). Обход `--skip-specs --no-validate` нужен только наследственным свободным REQ-спекам без `#### Scenario:` (примечание к Шагу 4.1 в guide/05a).
+**Шаг 5. Архивация.** `/openspec-archive-change small-tweak`: навык сверит незакрытые задачи, синхронизирует дельты в `openspec/specs/` и перенесёт папку в `openspec/changes/archive/YYYY-MM-DD-small-tweak/`. Прямой CLI `openspec archive small-tweak` допустим (merge — maintenance mode). Обход `--skip-specs --no-validate` нужен только наследственным свободным REQ-спекам без `#### Scenario:` (примечание к Шагу 4.1 в guide/05a).
 
 ### 6.2. Реализация средней задачи (3+ модуля)
 
 Держите `specs/` краткими и проверяемыми: длинные сгенерированные спецификации становятся узким местом при ревью человеком [[29](08_istochniki.md#src-29)].
 
-Порядок жёсткий: **1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9**; назад идут только петли, указанные в последней колонке. Каждая строка — один вызов (или группа вызовов, выполняемых подряд); номера шагов совпадают с подрасписками ниже и с отсылками других глав («цикл 6.2, шаги 1–8» в 6.3, «шаг 3» в 5b, «шаг 6» в про `x-formal`).
+Порядок жёсткий: **1 → 2 → 3 → 4 → 5 → 6 → 7 → 8**; назад идут только петли, указанные в последней колонке. Каждая строка — один вызов (или группа вызовов, выполняемых подряд); номера шагов совпадают с подрасписками ниже и с отсылками других глав («цикл 6.2, шаги 1–7» в 6.3, «шаг 3» в 5b, «шаг 6» в про `x-formal`). Коммит — вне последовательности, между шагами 7 и 8.
 
 | № | Что запустить (по порядку) | Что должно получиться (критерий «идём дальше») | Если нет — куда |
 | :-- | :--- | :--- | :--- |
 | 1 | `/openspec-explore <тема>` (при 3+ модулях — параллельные read-only субагенты с профилем `ro-research`) | Карта затронутых модулей и контрактов; код не изменён | → 2 |
 | 2 | `/ovd-clarify` (схема `intent-driven`) | Навык сам создал change (`openspec new change`), записан `openspec/changes/<id>/targets.txt`; ваши ответы (`1a 2c 5b`) внесены в `proposal.md`/`specs/` | → 3 |
 | 3 | `/openspec-propose <id>` | `proposal.md`, `specs/**/*.md`, `design.md` (для средней задачи обязателен); появились **черновой** `tasks.md` и placeholder `review.xml` с `NEEDS_REVISION`; `targets.txt` не перезаписан | → 4 |
-| 4 | `/ovd-goldfish-review` (предусловие: `targets.txt` зафиксирован в git — `/ovd-clarify` сам стейджит его; коммит — на ваше усмотрение моментом, вне последовательности маршрута) | `review.xml` валиден по XSD и `verdict=READY`; после READY агент финализировал `tasks.md` (Coverage Map) | `NEEDS_REVISION` → `/openspec-update-change <id>` («Fix findings from review.xml») → **повтор 4** |
+| 4 | `/ovd-goldfish-review` (предусловие: `targets.txt` зафиксирован в git — `/ovd-clarify` сам стейджит его, setup-стадия конвейера проверяет, что он отслеживается) | `review.xml` валиден по XSD и `verdict=READY`; после READY агент финализировал `tasks.md` (Coverage Map) | `NEEDS_REVISION` → `/openspec-update-change <id>` («Fix findings from review.xml») → **повтор 4** |
 | 5 | **Новая чистая сессия** → `/openspec-apply-change <id>` | Все чекбоксы `tasks.md` закрыты `- [x]`; неучтённых файлов нет | `SCOPE_DRIFT` → `/openspec-update-change <id>` → goldfish до READY → **4 → повтор 5** |
 | 6 | `/openspec-verify-change <id>`, затем `/ovd-spec-completeness`; при `x-formal != none` — ещё `/qa-check lean` | Ни находок `[FIX_NOW]`, ни `[SPEC_CONFLICT]` | находки → `/ovd-fix-findings <id>` → **повтор 6**; `[SPEC_CONFLICT]` → **шаг 4** |
 | 7 | `/open-code-review-delegate`, затем `security-audit` в режиме `diff-review` против `main` с `--baseline` (отчёты Semgrep/OSV из `.tmp/` — вход этого же шага) | Нет блокирующих находок (`critical\|high` при `confidence: high`); гейт `exit 0` | находки → `/ovd-fix-findings` → перепрогон `ovd-run-tests-with-trace.mjs` → **повтор 7**; `exit 2` = «ревью не выполнено» → **перезапуск 7** (это не фикс) |
-| 8 | `OPENSPEC_CHANGE=<id> TEST_CMD="npm test" git commit -m "feat(…): …"` | `pre-commit` прошёл (`exit 0`) | `FAIL` → Self-Debug по внешнему сигналу → **повтор 8** (`--no-verify` запрещён) |
-| 9 | `/openspec-archive-change <id>` (всегда вручную) | Дельты смержены в `openspec/specs/`; каталог перенесён в `archive/YYYY-MM-DD-<id>/` | — |
+| 8 | `/openspec-archive-change <id>` (всегда вручную) | Дельты смержены в `openspec/specs/`; каталог перенесён в `archive/YYYY-MM-DD-<id>/` | — |
 
-> **Автономный режим ([Раздел 7](07_orkestraciya.md)).** Шаги 4–8 выполняет конвейер `/openspec-feature <id>` (workflow Qwen Code): вы вручную проходите шаги 1–3 — и до запуска конвейера убедитесь, что `targets.txt` зафиксирован в git (стейдж у `/ovd-clarify` уже есть; стадия setup вернёт `BLOCKED`, если гейт не найдёт его в диффе/индексе), — затем одна команда запускает review-gate → apply → verify → ревью кода → commit с петлями по внешним гейтам и останавливается перед архивацией. Шаг 9 всегда ваш. Ниже шаги 4–8 описаны так, как их выполняет конвейер; этот же текст служит маршрутом для ручного прогона и для клиентов без Workflow tool.
+> **Автономный режим ([Раздел 7](07_orkestraciya.md)).** Шаги 4–7 выполняет конвейер `/openspec-feature <id>` (workflow Qwen Code): вы вручную проходите шаги 1–3 — и до запуска конвейера убедитесь, что `targets.txt` зафиксирован в git (стейдж у `/ovd-clarify` уже есть; стадия setup вернёт `BLOCKED`, если гейт не найдёт его в диффе/индексе), — затем одна команда запускает review-gate → apply → verify → ревью кода с петлями по внешним гейтам и останавливается перед коммитом и архивацией. Коммит (между шагами 7 и 8) и шаг 8 всегда ваши. Ниже шаги 4–7 описаны так, как их выполняет конвейер; этот же текст служит маршрутом для ручного прогона и для клиентов без Workflow tool.
 
 **Шаг 1. Исследование.** `/openspec-explore <тема>` — агент изучает затронутые модули через LSP. При 3+ модулях делает это параллельными read-only субагентами с профилем `ro-research` ([Раздел 7.1](07_orkestraciya.md#71-подготовка-субагенты-разрешения-workspace)) — это экономия токенов на общем префиксе промпта, вас не касается.
 
@@ -170,9 +163,9 @@ OPENSPEC_CHANGE=small-tweak TEST_CMD="npm test" git commit -m "feat: small tweak
 * `design.md` — для средней задачи критерий создания условного артефакта («кросс-модульная правка 3+») выполнен, поэтому он создаётся: решения с альтернативами, риски в формате `[Risk] -> Mitigation`, план миграции. При `x-formal: breeze` обязательны разделы `Proof Strategy`, `Trusted Boundary (TCB)`, `Explicitly Not Promised`;
 * существующий `targets.txt` не перезаписывается (это не артефакт схемы).
 
-Штатный propose пишет весь transitive closure `requires` за один проход, поэтому сразу появятся **черновой** `tasks.md` и placeholder `review.xml` с `NEEDS_REVISION` по шаблону. Это не нарушает правила схемы (`rules.tasks`): до `verdict=READY` черновик `tasks.md` не финализируется и не применяется, `verdict` до ревью не трогаем (коммит-гейт его и заблокирует), финализация чекбоксов и Coverage Map — после READY на шаге 4.
+Штатный propose пишет весь transitive closure `requires` за один проход, поэтому сразу появятся **черновой** `tasks.md` и placeholder `review.xml` с `NEEDS_REVISION` по шаблону. Это не нарушает правила схемы (`rules.tasks`): до `verdict=READY` черновик `tasks.md` не финализируется и не применяется, `verdict` до ревью не трогаем (Stop-гейт его не пропустит), финализация чекбоксов и Coverage Map — после READY на шаге 4.
 
-**Шаг 4. Независимое ревью плана.** Убедитесь, что `openspec/changes/<id>/targets.txt` зафиксирован в git (минимум — застейджен `/ovd-clarify`, а не лежит в `.tmp/`; гейт читает индекс и коммиты ветки) и полон по `rg -l` / `TYPECHECK_CMD`. Затем `/ovd-goldfish-review`: агент перечитывает `proposal.md`, `specs/`, `design.md` без истории диалога propose, сверяет символы и контракты через LSP и заполняет `review.xml` — покрытие каждого `REQ-XXX` и `verdict`.
+**Шаг 4. Независимое ревью плана.** Убедитесь, что `openspec/changes/<id>/targets.txt` зафиксирован в git (минимум — застейджен `/ovd-clarify`, а не лежит в `.tmp/`; coverage-гейт стадии B читает рабочее дерево от `BASE`) и полон по `rg -l` / `TYPECHECK_CMD`. Затем `/ovd-goldfish-review`: агент перечитывает `proposal.md`, `specs/`, `design.md` без истории диалога propose, сверяет символы и контракты через LSP и заполняет `review.xml` — покрытие каждого `REQ-XXX` и `verdict`.
 
 * **Где вызывать — не в том чате, где был propose.** Смысл шага (Goldfish Gate, правило 4 `AGENTS.md`) — перечитать артефакты **без истории** их написания: автор знает неформальные решения из переписки и «достраивает» пробелы в голове — `review.xml` выйдет `READY`, а `specs/` останутся не самодостаточными, и шаг 5 в чистой сессии упрётся в `[SPEC_CONFLICT]`/`SCOPE_DRIFT`.
 * Что вызывать (три режима, по убыванию изоляции):
@@ -181,9 +174,9 @@ OPENSPEC_CHANGE=small-tweak TEST_CMD="npm test" git commit -m "feat: small tweak
   3. **Текущий чат (живой прогон = навык)** — допустимый fallback: изоляция держится только на инструкции навыка «ignore prior conversation history», предвзятость она не устраняет. Разрешён без смены сессии лишь на маршруте 6.1 (оговорка правила 4), где автор сам заполняет `review.xml`; механический гейт (`xmllint` + `ovd-validate-review.mjs`) обязателен во всех трёх режимах.
 * `/ovd-blind-regeneration` — не замена, а ужесточение **после** goldfish, только для сложных API. Проверяет самодостаточность спеков (можно ли реализовать в новой сессии, не додумывая контракты), дописывает пробелы как `<finding>` в тот же `review.xml` → goldfish-цикл повторяется.
 * `verdict=NEEDS_REVISION` → `/openspec-update-change <id>` с текстом «Fix findings from review.xml» (агент правит `proposal.md`, `specs/`, `design.md`, каждую правку подтверждает) → **повторить шаг 4**. Цикл до `READY`.
-* После `READY` агент формирует `tasks.md` с 5-колоночной таблицей «Coverage Map & Verification Receipt»: `REQ-ID | Code File | Test / Proof | Assurance | Not checked / Assumption`.
+* После `READY` агент формирует `tasks.md` с 5-колоночной таблицей «Coverage Map & Verification Receipt»: `REQ-ID | Code File | Test / Proof | Assurance | Not checked / Assumption`. Затем замораживает классы задач: `OPENSPEC_CHANGE=<id> node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes` и `git add openspec/changes/<id>/.task-classes.json` (guide/05a, Шаг 8, п. 4a).
 
-**Шаг 5. Код в чистой сессии.** Откройте **новую чистую сессию** и наберите `/openspec-apply-change <id>`: в контексте должны быть только `specs/`, `tasks.md` и код. Агент идёт по чекбоксам: перед критичным модулем читает только нужный домен `codeguard`; при падении тестов — Self-Debug по `test-trace.jsonl`/LSP; если задача — исправление бага, первый чекбокс — падающий fail-to-pass регресс до правки; при изменении сигнатур правит `openspec/ast-rules/*.yml`; `- [x]` ставит только после сверки каждого связанного REQ с реальным кодом.
+**Шаг 5. Код в чистой сессии.** Откройте **новую чистую сессию** и наберите `/openspec-apply-change <id>`: в контексте должны быть только `specs/`, `tasks.md` и код. Агент идёт по чекбоксам: перед критичным модулем читает только нужный домен `codeguard`; при падении тестов — Self-Debug по `test-trace.jsonl`/LSP; если задача — исправление бага, первый чекбокс — падающий fail-to-pass регресс до правки; при изменении сигнатур правит `openspec/ast-rules/*.yml`; `- [x]` ставит только после сверки каждого связанного REQ с реальным кодом **и** записи квитанции `node scripts/ovd/hooks/ovd-receipts.mjs --change <id> --task <id> --record --command '<argv>'` (для задач класса `docs` квитанция не нужна).
 
 **Circuit Breaker** (правило 10 `AGENTS.md`). На первом же неучтённом потребителе изменённого контракта — файле, которого нет ни в `Impact Map` `proposal.md`, ни в `specs/`, ни в `tasks.md` — агент немедленно останавливает apply, не правит неучтённые файлы и не расширяет план на ходу. Дальше: `/openspec-update-change <id>` (полная пересборка `Impact Map`) → `/ovd-goldfish-review` до нового `verdict=READY` → **шаг 5**. В конвейере `/openspec-feature` та же остановка приходит как `status: SCOPE_DRIFT` в вердикте агента, итог прогона — `BLOCKED` с подсказкой; в fallback-цикле `ovd-run-apply-loop.sh` ([Раздел 7.4](07_orkestraciya.md#74-фолбэк-контур-goal-stop-хук-headless-ci)) — маркером `SCOPE_DRIFT:` и кодом выхода `2`.
 
@@ -198,22 +191,16 @@ OPENSPEC_CHANGE=small-tweak TEST_CMD="npm test" git commit -m "feat: small tweak
 
 Находки → `/ovd-fix-findings` (Self-Debug по строке и вектору атаки; приоритет — `severity: critical|high` при `confidence: high`; при `change: exposed|reopened` сверяться с baseline) → перепрогон `ovd-run-tests-with-trace.mjs` → **повтор шага 7** до чистого. Коды выхода гейта — по контракту guide/05a, Шаг 8, п. 13 «Контракты вывода»: в частности, `exit 2` у `security-audit` означает «ревью не выполнено» — это перезапуск шага, а не фикс.
 
-**Шаг 8. Коммит.** Сверка `git status --short` ↔ файлы из `tasks.md`, затем:
+**Коммит — между шагами 7 и 8, вне маршрута.** Сверка `git status --short` ↔ файлы из `tasks.md`, затем обычный `git commit` (например, `OPENSPEC_CHANGE=add-oauth2 git commit -m "feat(auth): add OAuth2"`). Он не является гейтом: индикаторный `pre-commit` при незакрытом воркфлоу напечатает `NOTE [pre-commit] …` и пропустит коммит (`exit 0`). Все блокирующие проверки уже выполнены контуром — Stop-хук не отпускал агента при красных гейтах, стадии B–D конвейера — свой сигнал готовности; коммитьте только после зелёного шага 7.
 
-```bash
-OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OAuth2"
-```
-
-Провал `pre-commit` — разбор по внешнему сигналу, Self-Debug, повтор шага 8 (`--no-verify` запрещён).
-
-**Шаг 9. Архивация.** `/openspec-archive-change add-oauth2`: навык синхронизирует дельты `specs/` в `openspec/specs/` и перенесёт change в `archive/YYYY-MM-DD-add-oauth2/`.
+**Шаг 8. Архивация.** `/openspec-archive-change add-oauth2`: навык синхронизирует дельты `specs/` в `openspec/specs/` и перенесёт change в `archive/YYYY-MM-DD-add-oauth2/`.
 
 ### 6.3. Реализация крупной задачи (эпик)
 
 ```text
 1 /openspec-propose epic-billing        → proposal.md (границы) + design.md (архитектура эпика)
 2 декомпозиция: billing-db / billing-api / billing-webhooks, в каждом parent_epic: epic-billing
-3 каждый дочерний change = полный цикл 6.2, шаги 1–8 (без archive), параллельно в git worktree
+3 каждый дочерний change = цикл 6.2, шаги 1–7 + коммит (без archive), параллельно в git worktree
    локальный дефект                    → /ovd-fix-findings в воркере → повтор проверок воркера
    [SPEC_CONFLICT] между модулями      → пауза зависимых воркеров → шаг 4
 4 /openspec-update-change (эпик + затронутые дети) → /ovd-goldfish-review до READY → возврат шага 3
@@ -226,7 +213,7 @@ OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OA
 
 **Шаг 2. Декомпозиция.** Дочерние changes (`billing-db`, `billing-api`, `billing-webhooks`) создаёт агент по чату: для каждого — `/openspec-propose <child-id>` со схемой дочернего сценария, либо `/openspec-new-change <child-id>` из optional-наборов (`new` включается в интерактивном меню `openspec config profile`; выбор не-core набора сохраняется на машине как профиль `custom`, навыки синхронизируются в проект через `openspec update` — guide/05a, Шаг 2 [[8](08_istochniki.md#src-8)]). Это один и тот же механизм: навыки внутри вызывают CLI. В `proposal.md` каждого ребёнка — `parent_epic: epic-billing`; гейт `ovd-validate-review.mjs` проверяет, что родитель существует.
 
-**Шаг 3. Исполнение дочерних changes.** Каждый ребёнок проходит **цикл 6.2, шаги 1–8** — до коммита включительно, но **без его шага 9 (архивации)**: архивация детей выполняется один раз на шаге 7 через `/openspec-bulk-archive-change`. Отдельный `/openspec-archive-change` на ребёнка не запускают — change уже будет в `archive/`, а датировка и oldest-first сверка bulk-архивации смешаются. Цикл ребёнка включает `codeguard` и `security-audit diff-review` — на диф каждого ребёнка против merge-base (шаг 7 маршрута 6.2).
+**Шаг 3. Исполнение дочерних changes.** Каждый ребёнок проходит **цикл 6.2, шаги 1–7** — до коммита в своей ветке включительно, но **без его шага 8 (архивации)**: архивация детей выполняется один раз на шаге 7 через `/openspec-bulk-archive-change`. Отдельный `/openspec-archive-change` на ребёнка не запускают — change уже будет в `archive/`, а датировка и oldest-first сверка bulk-архивации смешаются. Цикл ребёнка включает `codeguard` и `security-audit diff-review` — на диф каждого ребёнка против merge-base (шаг 7 маршрута 6.2).
 
 * Параллельность: отдельный `git worktree` на ребёнка + вложенный `/openspec-feature` ([Раздел 7.5](07_orkestraciya.md#75-эпик-параллельные-автономные-дети)). Альтернативы — субагенты, **Agent Team** (`/coordinate`, экспериментально, за флагом `experimental.agentTeam` [[12](08_istochniki.md#src-12)]) или **Agent Board** (экспериментально, в части сборок отсутствует — проверяйте наличие `qwen board --help` [[13](08_istochniki.md#src-13)]). Пишущему агенту — только свой worktree.
 * Локальный дефект `[FIX_NOW]` в ребёнке: воркер сам чинит через `/ovd-fix-findings` с `OPENSPEC_CHANGE=<child-id>` и перепрогоняет свои проверки; эпик этого не замечает.
@@ -238,10 +225,10 @@ OPENSPEC_CHANGE=add-oauth2 TEST_CMD="npm test" git commit -m "feat(auth): add OA
 
 | Эпик | Требуется `verdict=READY`? |
 | :--- | :--- |
-| есть дельты спеков | да: merge-коммит под `OPENSPEC_CHANGE=<эпик>` блокируется при `verdict != READY` (propose оставляет `NEEDS_REVISION`-плейсхолдер) |
+| есть дельты спеков | да: merge-коммит под `OPENSPEC_CHANGE=<эпик>` делается только при `verdict = READY` (propose оставляет `NEEDS_REVISION`-плейсхолдер; индикаторный хук напечатает NOTE,  но механически не блокирует — контроль на человеке) |
 | `skip_specs: true` (нет дельт, только границы/декларации) | нет: валидатор пропускает проверку целиком |
 
-В `targets.txt` эпика допишите файлы детей: гейту это не обязательно (coverage проверяет включение `targets` ⊆ изменённое, обратное не блокируется), но нужно для трассировки слияния. Ветки детей сливает **только лидер/человек** (как в [Разделе 7.5](07_orkestraciya.md#75-эпик-параллельные-автономные-дети)): каждый ребёнок уже закоммичен в своём worktree на шаге 8 цикла 6.2 с `OPENSPEC_CHANGE=<child-id>`; слияние — `git merge --no-ff --no-commit <child>` + `git commit` под `OPENSPEC_CHANGE=<эпик>`. `git merge` без `--no-commit` вызывает `pre-merge-commit` — в каркасе такого хука нет, поэтому слияние прошло бы мимо гейтов. Отдельный `git commit` вызывает `pre-commit` как на обычном коммите.
+В `targets.txt` эпика допишите файлы детей: coverage-гейту стадии B это не обязательно (он проверяет включение `targets` ⊆ изменённое, обратное не блокируется), но нужно для трассировки слияния. Ветки детей сливает **только лидер/человек** (как в [Разделе 7.5](07_orkestraciya.md#75-эпик-параллельные-автономные-дети)): каждый ребёнок уже закоммичен в своём worktree после шага 7 цикла 6.2 с `OPENSPEC_CHANGE=<child-id>`; слияние — `git merge --no-ff --no-commit <child>` + `git commit` под `OPENSPEC_CHANGE=<эпик>`. `git merge` без `--no-commit` вызывает `pre-merge-commit` — в каркасе такого хука нет, а `pre-commit` индикаторный: слияние проходит механически без гейтов, поэтому сливайте только ветки после зелёного шага 7.
 
 **Шаг 6. Финальный аудит эпика.** На собранную ветку эпика запускается инкрементальный `security-audit unit-review` с `--baseline --stale-only` (перечитывает только изменившееся — по оценке автора навыка примерно пятая часть стоимости полного аудита [[23](08_istochniki.md#src-23)]; сам инструмент — [[22](08_istochniki.md#src-22)]). Ищем межмодульные уязвимости (`cross-unit` — по копии блога [[23](08_istochniki.md#src-23)]; `entry-point` — по README апстрима [[22](08_istochniki.md#src-22)], офлайн-снапшота самого навыка в репозитории нет), которых не видит пофайловое ревью детей.
 

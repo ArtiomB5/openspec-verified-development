@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Единый резолвер BASE/START_REF — нормативная цепочка приоритета живёт только здесь
-# (guide/05a, Шаг 8). Потребители: scripts/ovd/hooks/pre-commit (блок 1b),
-# scripts/ovd/ovd-run-apply-loop.sh (START_REF), .qwen/workflows/openspec-feature.js
-# (фаза B, --strict).
+# (guide/05a, Шаг 8). Потребители: scripts/ovd/ovd-run-apply-loop.sh (START_REF),
+# .qwen/workflows/openspec-feature.js (фаза B, --strict); индикаторный
+# git-хук pre-commit BASE не резолвит.
 # Использование (из корня репозитория):
 #   BASE="$(bash scripts/ovd/hooks/ovd-resolve-base.sh <change-id> [--strict])"
 #   - пустой <change-id> — пропустить шаг targets.txt (нет активного change);

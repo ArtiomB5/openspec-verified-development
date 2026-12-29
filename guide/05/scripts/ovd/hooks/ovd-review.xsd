@@ -27,6 +27,9 @@
     <xs:simpleContent>
       <xs:extension base="xs:string">
         <xs:attribute name="severity" type="SeverityType" use="required"/>
+        <!-- task-id: опциональная привязка finding к задаче tasks.md ("5.1.2") или REQ-ID.
+             Опционален, чтобы существующие review.xml без атрибута оставались валидными. -->
+        <xs:attribute name="task-id" type="xs:string" use="optional"/>
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>

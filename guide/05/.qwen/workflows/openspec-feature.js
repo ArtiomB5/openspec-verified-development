@@ -1,13 +1,12 @@
 export const meta = {
   name: 'openspec-feature',
-  description: 'Autonomous OpenSpec pipeline: review gate -> apply -> verify -> code review -> commit. Stops before archive.',
+  description: 'Autonomous OpenSpec pipeline: review gate -> apply -> verify -> code review. Stops before commit and archive.',
   phases: [
     { title: 'Setup', detail: 'pre-flight checks of the change artifacts' },
     { title: 'Review gate', detail: 'goldfish review loop until verdict=READY' },
     { title: 'Apply', detail: 'implement tasks.md; deterministic gates each iteration' },
     { title: 'Verify', detail: 'verify-change + spec-completeness loop' },
     { title: 'Code review', detail: 'ocr + security-audit diff-review loop' },
-    { title: 'Commit', detail: 'git commit through pre-commit' },
   ],
 }
 
@@ -27,11 +26,10 @@ const REVIEW_CAP = 3
 const APPLY_CAP = 5
 const VERIFY_CAP = 3
 const CODE_REVIEW_CAP = 3
-const COMMIT_CAP = 2
 
 const NEVER =
   'HARD BOUNDARIES (never violate): do NOT run /openspec-archive-change or `openspec archive`; ' +
-  'do NOT git push; do NOT use --no-verify; do NOT weaken or delete existing test assertions; ' +
+  'do NOT git push; do NOT git commit (the commit is a human step outside the pipeline; the pre-commit hook only informs); do NOT weaken or delete existing test assertions; ' +
   'do NOT modify any source or test file not listed in git-tracked ' + CH + '/targets.txt — if one is required, ' +
   'stop and report status SCOPE_DRIFT with the file path in detail; ' +
   'files under ' + CH + '/ (proposal.md, specs/, design.md, targets.txt, tasks.md) may be edited only when your task explicitly lists them.'
@@ -64,7 +62,7 @@ const setup = await agent(
   'Pre-flight for OpenSpec change "' + changeId + '". Run and transcribe exit codes verbatim: ' +
   '1) ls ' + CH + ' (proposal.md, specs/, targets.txt must exist); ' +
   '2) git ls-files --error-unmatch ' + CH + '/targets.txt (must be tracked) and git check-ignore -q ' + CH + '/targets.txt (must NOT be ignored); ' +
-  '3) openspec/project-checks.env exists and defines TEST_CMD and TYPECHECK_CMD (both are mandatory per the scaffold template; CI fails with FAIL [typecheck] without TYPECHECK_CMD); ' +
+  '3) openspec/project-checks.env exists and defines TEST_CMD and TYPECHECK_CMD (both are mandatory per the scaffold template; gate B of this pipeline fails with reason typecheck-unset without TYPECHECK_CMD); ' +
   '4) OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs (failure is acceptable only if review.xml is still the NEEDS_REVISION placeholder — say which). ' +
   'pass=true only when 1-3 hold. ' + NEVER,
   { ...RUN, label: 'setup', phase: 'Setup', schema: VERDICT },
@@ -109,7 +107,7 @@ for (let i = 1; i <= REVIEW_CAP + 1; i++) {
 }
 
 await agent(
-  'Verdict in ' + CH + '/review.xml is READY. Finalize ' + CH + '/tasks.md: every REQ-XXX in ' + CH + '/specs/ appears in the Coverage Map (REQ -> file -> test) and every targets.txt file is covered by a task. Do not start implementing. ' + NEVER,
+  'Verdict in ' + CH + '/review.xml is READY. Finalize ' + CH + '/tasks.md: every REQ-XXX in ' + CH + '/specs/ appears in the Coverage Map (REQ -> file -> test) and every targets.txt file is covered by a task. Then freeze the task classes: run OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes and git add ' + CH + '/.task-classes.json (P5 — the only writer of the snapshot; --task-state requires it). Do not start implementing. ' + NEVER,
   { ...RUN, label: 'tasks-finalize', phase: 'Review gate' },
 )
 
@@ -126,6 +124,7 @@ for (let i = 1; i <= APPLY_CAP; i++) {
     'On any test failure or compiler/LSP error apply Self-Debug: first explain in writing what the code does and why the external signal (test-trace.jsonl / LSP) indicates a bug, then apply the minimal fix. ' +
     'Batch homogeneous read-only checks into one script; write full dumps only to .tmp/. ' +
     'Tick "- [x]" only after cross-checking the linked REQ-XXX against real code. ' +
+    'After ticking, record the verification receipt: node scripts/ovd/hooks/ovd-receipts.mjs --change ' + changeId + ' --task <id> --record --command \'<argv, no shell metachars>\' (docs-class tasks need no receipt; receipts carry per-task inputs_hash — P6). ' +
     'If a required file is not in targets.txt, do NOT edit it — report status SCOPE_DRIFT with the path. ' + NEVER,
     { ...RUN, label: 'apply:' + i, phase: 'Apply', schema: VERDICT },
   )
@@ -134,9 +133,9 @@ for (let i = 1; i <= APPLY_CAP; i++) {
   }
   applyGate = await agent(
     'Gate check for change "' + changeId + '". Run in order, transcribe each exit code, fix nothing: ' +
-    '1) BASE="$(bash scripts/ovd/hooks/ovd-resolve-base.sh ' + changeId + ' --strict)" — if the resolver exits non-zero, step 1 FAILS with reason "no-base-ref"; the resolver is the single normative BASE chain (BASE_REF → commit before targets.txt, empty tree for its root commit → merge-base with main/master → HEAD with warning) shared with scripts/ovd/hooks/pre-commit / AGENTS rule 5, and --strict never returns HEAD as base (unlike the local fallback of the hook), since coverage against HEAD is blind: a merge-base equal to HEAD is no base; else comm -23 <(sed -e \'s/\\r$//\' -e \'s/^[[:space:]]*//\' -e \'s/[[:space:]]*$//\' ' + CH + '/targets.txt | grep -vE \'^(#|$)\' | LC_ALL=C sort -u) <({ git -c core.quotePath=false diff --name-only "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard; } | LC_ALL=C sort -u) — must be empty (working-tree set: at stage B nothing is staged yet, so this is deliberately broader than covered_files of the hook; the index variant is enforced at stage E via pre-commit); ' +
+    '1) BASE="$(bash scripts/ovd/hooks/ovd-resolve-base.sh ' + changeId + ' --strict)" — if the resolver exits non-zero, step 1 FAILS with reason "no-base-ref"; the resolver is the single normative BASE chain (BASE_REF → commit before targets.txt, empty tree for its root commit → merge-base with main/master → HEAD with warning) shared with scripts/ovd/ovd-run-apply-loop.sh / AGENTS rule 5, and --strict never returns HEAD as base (unlike the local fallback of the resolver), since coverage against HEAD is blind: a merge-base equal to HEAD is no base; else comm -23 <(sed -e \'s/\\r$//\' -e \'s/^[[:space:]]*//\' -e \'s/[[:space:]]*$//\' ' + CH + '/targets.txt | grep -vE \'^(#|$)\' | LC_ALL=C sort -u) <({ git -c core.quotePath=false diff --name-only "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard; } | LC_ALL=C sort -u) — must be empty (working-tree set: targets neither modified nor created since BASE are unaccounted; this is the normative coverage gate — the informational pre-commit hook never checks or blocks it); ' +
     '2) load the env once here for all env-backed gates (RESIDUAL_CMD/TYPECHECK_CMD/TEST_CMD come from openspec/project-checks.env): source scripts/ovd/hooks/ovd-load-env.sh; then RESIDUAL_CMD — if set, must find 0 matches (exit 1); ' +
-    '3) OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs; ' +
+    '3) OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs --task-state — strict mode: exit 0 only when open is empty AND integrity arrays (missing_receipt, stale, broken_refs, reclassified, recount_diff, gate, audit_mismatch) are empty; ' +
     '4) node scripts/ovd/hooks/ovd-check-ast-rules.mjs --strict (strict here on purpose: scripts/ovd/ovd-run-apply-loop.sh calls the same gate without the flag, so locally an unbound AST anchor only warns; this gate is where drift must block) ' +
     '5) TYPECHECK_CMD from openspec/project-checks.env — an unset value is itself a failure (reason typecheck-unset; CI treats it as FAIL [typecheck]); ' +
     '6) TEST_CMD (env already loaded at step 2) — node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs; ' +
@@ -205,34 +204,14 @@ for (let i = 1; i <= CODE_REVIEW_CAP; i++) {
   )
 }
 
-// --- Phase E: Commit ---
-let commit = null
-for (let i = 1; i <= COMMIT_CAP; i++) {
-  commit = await agent(
-    'Commit change "' + changeId + '": ' +
-    '1) git status --short and cross-check against ' + CH + '/tasks.md and targets.txt; ' +
-    '2) stage the change files and artifacts; ' +
-    '3) OPENSPEC_CHANGE=' + changeId + ' git commit -m "<conventional message derived from proposal.md>" (pre-commit runs the full gate suite). ' +
-    'If pre-commit fails: read the external signal (validator output / test-trace.jsonl) for diagnosis only — do NOT edit files (the commit-fix agent owns repairs in this stage), then report pass=false with the decisive failure lines. ' +
-    'pass=true only when the commit exists — paste git log -1 --oneline into detail. ' + NEVER,
-    { ...RUN, label: 'commit:' + i, phase: 'Commit', schema: VERDICT },
-  )
-  if (commit.pass) break
-  if (i === COMMIT_CAP) {
-    return { status: 'BLOCKED', stage: 'commit', reason: 'pre-commit still failing after ' + COMMIT_CAP + ' attempts', failures: commit.failures }
-  }
-  await agent(
-    'pre-commit failed for change "' + changeId + '". Failures: ' + commit.failures.join('; ') + '. ' +
-    'Apply Self-Debug (explain from the external signal first), fix minimally, then re-run the failing gate scripts and node scripts/ovd/hooks/ovd-run-tests-with-trace.mjs until green (TEST_CMD from openspec/project-checks.env — load it first: source scripts/ovd/hooks/ovd-load-env.sh). Do not commit. ' + NEVER,
-    { ...RUN, label: 'commit-fix:' + i, phase: 'Commit' },
-  )
-}
+// Commit вне конвейера: git-хук pre-commit только информирует (всегда exit 0),
+// жёсткий слой — стадии A-D и Stop-хук. Коммит и архивация — шаги человека.
 
 return {
   status: 'DONE',
-  stage: 'pre-archive',
+  stage: 'pre-commit',
   changeId: changeId,
   worktree: worktree || null,
-  evidence: commit ? commit.detail : '',
-  next: 'Human step: inspect the commit, then run /openspec-archive-change ' + changeId,
+  evidence: codeReview ? codeReview.detail : '',
+  next: 'Human steps: inspect the diff, git commit (the informational pre-commit hook may remind you about an unfinished workflow), then run /openspec-archive-change ' + changeId,
 }

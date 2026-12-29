@@ -1,0 +1,17 @@
+# Якорь проверки ссылок (P3): объявление метода ВНУТРИ класса.
+# Аст-греп-паттерн вида `ClassName.method` такое объявление НЕ находит (в классе
+# метод записан как голый method_definition внутри class_declaration), поэтому
+# reference-проверка опирается на структурные паттерны, а не на текстовые "Class.method".
+# Скопируйте и замените имена под проект; без pattern/rule файл в .yml класть нельзя —
+# ovd-check-ast-rules.mjs отклонит его как ast-grep error.
+id: reference-check-method-definition
+language: typescript
+severity: hint
+message: "Reference anchor: method_definition inside class_declaration"
+files:
+  - "src/**"
+rule:
+  kind: method_definition
+  inside:
+    kind: class_declaration
+    stopBy: end
