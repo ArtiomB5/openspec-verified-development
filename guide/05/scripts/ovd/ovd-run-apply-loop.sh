@@ -67,10 +67,39 @@ changed_files() {
 }
 remaining_targets() { comm -23 <(norm_lines < "$TARGETS_FILE") <(changed_files); }
 
+# Обратный coverage-гейт (Circuit Breaker, AGENTS rule 10) — механика, а не только промпт:
+# правка файлов вне targets.txt во время apply прерывает цикл с exit 2. Сравниваем
+# ПРИРАЩЕНИЕ относительно снимка, снятого до первой итерации, а не весь дифф ветки от
+# BASE: легаси-ветка с чужими коммитами после BASE иначе дала бы ложный дрейф (guide/05b).
+# Из каталога сравнения исключены артефакты самого change (чекбоксы, квитанции, снимок
+# классов) и привязки AST — их apply правит по штатным правилам 5 и 6.
+SCOPE_ALLOW='^openspec/changes/'"$CHANGE_ID"'/|^openspec/ast-rules/'
+SCOPE_BASE=".tmp/apply-scope-${CHANGE_ID}.base"
+scope_now() { changed_files | { grep -vE "$SCOPE_ALLOW" || true; }; }
+scope_snapshot() { scope_now > "$SCOPE_BASE"; TARGETS_HASH="$(git hash-object "$TARGETS_FILE")"; }
+drift_check() {
+  scope_now > ".tmp/apply-scope-${CHANGE_ID}.now"
+  # Разрешены: файлы из targets.txt (ради них apply и запущен) + всё, что было изменено
+  # ДО старта цикла (снимок scope_snapshot).
+  ALLOW_SET=".tmp/apply-scope-${CHANGE_ID}.allow"
+  { norm_lines < "$TARGETS_FILE"; cat "$SCOPE_BASE" 2>/dev/null; } | LC_ALL=C sort -u | grep -v '^$' > "$ALLOW_SET" || true
+  DRIFT=$(comm -13 "$ALLOW_SET" ".tmp/apply-scope-${CHANGE_ID}.now" | grep -v '^$' || true)
+  [ -z "$DRIFT" ] || { echo "SCOPE_DRIFT (mechanical): вне targets.txt изменены или созданы файлы:"; printf '%s\n' "$DRIFT" | sed -n '1,10p'; return 1; }
+  if [ "$(git hash-object "$TARGETS_FILE")" != "$TARGETS_HASH" ]; then
+    echo "SCOPE_DRIFT (mechanical): $TARGETS_FILE изменён во время apply — границы правки расширяют не в apply, а через /openspec-update-change + /ovd-goldfish-review."
+    return 1
+  fi
+  return 0
+}
+
 # AGENT_CMD разбивается по пробелам: аргументы с пробелами внутри кавычек
 # (например --system-prompt "Be terse") НЕ поддерживаются — передавайте их
 # через конфиг клиента или настройте правила разрешений заранее (см. Раздел 7.4 и источник 43)
 read -r -a AGENT_ARGV <<< "$AGENT_CMD"
+
+# Снимок области — ДО первой итерации: всё, что было изменено до старта цикла (план,
+# ревью, легаси-дифф ветки), в дрейф не засчитывается.
+scope_snapshot
 
 for i in $(seq 1 "$MAX_ITERS"); do
   echo "=== Iteration $i of $MAX_ITERS ($CHANGE_ID) ==="
@@ -96,7 +125,7 @@ for i in $(seq 1 "$MAX_ITERS"); do
     echo "WARN: TYPECHECK_CMD fails at iteration start — agent instructed to fix the base first."
   fi
 
-  PROMPT="${BASE_HINT}CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run ast-grep run --rewrite with -U (non-interactive) and re-run typecheck+tests. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. In tasks.md change ONLY checkbox states and Coverage Map statuses; never delete tests and never weaken existing assertions. After ticking a task's checkbox, record its verification receipt: node scripts/ovd/hooks/ovd-receipts.mjs --change ${CHANGE_ID} --task <id> --record --command '<argv without shell metachars>' (docs-class tasks need no receipt). CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
+  PROMPT="${BASE_HINT}CURRENT STATE (from git-tracked ${TARGETS_FILE}): remaining=${REM_COUNT}/${TOTAL_COUNT}, next files: ${REMAINING}. If total > 10 and untouched, pilot the ast-grep pattern on 3-5 files (one negative must-not-match control), then run ast-grep run --rewrite with -U (non-interactive) and re-run typecheck+tests. Execute the next unchecked item in openspec/changes/${CHANGE_ID}/tasks.md strictly according to specs/. In tasks.md change ONLY checkbox states and Coverage Map statuses; never delete tests and never weaken existing assertions. After ticking a task's checkbox, record its verification receipt: node scripts/ovd/hooks/ovd-receipts.mjs --change ${CHANGE_ID} --task <id> --record --command '<argv without shell metachars>' (docs-class tasks need no receipt). CIRCUIT BREAKER: if implementing requires modifying ANY file not listed in ${TARGETS_FILE}, STOP immediately, print a line starting with 'SCOPE_DRIFT: <file>' and exit non-zero; do NOT edit ${TARGETS_FILE} or ${CHANGE_ID}/proposal.md yourself to widen the scope — that escalation belongs to /openspec-update-change + /ovd-goldfish-review. This loop additionally aborts mechanically (exit 2) when files outside ${TARGETS_FILE} change or when ${TARGETS_FILE} itself changes after this loop started. On test-trace.jsonl failure, apply Self-Debug first without altering existing assertions."
 
   set +e
   "${AGENT_ARGV[@]}" "$PROMPT" >"$ITER_LOG" 2>&1
@@ -109,6 +138,13 @@ for i in $(seq 1 "$MAX_ITERS"); do
   fi
   if [ "$AGENT_RC" -ne 0 ]; then
     echo "agent CLI exited non-zero (rc=$AGENT_RC) — continuing to the checks."
+  fi
+
+  # Механический Circuit Breaker: агент мог не напечатать маркер (или молча расширить план),
+  # но факты из git видны всегда. Прерываем цикл, а не продолжаем с раздутым targets.txt.
+  if ! drift_check; then
+    echo "ABORT: unaccounted scope detected during apply. Расширьте план через /openspec-update-change, прогоните /ovd-goldfish-review до READY и перезапустите цикл."
+    exit 2
   fi
 
   GATES_OK=1

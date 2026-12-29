@@ -107,7 +107,8 @@ for (let i = 1; i <= REVIEW_CAP + 1; i++) {
 }
 
 await agent(
-  'Verdict in ' + CH + '/review.xml is READY. Finalize ' + CH + '/tasks.md: every REQ-XXX in ' + CH + '/specs/ appears in the Coverage Map (REQ -> file -> test) and every targets.txt file is covered by a task. Then freeze the task classes: run OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes and git add ' + CH + '/.task-classes.json (P5 — the only writer of the snapshot; --task-state requires it). Do not start implementing. ' + NEVER,
+  'Verdict in ' + CH + '/review.xml is READY. Finalize ' + CH + '/tasks.md: every REQ-XXX in ' + CH + '/specs/ appears in the Coverage Map (REQ -> file -> test) and every targets.txt file is covered by a task. Then freeze the task classes: run OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs --lock-classes and git add ' + CH + '/.task-classes.json (P5 — the only writer of the snapshot; --task-state requires it). ' +
+  'Finally, in the LAST step before implementation, snapshot the apply scope so the Apply gate can detect drift mechanically: mkdir -p .tmp; BASE="$(bash scripts/ovd/hooks/ovd-resolve-base.sh ' + changeId + ' --strict)"; { git -c core.quotePath=false diff --name-only "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard; } | LC_ALL=C sort -u | grep -vE \'^$|^openspec/changes/' + changeId + '/|^openspec/ast-rules/\' > .tmp/apply-scope-' + changeId + '.base; git hash-object ' + CH + '/targets.txt > .tmp/apply-targets-' + changeId + '.hash. Do not start implementing. ' + NEVER,
   { ...RUN, label: 'tasks-finalize', phase: 'Review gate' },
 )
 
@@ -134,6 +135,7 @@ for (let i = 1; i <= APPLY_CAP; i++) {
   applyGate = await agent(
     'Gate check for change "' + changeId + '". Run in order, transcribe each exit code, fix nothing: ' +
     '1) BASE="$(bash scripts/ovd/hooks/ovd-resolve-base.sh ' + changeId + ' --strict)" — if the resolver exits non-zero, step 1 FAILS with reason "no-base-ref"; the resolver is the single normative BASE chain (BASE_REF → commit before targets.txt, empty tree for its root commit → merge-base with main/master → HEAD with warning) shared with scripts/ovd/ovd-run-apply-loop.sh / AGENTS rule 5, and --strict never returns HEAD as base (unlike the local fallback of the resolver), since coverage against HEAD is blind: a merge-base equal to HEAD is no base; else comm -23 <(sed -e \'s/\\r$//\' -e \'s/^[[:space:]]*//\' -e \'s/[[:space:]]*$//\' ' + CH + '/targets.txt | grep -vE \'^(#|$)\' | LC_ALL=C sort -u) <({ git -c core.quotePath=false diff --name-only "$BASE"; git -c core.quotePath=false ls-files --others --exclude-standard; } | LC_ALL=C sort -u) — must be empty (working-tree set: targets neither modified nor created since BASE are unaccounted; this is the normative coverage gate — the informational pre-commit hook never checks or blocks it); ' +
+    '1b) reverse coverage — the mechanical Circuit Breaker (AGENTS rule 10), the counterpart of step 1: recompute the same changed-file set as in step 1 (BASE from step 1), filter out empty lines and the prefixes ^openspec/changes/' + changeId + '/ and ^openspec/ast-rules/, then subtract BOTH the pre-apply snapshot .tmp/apply-scope-' + changeId + '.base and the entries of ' + CH + '/targets.txt — i.e. comm -13 <({ sed -e \'s/\\r$//\' -e \'s/^[[:space:]]*//\' -e \'s/[[:space:]]*$//\' ' + CH + '/targets.txt | grep -vE \'^(#|$)\'; cat .tmp/apply-scope-' + changeId + '.base; } | grep -v \'^$\' | LC_ALL=C sort -u) <(the filtered current set). Result must be EMPTY, otherwise FAIL with reason "scope-drift: <paths>" (files edited during apply that the approved plan never listed). If the file .tmp/apply-scope-' + changeId + '.base does not exist, FAIL with "scope-baseline-missing" — fail-closed, do NOT recompute it here (recomputing would hide the very drift it detects); an existing but EMPTY baseline is normal (clean tree when the pipeline started). Then `git hash-object ' + CH + '/targets.txt` must equal the recorded .tmp/apply-targets-' + changeId + '.hash, otherwise FAIL with "targets-edited" (widening the boundary mid-apply is an /openspec-update-change + review-gate action, not an apply edit); ' +
     '2) load the env once here for all env-backed gates (RESIDUAL_CMD/TYPECHECK_CMD/TEST_CMD come from openspec/project-checks.env): source scripts/ovd/hooks/ovd-load-env.sh; then RESIDUAL_CMD — if set, must find 0 matches (exit 1); ' +
     '3) OPENSPEC_CHANGE=' + changeId + ' node scripts/ovd/hooks/ovd-validate-review.mjs --task-state — strict mode: exit 0 only when open is empty AND integrity arrays (missing_receipt, stale, broken_refs, reclassified, recount_diff, gate, audit_mismatch) are empty; ' +
     '4) node scripts/ovd/hooks/ovd-check-ast-rules.mjs --strict (strict here on purpose: scripts/ovd/ovd-run-apply-loop.sh calls the same gate without the flag, so locally an unbound AST anchor only warns; this gate is where drift must block) ' +
@@ -143,6 +145,12 @@ for (let i = 1; i <= APPLY_CAP; i++) {
     'pass=true only if ALL hold. Each failure as "<step>: <first decisive output line>". ' + NEVER,
     { ...RUN, label: 'gates:' + i, phase: 'Apply', schema: VERDICT },
   )
+  // Дрейф области не «починить следующей итерацией»: продолжение цикла легитимизировало бы
+  // расширение плана, поэтому сразу BLOCKED (как и маркер SCOPE_DRIFT у агента-имплементатора).
+  const drift = (applyGate.failures || []).filter(function (f) { return /scope-drift|targets-edited|scope-baseline-missing/.test(f) })
+  if (drift.length) {
+    return { status: 'BLOCKED', stage: 'apply', reason: 'SCOPE_DRIFT: ' + drift.join('; '), hint: 'Circuit Breaker (AGENTS.md rule 10): расширьте план через /openspec-update-change, прогоните /ovd-goldfish-review до READY и перезапустите конвейер.' }
+  }
   if (applyGate.pass) break
 }
 if (!applyGate || !applyGate.pass) {

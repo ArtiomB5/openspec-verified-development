@@ -85,10 +85,13 @@ export QWEN_CODE_ENABLE_LSP=1         # инструмент lsp для суба
                  xmllint + ovd-validate-review.mjs) → NEEDS_REVISION → fixer (/openspec-update-change)
                  → повтор (cap 3) → READY → финализация tasks.md (Coverage Map)
   B Apply-loop   implementer (чистый контекст на итерацию; codeguard; Self-Debug; пилот+ast-grep --rewrite при >10 файлов)
-                 → gate-агент (targets comm, RESIDUAL_CMD, task-state, ast-rules --strict,
-                 TYPECHECK, тесты, unchecked-боксы; сравнение — рабочее дерево + untracked
-                 от BASE) → провал → следующая итерация (cap 5)
-                 SCOPE_DRIFT → немедленный BLOCKED (Circuit Breaker, правило 10)
+                 → gate-агент (targets comm в обе стороны, RESIDUAL_CMD, task-state,
+                 ast-rules --strict, TYPECHECK, тесты, unchecked-боксы; сравнение — рабочее
+                 дерево + untracked от BASE; снимок области пишется на tasks-finalize)
+                 → провал → следующая итерация (cap 5)
+                 SCOPE_DRIFT → немедленный BLOCKED (Circuit Breaker, правило 10): маркер
+                 имплементатора либо reasons стадии B — scope-drift / targets-edited /
+                 scope-baseline-missing (последний fail-closed: снимка нет — гейт не «чисто»)
   C Verify-loop  verifier (clean: /openspec-verify-change + /ovd-spec-completeness + /qa-check lean
                  при x-formal != none (Раздел 3), классы FIX_NOW /
                  SPEC_CONFLICT / DEFERRED) → fixer (/ovd-fix-findings) → повтор (cap 3 проверок / 2 фикса)
@@ -189,7 +192,7 @@ RESULT=$(qwen -p "Run OPENSPEC_CHANGE=${OPENSPEC_CHANGE:?set change id} node scr
 echo "$RESULT" | jq -e '.pass' >/dev/null || { echo "$RESULT" | jq -r '.failures[]'; exit 1; }
 ```
 
-**4. Другие клиенты (без Qwen Code).** Bash-цикл `scripts/ovd/ovd-run-apply-loop.sh` создаётся в Шаге 8 guide/05a (п. 9): свежий процесс агента на каждой итерации (`AGENT_CMD`, по умолчанию `qwen -p`), base-check в начале итерации (`TYPECHECK_CMD`: новая задача выдаётся только на зелёной базе, иначе итерация начинается с Self-Debug — harness-практика Anthropic «базовый end-to-end прогон до новой работы» [[65](08_istochniki.md#src-65)]), STATE-сводка из `targets.txt`, гейты, маркер `SCOPE_DRIFT:` (выход `2`), лимит `MAX_ITERS`:
+**4. Другие клиенты (без Qwen Code).** Bash-цикл `scripts/ovd/ovd-run-apply-loop.sh` создаётся в Шаге 8 guide/05a (п. 9): свежий процесс агента на каждой итерации (`AGENT_CMD`, по умолчанию `qwen -p`), base-check в начале итерации (`TYPECHECK_CMD`: новая задача выдаётся только на зелёной базе, иначе итерация начинается с Self-Debug — harness-практика Anthropic «базовый end-to-end прогон до новой работы» [[65](08_istochniki.md#src-65)]), STATE-сводка из `targets.txt`, гейты, лимит `MAX_ITERS`, и два независимых срабатывания Circuit Breaker с кодом выхода `2`: текстовый маркер `SCOPE_DRIFT:` (печатает агент) и `SCOPE_DRIFT (mechanical)` (цикл сам видит по git: изменены файлы вне `targets.txt` или переписан сам `targets.txt` после старта цикла — guide/05a, Шаг 8, п. 9):
 
 ```bash
 TEST_CMD="npm test" TEST_JUNIT_XML="junit.xml" MAX_ITERS=5 ./scripts/ovd/ovd-run-apply-loop.sh add-oauth2

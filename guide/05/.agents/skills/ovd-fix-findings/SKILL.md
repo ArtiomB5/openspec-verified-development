@@ -3,7 +3,7 @@ name: ovd-fix-findings
 description: "Triage /openspec-verify-change, ocr, security-audit, Semgrep/OSV-Scanner, and /qa-check findings: autonomously fix current-change defects using Self-Debug on external signals, leaving future tasks untouched."
 ---
 # Core Mandates
-- Strictly separate findings into: (A) current-change implementation/security defects and (B) future-stage work (prod rollout, E2E staging, sibling features).
+- Strictly separate findings into: (A) current-change implementation/security defects and (B) future-stage work (prod rollout, E2E staging, sibling features). The labels `[FIX_NOW]` / `[SPEC_CONFLICT]` / `[DEFERRED]` are assigned HERE, at triage: the upstream reports do not use them (`/openspec-verify-change` → CRITICAL/WARNING/SUGGESTION, `/ovd-spec-completeness` → uncovered `REQ-XXX`, `security-audit` → severity × confidence + `exit 2` = "review did not run", Semgrep/OSV → any code outside `0`/`1` is a scanner failure). Map each report line to a label before fixing anything, and cite the source report next to it.
 - NEVER edit code or create stubs for group (B) — mark them `[DEFERRED]`.
 - Self-Debug: before fixing any defect, explain in writing what the code does and why the external signal (`test-trace.jsonl`, LSP diagnostic, verify, `ocr`, `security-audit`, or `/qa-check` evidence / `code-proof` `replay.*`) indicates a failure. Never edit blindly.
 - Do NOT modify existing test assertions to fit broken code.
