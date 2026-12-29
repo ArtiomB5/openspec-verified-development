@@ -166,8 +166,11 @@ export function buildTaskState(changeDir, { root = repoRoot(), verifyCi = false 
   const recount = recountNumbers(changeDir, { root });
   const recountDiffOut = recountDiff(recount.results, receipts);
   const gate = validateGateFields(changeDir, tasks);
+  // В audit_mismatch попадают только блокирующие расхождения перезапуска (P9).
+  // Журнальные записи escape-hatch ({type:'audit', reason:'reclassified: …'}) — история,
+  // не ошибка: иначе легальный пересмотр класса навсегда блокировал бы ready.
   const auditMismatch = receipts
-    .filter(r => r.type === 'audit')
+    .filter(r => r.type === 'audit' && /audit_reexec_mismatch/.test(r.reason || ''))
     .map(r => ({ task: r.task, reason: r.reason }));
   const warnings = [...recount.warnings, ...criticalKeywordHints(tasks)];
 

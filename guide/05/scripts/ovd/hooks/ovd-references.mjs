@@ -35,9 +35,13 @@ function looksLikeSymbol(tok) {
   return /^[A-Z]\w*\.[a-z]\w*$/.test(tok) && !tok.includes('/');
 }
 
+// Поиск символа — только по коду: tasks.md/specs/README сами содержат упоминания,
+// и rg без скоупов находил бы имя метода в самой задаче → ложный «чисто».
+const SCOPE_GLOBS = ['-g', '!.git/**', '-g', '!**/*.md', '-g', '!openspec/**', '-g', '!node_modules/**', '-g', '!.tmp/**'];
+
 function rgFinds(pattern, root) {
   try {
-    execFileSync('rg', ['-l', '--quiet', pattern, '.'], { cwd: root, stdio: ['ignore', 'ignore', 'ignore'], timeout: 30000 });
+    execFileSync('rg', ['-l', '--quiet', ...SCOPE_GLOBS, pattern, '.'], { cwd: root, stdio: ['ignore', 'ignore', 'ignore'], timeout: 30000 });
     return true;
   } catch (e) {
     if (e.code === 'ENOENT') return null;  // rg отсутствует — проверку пропускаем явно
@@ -55,8 +59,15 @@ export function checkReferences(changeDir, { root = process.cwd() } = {}) {
   const checkPath = (taskId, tok, ctxLine) => {
     if (ctxLine && DELETED.test(ctxLine)) return;          // намеренная ссылка на удаляемое
     if (!looksLikePath(tok)) return;
-    const p = path.resolve(root, tok);
-    if (!fs.existsSync(p)) broken.push({ task: taskId, ref: tok, reason: 'file not found' });
+    const abs = path.resolve(root, tok);
+    if (/[?*[\]]/.test(tok) && typeof fs.globSync === 'function') {
+      // glob-ссылка (`src/g/*.ts`): живая, если маска раскрывается хотя бы в один файл
+      let hits = [];
+      try { hits = fs.globSync(abs); } catch {}
+      if (!hits.length) broken.push({ task: taskId, ref: tok, reason: 'glob matches no file' });
+      return;
+    }
+    if (!fs.existsSync(abs)) broken.push({ task: taskId, ref: tok, reason: 'file not found' });
   };
   const checkSymbol = (taskId, tok) => {
     const method = tok.split('.').pop();
@@ -82,11 +93,8 @@ export function checkReferences(changeDir, { root = process.cwd() } = {}) {
     for (const cell of [row.codeFile, row.testProof]) {
       if (!cell || /not applicable/i.test(row.assurance) || /not checked/i.test(cell)) continue;
       const tok = stripRef(cell);
-      if (looksLikePath(tok)) {
-        if (!fs.existsSync(path.resolve(root, tok)) && !DELETED.test(row.note)) {
-          broken.push({ task: row.req, ref: tok, reason: 'file not found (Coverage Map)' });
-        }
-      } else if (looksLikeSymbol(tok)) {
+      if (looksLikePath(tok)) checkPath(row.req, tok, row.note);
+      else if (looksLikeSymbol(tok)) {
         const method = tok.split('.').pop();
         const found = rgFinds(`\\b${method}\\b`, root);
         if (found === false) broken.push({ task: row.req, ref: tok, reason: 'symbol not found by rg (Coverage Map)' });
