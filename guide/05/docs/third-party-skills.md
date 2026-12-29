@@ -8,10 +8,10 @@
 | Навык | Источник | Закреплённый коммит | Лицензия | Дата допуска |
 | :--- | :--- | :--- | :--- | :--- |
 | `codeguard` | cosai-oasis/project-codeguard → `skills/codeguard/` | `219ab59b2eccf99f2763780dbbef90dceab097c6` | CC-BY-4.0 (`LICENSE.md` скопирован в `.agents/skills/codeguard/`) | <дата> |
-| `security-audit` | cloudflare/security-audit-skill → `skills/security-audit/` | `8304034de403082b389a20eeef0e19ad4bc2078c` | MIT (`LICENSE` закреплённого коммита сверен 2026-12-26) | <дата> |
-| `open-code-review-delegate` | alibaba/open-code-review → `skills/open-code-review-delegate/` | `9cb5ae13aa2a842e0f03e5638e5ac2f00df56931` | Apache-2.0 (`LICENSE` закреплённого коммита сверен 2026-12-26) | <дата> |
-| `code-proof` | facebookresearch/code-proof → `skills/code-proof/` (lane `breeze`/`flight`; `cert` не задействуется) | `a9855841611852b50c570ee90a2f27e60556946c` | Apache-2.0 с запретом обучения/оценки ML-моделей (уведомление в шапке `LICENSE`); внутри `proofcert/` — LGPL-2.1+ на переводы CompCert | <дата> |
-| `playwright-cli` | microsoft/playwright-cli (`@playwright/cli` 0.1.27, `install --skills=agents`) | `e21cc1fbaaff0f57dedc4e1a07f174978f729403` | Apache-2.0 (сверено по пину e21cc1f, 2026-12-26) | <дата> |
+| `security-audit` | cloudflare/security-audit-skill → `skills/security-audit/` | `8304034de403082b389a20eeef0e19ad4bc2078c` | MIT (сверен по пину 2026-12-26; `LICENSE` скопирован в `.agents/skills/security-audit/`) | <дата> |
+| `open-code-review-delegate` | alibaba/open-code-review → `skills/open-code-review-delegate/` | `9cb5ae13aa2a842e0f03e5638e5ac2f00df56931` | Apache-2.0 (сверен по пину 2026-12-26; `LICENSE` скопирован в `.agents/skills/open-code-review-delegate/`) | <дата> |
+| `code-proof` | facebookresearch/code-proof → `skills/code-proof/` (lane `breeze`/`flight`; `cert` не задействуется) | `a9855841611852b50c570ee90a2f27e60556946c` | Apache-2.0 с запретом обучения/оценки ML-моделей (уведомление в шапке `LICENSE`; копия в `.agents/skills/code-proof/`); внутри `proofcert/` — LGPL-2.1+ на переводы CompCert | <дата> |
+| `playwright-cli` | microsoft/playwright-cli (`@playwright/cli` 0.1.27, `install --skills=agents`) | `e21cc1fbaaff0f57dedc4e1a07f174978f729403` | Apache-2.0 (сверено по пину e21cc1f, 2026-12-26; `LICENSE` пакета скопирован в `.agents/skills/playwright-cli/`) | <дата> |
 
 Машинночитаемые закрепления `code-proof` (их читает `scripts/ovd/hooks/ovd-check-proofs.mjs`
 при проверке слепков `openspec/proofs/`):
