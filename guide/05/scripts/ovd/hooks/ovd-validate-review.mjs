@@ -516,7 +516,7 @@ for (const entry of targetChanges) {
     process.exit(1);
   }
   if ((hasTasks || hasStagedCode) && verdict !== 'READY') {
-    console.error(`FAIL [${entry}]: commit blocked — verdict=${verdict} (READY required)`);
+    console.error(`FAIL [${entry}]: plan not READY — verdict=${verdict} (READY required to pass the stop-gate and pipeline gates; committing the plan itself is not blocked — pre-commit is indicator-only)`);
     process.exit(1);
   }
   if (verdict === 'READY' && /<finding\b[^>]*\bseverity=["']CRITICAL["']/.test(cleanXml)) {

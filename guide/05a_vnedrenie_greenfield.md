@@ -551,7 +551,7 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Файл целиком: [.qwen/settings.json](05/.qwen/settings.json).
 
-9. Сначала создайте единый резолвер базы сравнения **`scripts/ovd/hooks/ovd-resolve-base.sh`** — единственный норматив цепочки приоритета; его зовут apply-loop (ниже) и workflow-фаза B (`--strict` — никогда не отдавать `HEAD` базой); индикаторный `pre-commit` базу не резолвит. Цепочка: `BASE_REF` → коммит перед появлением `targets.txt` активного change (его root-коммит → empty tree) → merge-base с `origin/main`/`origin/master`/`main`/`master` → `HEAD` с предупреждением; до первого коммита — empty tree:
+9. Сначала создайте единый резолвер базы сравнения **`scripts/ovd/hooks/ovd-resolve-base.sh`** — единственный норматив цепочки приоритета; его зовут apply-loop (ниже) и workflow-фаза B (`--strict` — никогда не отдавать `HEAD` базой); индикаторный `pre-commit` базу не резолвит. Цепочка: `BASE_REF` → коммит перед появлением `targets.txt` активного change (его root-коммит → empty tree) → merge-base с `origin/main`/`origin/master`/`main`/`master` → `HEAD` с предупреждением; до первого коммита — empty tree. Оговорка propagate-merge (прогон guide/06 §6.3, ложный `SCOPE_DRIFT` у ребёнка после `git merge main` с арбитражем эпика): если merge-base с main — потомок «коммита перед targets.txt» и не равен `HEAD`, базой становится merge-base: слитый upstream перестаёт считаться работой ребёнка, а собственная работа остаётся в диффе полностью. План-коммит после merge даёт merge-base предком базы — база не меняется.
 
 Файл целиком: [ovd-resolve-base.sh](05/scripts/ovd/hooks/ovd-resolve-base.sh).
 
@@ -662,6 +662,14 @@ cp .semgrep/no-eval.yml.example .semgrep/no-eval.yml
 
 ```bash
 mkdir -p .tmp/semgrep .tmp/osv
+
+# Префлайт мёртвых конфигов/бинарей: слой без правил/сканера даёт «успех», которого нет
+# (прогон guide/06 §6.3: пустой .semgrep/ → semgrep exit 7; неустановленный osv-scanner → shell 127).
+# Тот же контракт, что в CI-джобе semgrep («unscanned != clean») и guide/04 §4.3/§4.4.
+find .semgrep -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit | grep -q . \
+  || { echo "FAIL [semgrep]: no active rules in .semgrep/ — unscanned != clean (заведите правила или явно исключите слой из гейта)"; exit 1; }
+command -v semgrep >/dev/null || { echo "FAIL [semgrep]: binary not installed"; exit 1; }
+command -v osv-scanner >/dev/null || { echo "FAIL [osv-scanner]: binary not installed"; exit 1; }
 
 # Semgrep: локальные правила, staged/diff или весь проект; --error обязателен.
 # rc-захват через ||: в CI-шеллах с set -e голый `cmd; rc=$?` умирает до разбора кода
@@ -834,6 +842,18 @@ git checkout -q HEAD^   # detached — targets-шаг недоступен
 bash scripts/ovd/hooks/ovd-resolve-base.sh "" --strict; echo "rc=$?"   # ожидаем rc=1 no-base-ref: --strict никогда не отдаёт HEAD базой
 git checkout -q -
 bash scripts/ovd/hooks/ovd-resolve-base.sh ""   # пустой change-id — шаг targets.txt пропускается, цепочка merge-base/HEAD
+```
+
+   6b. **Регрессия propagate-merge (овестка §6.3):** ветка откалывается до `targets.txt`, получает слитый upstream с чужими файлами, затем правит свои — база обязана сдвинуться на merge-base, иначе чужие файлы дадут ложный `SCOPE_DRIFT`.
+
+```bash
+git checkout -qb wt-scope-check "${PLAN}^"   # fork ДО коммита targets.txt
+git merge -q --no-ff main -m "propagate: арбитраж upstream"   # bring чужие коммиты: план-кандидат отстаёт от merge-base
+MB=$(git merge-base main HEAD)
+BASE2=$(bash scripts/ovd/hooks/ovd-resolve-base.sh smoke-test)
+[ "$BASE2" = "$MB" ] && echo "propagate-merge: base = merge-base OK (ложный drift снят)" \
+  || echo "FAIL: ждали merge-base $MB, получили $BASE2"
+git checkout -q main && git branch -qD wt-scope-check
 ```
 
 7. **Отсутствие `targets.txt` не блокирует коммит:** хук обязан дать NOTE и выйти 0 (fail-closed coverage живёт на стадии B конвейера и в apply-loop, не в git-хуке):

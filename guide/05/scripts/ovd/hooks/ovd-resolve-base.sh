@@ -9,7 +9,9 @@
 #   - --strict — никогда не отдавать HEAD базой: если цепочка дошла до HEAD или
 #     merge-base == HEAD, выход 1 с причиной no-base-ref (coverage относительно HEAD
 #     «слепой»: файлы, закоммиченные внутри change, выпадут из diff).
-# Цепочка: BASE_REF → коммит перед появлением targets.txt (его root-коммит → empty tree)
+# Цепочка: BASE_REF → коммит перед появлением targets.txt (его root-коммит → empty tree;
+#   если merge-base с main — потомок этого коммита, берётся merge-base: merge upstream
+#   не должен давать ложный coverage-дрейф на слитые чужие файлы, прогон guide/06 §6.3)
 #   → merge-base с origin/main|origin/master|main|master → HEAD с предупреждением;
 #   без единого коммита — empty tree. Валидацию результата (коммит либо empty tree)
 #   выполняет вызывающий — у него свои сообщения FAIL.
@@ -36,7 +38,24 @@ if [ -n "$CHANGE_ID" ]; then
     # --verify -q обязателен: голый rev-parse у root-коммита печатает сам аргумент в stdout при
     # ошибке, BASE становился двухстрочным, git diff молча падал и coverage деградировал в индекс
     BASE="$(git rev-parse --verify -q "${ADD}^" 2>/dev/null || true)"
-    [ -n "$BASE" ] || BASE="$(git hash-object -t tree /dev/null)"
+    if [ -z "$BASE" ]; then
+      printf '%s\n' "$(git hash-object -t tree /dev/null)"
+      exit 0
+    fi
+    # Merge upstream-арбитража эпика в ветку ребёнка делает coverage от pre-targets коммита слепым
+    # к порядку: diff BASE→дерево ловит слитые файлы ЧУЖОГО change (прогон guide/06 §6.3 — ложный
+    # SCOPE_DRIFT у orders). Если merge-base с main — потомок BASE, берём его: тогда весь upstream
+    # уже в предках, а diff остаётся строго собственная работа ветки. План-коммит ПОСЛЕ merge даёт
+    # merge-base предком BASE — тогда BASE не трогаем (ложного дрейфа и так нет).
+    for ref in origin/main origin/master main master; do
+      git rev-parse --verify -q "$ref" >/dev/null 2>&1 || continue
+      MB="$(git merge-base "$ref" HEAD 2>/dev/null || true)"
+      if [ -n "$MB" ] && [ "$MB" != "$BASE" ] && [ "$MB" != "$HEAD_SHA" ] \
+         && git merge-base --is-ancestor "$BASE" "$MB" 2>/dev/null; then
+        BASE="$MB"
+      fi
+      break
+    done
     printf '%s\n' "$BASE"
     exit 0
   fi
