@@ -557,7 +557,7 @@ Pattern-форма покрывает и прямые вызовы, и мето�
 
 Затем создайте **`scripts/ovd/ovd-run-apply-loop.sh`** (fallback-цикл apply для клиентов без Workflow tool, Раздел 7.4). База сравнения `START_REF` вычисляется тем же резолвером, что и `BASE` в workflow-фазе B, иначе коммиты агента внутри итерации сбросят прогресс по `targets.txt`; loop также пишет маркер `.tmp/active-change` для Stop-хука (п. 8).
 
-**Механический Circuit Breaker (обратный coverage).** До первой итерации loop снимает два состояния: `.tmp/apply-scope-<id>.base` (отсортированный список изменённых относительно `START_REF` файлов — рабочее дерево + untracked, без путей самого change `openspec/changes/<id>/` и без `openspec/ast-rules/`) и хеш `targets.txt` (`git hash-object`). После каждого вызова агента `drift_check` пересчитывает набор и сравнивает с разрешённым (`targets.txt` ∪ снимок): появились файлы сверх плана или изменился сам `targets.txt` → печатается `SCOPE_DRIFT (mechanical): …` + `ABORT: unaccounted scope detected during apply.` и **`exit 2`** (отдельно от текстового маркера `SCOPE_DRIFT:`, который печатает сам агент). Снимок именно приращения, а не весь дифф ветки от `BASE`, нужен чтобы легаси-ветка с чужими коммитами после `BASE` не давала ложный дрейф (guide/05b, про long-lived ветки).
+**Механический Circuit Breaker (обратный coverage).** До первой итерации loop снимает два состояния: `.tmp/apply-scope-<id>.base` (отсортированный список изменённых относительно `START_REF` файлов — рабочее дерево + untracked, без всех каталогов `openspec/changes/` и без `openspec/ast-rules/` — чужие change-артефакты, слитые при propagate-merge, не дрейф ребёнка, прогон guide/06 §6.3) и хеш `targets.txt` (`git hash-object`). После каждого вызова агента `drift_check` пересчитывает набор и сравнивает с разрешённым (`targets.txt` ∪ снимок): появились файлы сверх плана или изменился сам `targets.txt` → печатается `SCOPE_DRIFT (mechanical): …` + `ABORT: unaccounted scope detected during apply.` и **`exit 2`** (отдельно от текстового маркера `SCOPE_DRIFT:`, который печатает сам агент). Снимок именно приращения, а не весь дифф ветки от `BASE`, нужен чтобы легаси-ветка с чужими коммитами после `BASE` не давала ложный дрейф (guide/05b, про long-lived ветки).
 
 Скрипт целиком: [ovd-run-apply-loop.sh](05/scripts/ovd/ovd-run-apply-loop.sh).
 
@@ -844,7 +844,7 @@ git checkout -q -
 bash scripts/ovd/hooks/ovd-resolve-base.sh ""   # пустой change-id — шаг targets.txt пропускается, цепочка merge-base/HEAD
 ```
 
-   6b. **Регрессия propagate-merge (овестка §6.3):** ветка откалывается до `targets.txt`, получает слитый upstream с чужими файлами, затем правит свои — база обязана сдвинуться на merge-base, иначе чужие файлы дадут ложный `SCOPE_DRIFT`.
+   6b. **Регрессия propagate-merge (оговорка §6.3):** ветка откалывается до `targets.txt`, получает слитый upstream с чужими файлами, затем правит свои — база обязана сдвинуться на merge-base, иначе чужие файлы дадут ложный `SCOPE_DRIFT`.
 
 ```bash
 git checkout -qb wt-scope-check "${PLAN}^"   # fork ДО коммита targets.txt
