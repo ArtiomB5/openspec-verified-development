@@ -5,8 +5,11 @@
 # свежие, классы заморожены, ссылки целы); unchecked-tasks, typecheck, residual, tests; coverage
 # targets.txt и ast-rules — на гейтовых стадиях конвейера /openspec-feature и в CI;
 # git-хук pre-commit чисто индикаторный и ничего не блокирует — guide/05a, Шаг 8, п. 11).
-# exit 2 + reason в stderr = «продолжай работать»; cap повторных блоков — 8
-# (QWEN_CODE_STOP_HOOK_BLOCK_CAP), после него ход завершается принудительно.
+# exit 2 + reason в stderr = «продолжай работать». Заявленный кап последовательных блоков — 8
+# (QWEN_CODE_STOP_HOOK_BLOCK_CAP), НО в qwen 1.0.0-preview.2 переменная/кап в бинаре не найдены и
+# планово-красный гейт зацикливает headless-сессию бесконечно (прогон guide/06 §6.3: propose висел
+# 2,5 ч) — в автономных прогонах оборачивайте вызов в `timeout <сек>` и считайте критерием шага
+# артефакты на диске, а не rc/отчёт сессии.
 # Подключение — файл каркаса .qwen/settings.json (блок hooks.Stop; путь от $QWEN_PROJECT_DIR,
 # иначе сессия из подкаталога не найдёт скрипт).
 set -uo pipefail

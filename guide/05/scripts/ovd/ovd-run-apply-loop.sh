@@ -72,9 +72,10 @@ remaining_targets() { comm -23 <(norm_lines < "$TARGETS_FILE") <(changed_files);
 # правка файлов вне targets.txt во время apply прерывает цикл с exit 2. Сравниваем
 # ПРИРАЩЕНИЕ относительно снимка, снятого до первой итерации, а не весь дифф ветки от
 # BASE: легаси-ветка с чужими коммитами после BASE иначе дала бы ложный дрейф (guide/05b).
-# Из каталога сравнения исключены артефакты самого change (чекбоксы, квитанции, снимок
-# классов) и привязки AST — их apply правит по штатным правилам 5 и 6.
-SCOPE_ALLOW='^openspec/changes/'"$CHANGE_ID"'/|^openspec/ast-rules/'
+# Из каталога сравнения исключены ВСЕ каталоги openspec/changes/ (артефакты своего и чужих
+# change: слитые артефакты детей / merge арбитража эпика не дрейф ребёнка — прогон guide/06 §6.3)
+# и привязки AST — их apply правит по штатным правилам 5 и 6.
+SCOPE_ALLOW='^openspec/changes/|^openspec/ast-rules/'
 SCOPE_BASE=".tmp/apply-scope-${CHANGE_ID}.base"
 scope_now() { changed_files | { grep -vE "$SCOPE_ALLOW" || true; }; }
 scope_snapshot() { scope_now > "$SCOPE_BASE"; TARGETS_HASH="$(git hash-object "$TARGETS_FILE")"; }

@@ -48,14 +48,18 @@ git rev-parse --verify -q "${BASE}^{commit}" >/dev/null 2>&1 || { echo "FAIL: BA
 
 norm_lines() { sed -e 's/\r$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' | { grep -vE '^(#|$)' || true; } | LC_ALL=C sort -u; }
 
-# Рабочее дерево + untracked относительно BASE; артефакты самого change и привязки AST apply
-# правит по штатным правилам 5 и 6, они не дрейф. `openspec/specs/` — выход синхронизации
-# дельт (шаг архивации): он появляется в дереве именно при закрытии change.
+# Рабочее дерево + untracked относительно BASE; все каталоги openspec/changes/ и привязки AST
+# apply правит по штатным правилам 5 и 6, они не дрейф (проверено прогоном guide/06 §6.3:
+# merge арбитража эпика / слитые артефакты детей давали ложный SCOPE_DRIFT на чужих
+# change-каталогах, когда план-коммит ребёнка предшествовал merge). Компромисс исключения всего
+# openspec/changes/: ручная правка ЧУЖОГО change-каталога здесь не видна — её держат валидатор
+# (рассинхрон review.xml/evidence чужого change) и ревью дифа.
+# `openspec/specs/` — выход синхронизации дельт (шаг архивации): он появляется в дереве именно при закрытии change.
 changed_files() {
   {
     git -c core.quotePath=false diff --name-only "$BASE"
     git -c core.quotePath=false ls-files --others --exclude-standard
-  } | norm_lines | { grep -vE "^openspec/changes/${CHANGE_ID}/|^openspec/changes/archive/([0-9]{4}-[0-9]{2}-[0-9]{2}-)?${CHANGE_ID}/|^openspec/ast-rules/|^openspec/specs/" || true; }
+  } | norm_lines | { grep -vE '^openspec/changes/|^openspec/ast-rules/|^openspec/specs/' || true; }
 }
 
 TARGETS_SET="$(norm_lines < "$TARGETS")"
