@@ -169,7 +169,13 @@ jq -r '.results[] | .source.path as $f | .packages[] | .package as $p | (.groups
 
 * `2` — фатальная ошибка (несуществующий target, невалидный `pattern` в правиле).
 
-* `7` — отсутствующий или непарсируемый YAML-конфиг (в доках [[108](08_istochniki.md#src-108)] непарсируемый YAML отнесён к `5`, а описание `7` расходится внутри самой страницы).
+* `7` — отсутствующий или непарсируемый YAML-конфиг (в доках [[108](08_istochniki.md#src-108)] непарсируемый YAML отнесён к `5`, а описание `7` расходится внутри самой страницы). Наблюдаось в прогоне guide/06 §6.3: в `.semgrep/` нет ни одного `*.yml`/`*.yaml` (лежат только README и `.example`) — тот же `7`, и трактовать его надо как OSV `128`: **«нечем сканировать» ≠ «чисто»**. Держать слой мёртвым нельзя: каркас в джобе `semgrep` (`.github/workflows/security.yml`) перед запуском проверяет непустоту набора правил (`find .semgrep -name '*.yml' -o -name '*.yaml' … || exit 1` с пометкой `unscanned != clean`); при локальном/агентном вызове (маршрут правила 7 `AGENTS.md`) — тот же префлайт одной командой:
+
+```bash
+find .semgrep -type f \( -name '*.yml' -o -name '*.yaml' \) -print -quit | grep -q . \
+  || echo "SKIP [semgrep]: dead-config — .semgrep/ без активных правил, слой не сканировал"
+command -v semgrep >/dev/null || echo "SKIP [semgrep]: бинарь не установлен, слой не сканировал"
+```
 
 * `8` — несуществующий язык в `languages:`.
 
@@ -213,7 +219,7 @@ osv-scanner scan image my-app:latest --format json --output-file .tmp/osv/image.
 
 * `1` — найдены уязвимости → блокировка (`results[].packages[].groups[].ids`).
 
-* `127` — общая ошибка (нет каталога `--output-file`, некорректный запуск и т. д., смотрите stderr) → fail-closed.
+* `127` — общая ошибка (нет каталога `--output-file`, некорректный запуск и т. д., смотрите stderr) → fail-closed. Отдельно: если бинарь `osv-scanner`/`semgrep` не установлен, shell тоже даёт `127` («command not found») — сигнал того же класса: сканер не запускался, слой не подтверждён (проверено прогоном §6.3); помечать `SKIP: scanner unavailable`, не «зелено».
 
 * `128` — пакеты/lock-файлы не найдены → fail-closed («нечего сканировать» ≠ «чисто»; `--allow-no-lockfiles` превращает в `0` и является осознанным fail-open; флаг проверен в CLI 2.8.0 локально, в копиях док [[110](08_istochniki.md#src-110)]–[[113](08_istochniki.md#src-113)] он не описан).
 
